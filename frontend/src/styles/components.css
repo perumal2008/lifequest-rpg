@@ -1,14 +1,18 @@
+/* Layered RPG Surfaces, Holographic AI Panels, Rarity Borders & HUD Widgets */
+
 .rpg-card {
-  background: linear-gradient(165deg, rgba(23, 30, 46, 0.94), rgba(14, 19, 30, 0.96));
+  position: relative;
+  background: linear-gradient(165deg, rgba(21, 28, 44, 0.92), rgba(12, 15, 23, 0.96));
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
-  padding: 20px;
+  padding: 18px;
   box-shadow: var(--shadow-card);
-  transition: border-color 0.2s ease, transform 0.16s ease;
+  backdrop-filter: blur(10px);
+  transition: border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
 }
 
 .rpg-card:hover {
-  border-color: rgba(148, 163, 184, 0.26);
+  border-color: rgba(161, 176, 200, 0.25);
 }
 
 .rpg-card.gold-frame {
@@ -18,162 +22,262 @@
 
 .rpg-card.arcane-frame {
   border-color: var(--border-arcane);
-  box-shadow: var(--shadow-card), var(--shadow-arcane);
+  box-shadow: var(--shadow-card), var(--shadow-purple);
+}
+
+.rpg-card.blue-frame {
+  border-color: var(--border-blue);
+  box-shadow: var(--shadow-card), var(--shadow-blue);
+}
+
+.rpg-card.emerald-frame {
+  border-color: rgba(50, 214, 154, 0.42);
+  box-shadow: var(--shadow-card), 0 0 22px var(--emerald-glow);
+}
+
+.rpg-card.boss-frame {
+  background: linear-gradient(155deg, rgba(36, 16, 24, 0.92), rgba(14, 12, 22, 0.97));
+  border: 1px solid rgba(255, 91, 103, 0.46);
+  box-shadow: var(--shadow-card), 0 0 28px rgba(255, 91, 103, 0.16);
 }
 
 .card-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 14px;
+  gap: 10px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
 }
 
 .stat-value {
-  font-size: 26px;
+  font-size: 25px;
   font-weight: 700;
   color: var(--text-primary);
   line-height: 1.15;
 }
 
 .stat-label {
-  font-size: 12px;
+  font-size: 11px;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--text-secondary);
-  margin-bottom: 6px;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  font-weight: 600;
+  margin-bottom: 5px;
 }
 
+/* RPG Buttons */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 10px 16px;
-  border-radius: var(--radius-sm);
+  gap: 7px;
+  padding: 9px 15px;
+  border-radius: 10px;
   border: 1px solid var(--border-subtle);
   background: var(--bg-elevated);
   color: var(--text-primary);
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 600;
   transition: all 0.16s ease;
 }
 
 .btn:hover:not(:disabled) {
   background: var(--bg-elevated-hover);
-  border-color: rgba(148, 163, 184, 0.35);
+  border-color: rgba(161, 176, 200, 0.36);
 }
 
 .btn:disabled {
-  opacity: 0.55;
+  opacity: 0.5;
   cursor: not-allowed;
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, var(--gold-500), var(--gold-600));
-  color: #0b0e14;
-  border-color: var(--gold-400);
+  background: linear-gradient(135deg, var(--gold-bright), var(--gold-dim));
+  color: #08090D;
+  border-color: var(--gold-bright);
+  box-shadow: 0 4px 16px rgba(232, 184, 74, 0.24);
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: linear-gradient(135deg, var(--gold-400), var(--gold-500));
-  box-shadow: var(--shadow-gold);
+  filter: brightness(1.06);
+  box-shadow: 0 0 24px rgba(232, 184, 74, 0.38);
 }
 
 .btn-arcane {
-  background: linear-gradient(135deg, var(--arcane-500), #6d28d9);
+  background: linear-gradient(135deg, var(--purple), #6D28D9);
   border-color: var(--arcane-400);
   color: #fff;
+  box-shadow: 0 4px 16px rgba(166, 107, 255, 0.25);
 }
 
 .btn-cyan {
-  background: linear-gradient(135deg, var(--cyan-500), #0284c7);
-  border-color: var(--cyan-400);
+  background: linear-gradient(135deg, var(--blue), #1D75D1);
+  border-color: #79BEFF;
   color: #fff;
 }
 
+.btn-emerald {
+  background: linear-gradient(135deg, var(--emerald), #179E6D);
+  border-color: #6EE7B7;
+  color: #051610;
+}
+
 .btn-danger {
-  background: rgba(239, 68, 68, 0.14);
-  border-color: rgba(239, 68, 68, 0.4);
-  color: var(--crimson-400);
+  background: rgba(255, 91, 103, 0.14);
+  border-color: rgba(255, 91, 103, 0.44);
+  color: #FF8E97;
 }
 
 .btn-sm {
-  padding: 6px 12px;
-  font-size: 13px;
+  padding: 6px 11px;
+  font-size: 12.5px;
+  border-radius: 8px;
 }
 
+/* Badges & Rarity Tags */
 .badge {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 3px 10px;
+  padding: 3px 9px;
   border-radius: 999px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   border: 1px solid var(--border-subtle);
-  background: rgba(148, 163, 184, 0.1);
+  background: rgba(161, 176, 200, 0.09);
   color: var(--text-secondary);
 }
 
 .badge-gold {
-  border-color: rgba(229, 184, 75, 0.45);
-  background: rgba(229, 184, 75, 0.14);
-  color: var(--gold-400);
+  border-color: rgba(232, 184, 74, 0.5);
+  background: rgba(232, 184, 74, 0.15);
+  color: var(--gold-bright);
 }
 
 .badge-arcane {
-  border-color: rgba(139, 92, 246, 0.45);
-  background: rgba(139, 92, 246, 0.15);
+  border-color: rgba(166, 107, 255, 0.5);
+  background: rgba(166, 107, 255, 0.15);
   color: var(--arcane-400);
 }
 
 .badge-cyan {
-  border-color: rgba(56, 189, 248, 0.45);
-  background: rgba(56, 189, 248, 0.14);
-  color: var(--cyan-400);
+  border-color: rgba(70, 165, 255, 0.48);
+  background: rgba(70, 165, 255, 0.15);
+  color: #7CC1FF;
 }
 
 .badge-emerald {
-  border-color: rgba(16, 185, 129, 0.45);
-  background: rgba(16, 185, 129, 0.15);
-  color: var(--emerald-400);
+  border-color: rgba(50, 214, 154, 0.48);
+  background: rgba(50, 214, 154, 0.14);
+  color: var(--emerald);
 }
 
 .badge-crimson {
-  border-color: rgba(239, 68, 68, 0.45);
-  background: rgba(239, 68, 68, 0.15);
-  color: var(--crimson-400);
+  border-color: rgba(255, 91, 103, 0.48);
+  background: rgba(255, 91, 103, 0.15);
+  color: #FF8E97;
 }
 
+/* Animated XP & Attribute Bars */
 .xp-bar-track {
   width: 100%;
-  height: 10px;
-  background: rgba(15, 23, 42, 0.9);
+  height: 9px;
+  background: rgba(8, 9, 13, 0.9);
   border-radius: 999px;
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.09);
 }
 
 .xp-bar-fill {
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, var(--gold-500), var(--arcane-500), var(--cyan-400));
-  box-shadow: 0 0 12px rgba(229, 184, 75, 0.45);
+  background: linear-gradient(90deg, var(--gold), var(--purple), var(--blue), var(--gold));
+  background-size: 200% 100%;
+  animation: xpShimmer 4s linear infinite;
+  box-shadow: 0 0 12px rgba(232, 184, 74, 0.42);
+  transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.attr-bar-track {
+  width: 100%;
+  height: 6px;
+  background: rgba(8, 9, 13, 0.9);
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.attr-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--blue), var(--purple));
   transition: width 0.35s ease;
 }
 
+.attr-bar-fill.high {
+  background: linear-gradient(90deg, var(--emerald), var(--gold));
+}
+
+/* AI Holographic System Styles */
+.ai-holo-panel {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(160deg, rgba(18, 16, 36, 0.94), rgba(10, 14, 24, 0.97));
+  border: 1px solid rgba(166, 107, 255, 0.45);
+  box-shadow: var(--shadow-card), var(--shadow-purple);
+}
+
+.ai-holo-panel::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 36px;
+  background: linear-gradient(180deg, transparent, rgba(70, 165, 255, 0.09), transparent);
+  pointer-events: none;
+  animation: scanSweep 6s linear infinite;
+}
+
+.ai-orb {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 35% 35%, #D8B4FE, var(--purple) 55%, #1E1B4B 100%);
+  border: 1px solid rgba(192, 155, 255, 0.7);
+  animation: pulseOrb 3.2s ease-in-out infinite;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+/* Horizontal Quest Strip for Mobile */
+.mobile-quest-scroll {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  scroll-snap-type: x mandatory;
+}
+
+.mobile-quest-scroll > * {
+  min-width: 278px;
+  scroll-snap-align: start;
+}
+
+/* Forms & Modals */
 .form-field {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  margin-bottom: 14px;
+  margin-bottom: 13px;
 }
 
 .form-field label {
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 600;
   color: var(--text-secondary);
 }
@@ -183,103 +287,112 @@
 .textarea {
   width: 100%;
   padding: 10px 12px;
-  border-radius: var(--radius-sm);
-  background: #0c111b;
+  border-radius: 9px;
+  background: #0A0C12;
   border: 1px solid var(--border-subtle);
   color: var(--text-primary);
-  font-size: 14px;
+  font-size: 13.5px;
   outline: none;
-  transition: border-color 0.16s ease;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
 .input:focus,
 .select:focus,
 .textarea:focus {
-  border-color: var(--gold-500);
+  border-color: var(--gold);
+  box-shadow: 0 0 0 2px rgba(232, 184, 74, 0.14);
 }
 
 .textarea {
-  min-height: 86px;
+  min-height: 84px;
   resize: vertical;
 }
 
 .alert {
-  padding: 12px 14px;
-  border-radius: var(--radius-sm);
+  padding: 11px 14px;
+  border-radius: 10px;
   border: 1px solid var(--border-subtle);
   font-size: 13px;
   margin-bottom: 14px;
 }
 
 .alert-warning {
-  background: rgba(245, 158, 11, 0.12);
-  border-color: rgba(245, 158, 11, 0.4);
-  color: #fcd34d;
+  background: rgba(232, 184, 74, 0.12);
+  border-color: rgba(232, 184, 74, 0.42);
+  color: var(--gold-bright);
 }
 
 .alert-error {
-  background: rgba(239, 68, 68, 0.12);
-  border-color: rgba(239, 68, 68, 0.4);
-  color: #fca5a5;
+  background: rgba(255, 91, 103, 0.12);
+  border-color: rgba(255, 91, 103, 0.42);
+  color: #FFA2A9;
 }
 
 .alert-success {
-  background: rgba(16, 185, 129, 0.12);
-  border-color: rgba(16, 185, 129, 0.4);
-  color: #6ee7b7;
+  background: rgba(50, 214, 154, 0.12);
+  border-color: rgba(50, 214, 154, 0.42);
+  color: #7CEAC0;
 }
 
 .alert-info {
-  background: rgba(56, 189, 248, 0.12);
-  border-color: rgba(56, 189, 248, 0.4);
-  color: #7dd3fc;
+  background: rgba(70, 165, 255, 0.12);
+  border-color: rgba(70, 165, 255, 0.42);
+  color: #8ECAFF;
 }
 
 .tabs {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: 18px;
+  margin-bottom: 16px;
 }
 
 .tab-btn {
-  padding: 8px 14px;
+  padding: 7px 14px;
   border-radius: 999px;
   border: 1px solid var(--border-subtle);
-  background: var(--bg-surface);
+  background: var(--bg-charcoal);
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 600;
+  transition: all 0.16s ease;
+}
+
+.tab-btn:hover {
+  border-color: rgba(161, 176, 200, 0.35);
+  color: var(--text-primary);
 }
 
 .tab-btn.active {
-  background: rgba(229, 184, 75, 0.16);
-  border-color: var(--gold-500);
-  color: var(--gold-400);
+  background: rgba(232, 184, 74, 0.16);
+  border-color: var(--gold);
+  color: var(--gold-bright);
+  box-shadow: 0 0 14px rgba(232, 184, 74, 0.18);
 }
 
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(5, 7, 11, 0.78);
-  backdrop-filter: blur(6px);
+  background: rgba(4, 5, 9, 0.82);
+  backdrop-filter: blur(8px);
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 16px;
-  z-index: 60;
+  z-index: 80;
 }
 
 .modal-panel {
   width: 100%;
-  max-width: 560px;
+  max-width: 580px;
   max-height: 90vh;
   overflow-y: auto;
-  background: var(--bg-surface);
+  background: var(--bg-charcoal);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-lg);
   padding: 22px;
-  box-shadow: var(--shadow-card);
+  box-shadow: var(--shadow-card), var(--shadow-gold);
+  animation: rewardBurst 0.24s ease-out;
 }
 
 .table-wrap {

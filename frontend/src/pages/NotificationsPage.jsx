@@ -1,12 +1,15 @@
 import React, { useEffect, useState } from 'react';
-import { Bell, CheckCheck } from 'lucide-react';
+import { Bell } from 'lucide-react';
 import AppShell from '../components/AppShell';
+import NotificationPanel from '../components/NotificationPanel';
+import { useGameUi } from '../context/GameUiContext';
 import { useToast } from '../context/ToastContext';
 import { apiClient, extractErrorMessage } from '../services/apiClient';
 import { requestNotificationPermission, scheduleDailyReminder } from '../services/notifications';
 
 export default function NotificationsPage() {
   const { addToast } = useToast();
+  const { refreshGameHud } = useGameUi();
   const [items, setItems] = useState([]);
   const [prefs, setPrefs] = useState(null);
 
@@ -15,6 +18,7 @@ export default function NotificationsPage() {
       const res = await apiClient.get('/notifications');
       setItems(res.data.data.items || []);
       setPrefs(res.data.data.preferences || {});
+      refreshGameHud();
     } catch (err) {
       addToast(extractErrorMessage(err), 'error');
     }
@@ -30,7 +34,7 @@ export default function NotificationsPage() {
       await scheduleDailyReminder(8, 0);
       addToast('Notification permission granted.', 'success');
     } else {
-      addToast('Notification permission denied or unavailable in this browser.', 'info');
+      addToast('Notification permission denied or unsupported in current browser.', 'info');
     }
     load();
   };
@@ -40,7 +44,7 @@ export default function NotificationsPage() {
     setPrefs(updated);
     try {
       await apiClient.put('/notifications/preferences', updated);
-      addToast('Reminder preference saved.', 'info');
+      addToast('Reminder preference updated.', 'info');
     } catch (err) {
       addToast(extractErrorMessage(err), 'error');
     }
@@ -49,62 +53,22 @@ export default function NotificationsPage() {
   return (
     <AppShell title="Notification Centre">
       <div className="grid-2">
-        <div className="rpg-card">
-          <div className="card-header">
-            <h3 style={{ fontSize: 16 }}>Alerts & Events ({items.length})</h3>
-            <button
-              className="btn btn-sm"
-              onClick={async () => {
-                await apiClient.post('/notifications/read-all');
-                load();
-              }}
-            >
-              <CheckCheck size={14} /> Mark All Read
-            </button>
-          </div>
-          {items.length === 0 ? (
-            <div style={{ color: 'var(--text-muted)', fontSize: 13 }}>No notifications recorded yet.</div>
-          ) : (
-            <div style={{ display: 'grid', gap: 8 }}>
-              {items.map((n) => (
-                <div
-                  key={n.id}
-                  style={{
-                    padding: 12,
-                    borderRadius: 10,
-                    background: n.read ? '#0c111b' : 'rgba(229,184,75,0.09)',
-                    border: `1px solid ${n.read ? 'var(--border-subtle)' : 'var(--border-strong)'}`,
-                  }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
-                    <strong style={{ fontSize: 14 }}>{n.title}</strong>
-                    <span className="badge">{n.type}</span>
-                  </div>
-                  <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{n.message}</div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 6, fontSize: 11.5, color: 'var(--text-muted)' }}>
-                    <span>{new Date(n.createdAt).toLocaleString()}</span>
-                    {!n.read && (
-                      <button
-                        className="btn btn-sm"
-                        onClick={async () => {
-                          await apiClient.post(`/notifications/${n.id}/read`);
-                          load();
-                        }}
-                      >
-                        Mark Read
-                      </button>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+        <NotificationPanel
+          items={items}
+          onMarkRead={async (id) => {
+            await apiClient.post(`/notifications/${id}/read`);
+            load();
+          }}
+          onMarkAllRead={async () => {
+            await apiClient.post('/notifications/read-all');
+            load();
+          }}
+        />
 
         <div className="rpg-card gold-frame">
           <div className="card-header">
             <h3 style={{ fontSize: 16, display: 'flex', alignItems: 'center', gap: 8 }}>
-              <Bell size={18} color="var(--gold-400)" /> Reminder Controls
+              <Bell size={18} color="var(--gold)" /> Reminder Controls
             </h3>
             <button className="btn btn-sm btn-primary" onClick={enableOsPermission}>
               Request Permission
@@ -121,7 +85,7 @@ export default function NotificationsPage() {
                 ['achievementUnlocks', 'Achievement Unlocks'],
                 ['workoutReminders', 'Workout Reminders'],
               ].map(([key, label]) => (
-                <label key={key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 10px', borderRadius: 8, background: '#0c111b' }}>
+                <label key={key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 10px', borderRadius: 8, background: '#090B10' }}>
                   <span>{label}</span>
                   <input type="checkbox" checked={Boolean(prefs[key])} onChange={() => togglePref(key)} />
                 </label>

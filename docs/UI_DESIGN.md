@@ -1,11 +1,11 @@
 # LIFEQUEST RPG — Frontend UI/UX Design & 24-Screen Map
 
 ## Aesthetic Direction
-- **Theme**: Serious Obsidian RPG Command Center (dark charcoal `#0b0e14`, obsidian navy `#111622`, elevated steel `#171e2e`, warm gold `#e5b84b`, arcane violet `#8b5cf6`, electric cyan-blue `#38bdf8`, emerald `#10b981`, crimson `#ef4444`).
-- **CSS Architecture**: Pure custom CSS3 with CSS variables (`tokens.css`), CSS Grid/Flexbox (`layout.css`), RPG card frames & glowing XP bars (`components.css`), zero Bootstrap or Tailwind.
+- **Theme**: AAA Dark-Fantasy + Holographic MMORPG Interface (deep black `#08090D`, dark charcoal `#10131B`, dark navy `#111827`, gold `#E8B84A`, electric blue `#46A5FF`, purple `#A66BFF`, emerald `#32D69A`, crimson `#FF5B67`).
+- **CSS Architecture**: Pure custom CSS3 with CSS variables (`tokens.css`), 3-zone desktop & dedicated mobile layouts (`layout.css`), layered glass HUD panels & animations (`components.css`), reduced-motion support, zero Bootstrap or Tailwind.
 - **Navigation**:
-  - **Desktop (`>= 960px`)**: Persistent Left Sidebar + Top Command Bar (level badge, XP bar, quick command palette `/`, online/offline sync indicator, notification bell).
-  - **Mobile / Android (`< 960px`)**: Safe-area-aware Header + Compact Bottom Navigation Bar (Home, Missions, AI GM, Skills, More/Drawer).
+  - **Desktop (`>= 1240px`)**: Three-Zone PC RPG Layout (`DesktopSidebar` collapsible left panel + `PlayerHUD` & Center Game World + `RightStatusPanel` 18 clickable attributes) + collapsible `THE SYSTEM` AI Dock.
+  - **Mobile / Android (`< 960px`)**: Dedicated Portrait Game UI (`MobileHeader` compact HUD + Mobile Home Cards + `BottomNavigation` 5 tabs: `HOME`, `QUESTS`, `SKILLS`, `AI SYSTEM`, `PROFILE` + safe-area handling).
 
 ## All 24 Application Screens
 
@@ -20,13 +20,16 @@
 | 7 | Home Dashboard | `/dashboard` | Protected |
 | 8 | Player Profile | `/profile` | Protected |
 | 9 | Character Attributes | `/attributes` | Protected |
-| 10 | Mission Board | `/missions` | Protected |
+| 10 | Quest Board | `/missions` | Protected |
+| 10b | Main Quests | `/missions/main` | Protected |
+| 10c | Quest Detail | `/missions/:id` | Protected |
 | 11 | Daily Missions | `/missions/daily` | Protected |
 | 12 | Weekly Missions | `/missions/weekly` | Protected |
 | 13 | Monthly Missions | `/missions/monthly` | Protected |
 | 14 | Boss Battles | `/missions/boss` | Protected |
-| 15 | Skill Trees | `/skills` | Protected |
-| 16 | Achievements | `/achievements` | Protected |
+| 15 | Interactive Skill Tree | `/skills` | Protected |
+| 16 | Trophy Gallery (Achievements) | `/achievements` | Protected |
+| 16b | Inventory & Earned Loadout | `/inventory` | Protected |
 | 17 | Workout Missions | `/workouts` | Protected |
 | 18 | AI Game Master | `/ai` | Protected |
 | 19 | AI Learning Modes | `/ai/modes` | Protected |

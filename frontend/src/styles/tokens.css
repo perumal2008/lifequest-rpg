@@ -1,38 +1,58 @@
 :root {
-  /* Obsidian RPG Color System */
-  --bg-obsidian: #0b0e14;
-  --bg-abyss: #07090e;
-  --bg-surface: #111622;
-  --bg-elevated: #171e2e;
-  --bg-elevated-hover: #1d263a;
-  --bg-glass: rgba(17, 22, 34, 0.88);
+  /* AAA Dark Fantasy + Holographic RPG Palette */
+  --bg-deep-black: #08090D;
+  --bg-charcoal: #10131B;
+  --bg-navy: #111827;
+  --bg-elevated: #151C2C;
+  --bg-elevated-hover: #1C253A;
+  --bg-glass: rgba(16, 19, 27, 0.86);
+  --bg-hud: rgba(10, 13, 20, 0.94);
 
-  --border-subtle: rgba(148, 163, 184, 0.14);
-  --border-strong: rgba(229, 184, 75, 0.34);
-  --border-arcane: rgba(139, 92, 246, 0.35);
+  /* Accent Colors */
+  --gold: #E8B84A;
+  --gold-bright: #F7D479;
+  --gold-dim: #B88A28;
+  --gold-glow: rgba(232, 184, 74, 0.25);
 
-  --text-primary: #f1f5f9;
-  --text-secondary: #94a3b8;
-  --text-muted: #64748b;
+  --blue: #46A5FF;
+  --blue-glow: rgba(70, 165, 255, 0.24);
 
-  --gold-400: #f6d365;
-  --gold-500: #e5b84b;
-  --gold-600: #c7932b;
-  --gold-glow: rgba(229, 184, 75, 0.22);
+  --purple: #A66BFF;
+  --purple-dim: #7C3AED;
+  --purple-glow: rgba(166, 107, 255, 0.26);
 
-  --arcane-400: #a78bfa;
-  --arcane-500: #8b5cf6;
-  --arcane-glow: rgba(139, 92, 246, 0.24);
+  --emerald: #32D69A;
+  --emerald-glow: rgba(50, 214, 154, 0.24);
 
-  --cyan-400: #38bdf8;
-  --cyan-500: #0ea5e9;
-  --cyan-glow: rgba(56, 189, 248, 0.2);
+  --red: #FF5B67;
+  --red-glow: rgba(255, 91, 103, 0.22);
 
-  --emerald-400: #34d399;
-  --emerald-500: #10b981;
-  --amber-500: #f59e0b;
-  --crimson-400: #f87171;
-  --crimson-500: #ef4444;
+  /* Aliases for backwards compatibility */
+  --bg-obsidian: var(--bg-deep-black);
+  --bg-abyss: #050609;
+  --bg-surface: var(--bg-charcoal);
+  --gold-400: var(--gold-bright);
+  --gold-500: var(--gold);
+  --gold-600: var(--gold-dim);
+  --arcane-400: #C09BFF;
+  --arcane-500: var(--purple);
+  --arcane-glow: var(--purple-glow);
+  --cyan-400: var(--blue);
+  --cyan-500: #298AE8;
+  --cyan-glow: var(--blue-glow);
+  --emerald-400: var(--emerald);
+  --emerald-500: #22B57E;
+  --crimson-400: var(--red);
+  --crimson-500: #E53E4B;
+
+  --text-primary: #F3F6FC;
+  --text-secondary: #A1B0C8;
+  --text-muted: #66758F;
+
+  --border-subtle: rgba(161, 176, 200, 0.13);
+  --border-strong: rgba(232, 184, 74, 0.4);
+  --border-arcane: rgba(166, 107, 255, 0.42);
+  --border-blue: rgba(70, 165, 255, 0.36);
 
   --font-display: 'Cinzel', Georgia, serif;
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
@@ -43,12 +63,15 @@
   --radius-lg: 16px;
   --radius-xl: 20px;
 
-  --shadow-card: 0 12px 32px rgba(0, 0, 0, 0.45);
-  --shadow-gold: 0 0 24px rgba(229, 184, 75, 0.16);
-  --shadow-arcane: 0 0 24px rgba(139, 92, 246, 0.16);
+  --shadow-card: 0 14px 36px rgba(0, 0, 0, 0.58);
+  --shadow-gold: 0 0 26px rgba(232, 184, 74, 0.18);
+  --shadow-purple: 0 0 26px rgba(166, 107, 255, 0.2);
+  --shadow-blue: 0 0 22px rgba(70, 165, 255, 0.18);
 
-  --sidebar-width: 260px;
-  --topbar-height: 68px;
+  --sidebar-width: 256px;
+  --sidebar-collapsed-width: 78px;
+  --right-panel-width: 320px;
+  --topbar-height: 70px;
   --bottom-nav-height: 68px;
 
   --safe-top: env(safe-area-inset-top, 0px);

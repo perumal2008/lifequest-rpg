@@ -1,4 +1,5 @@
 import React from 'react';
+import { MemoryRouter } from 'react-router-dom';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import App from '../App';
@@ -37,13 +38,17 @@ describe('LIFEQUEST Frontend Core & Security Checks', () => {
       evidenceRequirements: 'Test summary',
     };
 
-    render(<MissionCard mission={mission} onComplete={onComplete} />);
-    fireEvent.click(screen.getByText(/Submit Evidence/i));
+    render(
+      <MemoryRouter>
+        <MissionCard mission={mission} onComplete={onComplete} />
+      </MemoryRouter>
+    );
+    fireEvent.click(screen.getByText(/CONTINUE QUEST/i));
 
     const inputs = screen.getAllByRole('textbox');
     fireEvent.change(inputs[0], { target: { value: 'short' } });
     fireEvent.change(inputs[1], { target: { value: 'ok' } });
-    fireEvent.click(screen.getByText(/Verify & Record XP/i));
+    fireEvent.click(screen.getByText(/Verify & Claim XP/i));
 
     expect(onComplete).not.toHaveBeenCalled();
   });

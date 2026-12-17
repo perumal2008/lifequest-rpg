@@ -1,0 +1,47 @@
+import React from 'react';
+import { Code2, Cpu, Crown, Flame, Shield, Swords } from 'lucide-react';
+
+export const AVATAR_CRESTS = [
+  { id: 'crest:vanguard', label: 'Golden Vanguard', accent: '#E8B84A', bg: 'linear-gradient(135deg, #271E0E, #111827)', icon: Shield },
+  { id: 'crest:cyber-warden', label: 'Cyber Sentinel', accent: '#46A5FF', bg: 'linear-gradient(135deg, #0D2036, #0B0E14)', icon: Swords },
+  { id: 'crest:neural-architect', label: 'Arcane AI Architect', accent: '#A66BFF', bg: 'linear-gradient(135deg, #21123B, #0B0E14)', icon: Cpu },
+  { id: 'crest:code-forger', label: 'System Forger', accent: '#32D69A', bg: 'linear-gradient(135deg, #0D2921, #0B0E14)', icon: Code2 },
+  { id: 'crest:relentless', label: 'Relentless Flame', accent: '#FF5B67', bg: 'linear-gradient(135deg, #331118, #0B0E14)', icon: Flame },
+  { id: 'crest:sovereign', label: 'Sovereign Crown', accent: '#F7D479', bg: 'linear-gradient(135deg, #281F0C, #1F1233)', icon: Crown },
+];
+
+export default function CharacterAvatar({ avatarUrl, playerName = 'Player', size = 56, onClick }) {
+  const crest = AVATAR_CRESTS.find((c) => c.id === avatarUrl);
+  const isCustomImage = avatarUrl && !avatarUrl.startsWith('crest:') && (avatarUrl.startsWith('http') || avatarUrl.startsWith('data:image'));
+  const IconComp = crest?.icon || Shield;
+  const accent = crest?.accent || '#E8B84A';
+
+  return (
+    <div
+      onClick={onClick}
+      role={onClick ? 'button' : undefined}
+      tabIndex={onClick ? 0 : undefined}
+      title={crest ? `${crest.label} Crest` : playerName}
+      style={{
+        width: size,
+        height: size,
+        borderRadius: Math.round(size * 0.26),
+        display: 'grid',
+        placeItems: 'center',
+        background: crest ? crest.bg : 'linear-gradient(135deg, rgba(232,184,74,0.22), rgba(166,107,255,0.2))',
+        border: `2px solid ${accent}`,
+        boxShadow: `0 0 18px ${accent}44`,
+        overflow: 'hidden',
+        flexShrink: 0,
+        cursor: onClick ? 'pointer' : 'default',
+        position: 'relative',
+      }}
+    >
+      {isCustomImage ? (
+        <img src={avatarUrl} alt={playerName} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+      ) : (
+        <IconComp size={Math.round(size * 0.48)} color={accent} />
+      )}
+    </div>
+  );
+}

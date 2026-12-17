@@ -9,18 +9,24 @@ body {
   margin: 0;
   padding: 0;
   min-height: 100%;
-  background: radial-gradient(circle at top right, rgba(139, 92, 246, 0.08), transparent 45%),
-              radial-gradient(circle at bottom left, rgba(56, 189, 248, 0.06), transparent 45%),
-              var(--bg-obsidian);
+  background-color: var(--bg-deep-black);
+  background-image:
+    radial-gradient(ellipse at 18% 0%, rgba(166, 107, 255, 0.10), transparent 42%),
+    radial-gradient(ellipse at 85% 15%, rgba(70, 165, 255, 0.08), transparent 40%),
+    radial-gradient(ellipse at 50% 100%, rgba(232, 184, 74, 0.05), transparent 50%),
+    linear-gradient(rgba(255, 255, 255, 0.015) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.015) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 42px 42px, 42px 42px;
   color: var(--text-primary);
   font-family: var(--font-sans);
-  font-size: 15px;
+  font-size: 14.5px;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
 }
 
 a {
-  color: var(--cyan-400);
+  color: var(--blue);
   text-decoration: none;
 }
 
@@ -36,7 +42,7 @@ h1, h2, h3, h4 {
 
 .rpg-title {
   font-family: var(--font-display);
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
 }
 
 .mono {
@@ -55,20 +61,83 @@ button {
   cursor: pointer;
 }
 
+button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* Keyframes */
+@keyframes pulseOrb {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 0 18px var(--purple-glow), 0 0 36px rgba(70, 165, 255, 0.16);
+  }
+  50% {
+    transform: scale(1.06);
+    box-shadow: 0 0 28px rgba(166, 107, 255, 0.45), 0 0 48px rgba(70, 165, 255, 0.25);
+  }
+}
+
+@keyframes scanSweep {
+  0% { transform: translateY(-100%); opacity: 0; }
+  45% { opacity: 0.45; }
+  100% { transform: translateY(320%); opacity: 0; }
+}
+
+@keyframes xpShimmer {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+
+@keyframes floatSubtle {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-4px); }
+}
+
+@keyframes rewardBurst {
+  0% { transform: scale(0.88); opacity: 0; }
+  65% { transform: scale(1.03); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes pageFadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.page-transition {
+  animation: pageFadeIn 0.22s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+[data-reduced-motion="true"] *,
+[data-reduced-motion="true"] *::before,
+[data-reduced-motion="true"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
 }
 
 ::-webkit-scrollbar-track {
-  background: var(--bg-abyss);
+  background: var(--bg-deep-black);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #273248;
+  background: #232D42;
   border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #384866;
+  background: #334361;
 }

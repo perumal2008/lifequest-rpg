@@ -1,0 +1,143 @@
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { apiClient } from '../services/apiClient';
+import { storage } from '../services/storage';
+import { useAuth } from './AuthContext';
+
+const GameUiContext = createContext(null);
+
+export function GameUiProvider({ children }) {
+  const { isAuthenticated } = useAuth();
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [aiDockOpen, setAiDockOpen] = useState(false);
+  const [rewardPopup, setRewardPopup] = useState(null);
+  const [reducedMotion, setReducedMotion] = useState(() =>
+    typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
+  );
+  const [hapticsEnabled, setHapticsEnabled] = useState(true);
+
+  const [hudStats, setHudStats] = useState(null);
+  const [hudProfile, setHudProfile] = useState(null);
+  const [hudAttributes, setHudAttributes] = useState([]);
+  const [hudSkillsProgress, setHudSkillsProgress] = useState(null);
+  const [hudAchievements, setHudAchievements] = useState([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-reduced-motion', reducedMotion ? 'true' : 'false');
+  }, [reducedMotion]);
+
+  useEffect(() => {
+    storage.getJson('ui_prefs', null).then((p) => {
+      if (p) {
+        if (typeof p.reducedMotion === 'boolean') setReducedMotion(p.reducedMotion);
+        if (typeof p.hapticsEnabled === 'boolean') setHapticsEnabled(p.hapticsEnabled);
+        if (typeof p.sidebarCollapsed === 'boolean') setSidebarCollapsed(p.sidebarCollapsed);
+      }
+    });
+  }, []);
+
+  const saveUiPrefs = async (patch) => {
+    const next = { reducedMotion, hapticsEnabled, sidebarCollapsed, ...patch };
+    await storage.setJson('ui_prefs', next);
+  };
+
+  const triggerHaptic = useCallback((duration = 16) => {
+    if (!hapticsEnabled) return;
+    try {
+      if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+        navigator.vibrate(duration);
+      }
+    } catch {
+      // ignore on unsupported devices
+    }
+  }, [hapticsEnabled]);
+
+  const refreshGameHud = useCallback(async () => {
+    if (!isAuthenticated) return;
+    try {
+      const [sRes, pRes, aRes, skRes, achRes, nRes] = await Promise.all([
+        apiClient.get('/player/stats'),
+        apiClient.get('/player/profile'),
+        apiClient.get('/player/attributes'),
+        apiClient.get('/skills/progress'),
+        apiClient.get('/achievements'),
+        apiClient.get('/notifications'),
+      ]);
+      const snap = {
+        stats: sRes.data?.data || null,
+        profileView: pRes.data?.data || null,
+        attributes: Array.isArray(aRes.data?.data) ? aRes.data.data : [],
+        skillsProgress: skRes.data?.data || null,
+        achievements: Array.isArray(achRes.data?.data) ? achRes.data.data : [],
+        unreadCount: nRes.data?.data?.unreadCount || 0,
+      };
+      setHudStats(snap.stats);
+      setHudProfile(snap.profileView);
+      setHudAttributes(snap.attributes);
+      setHudSkillsProgress(snap.skillsProgress);
+      setHudAchievements(snap.achievements);
+      setUnreadCount(snap.unreadCount);
+      await storage.setJson('cached_game_hud', snap);
+    } catch {
+      const cached = await storage.getJson('cached_game_hud', null);
+      if (cached) {
+        setHudStats(cached.stats);
+        setHudProfile(cached.profileView);
+        setHudAttributes(cached.attributes || []);
+        setHudSkillsProgress(cached.skillsProgress);
+        setHudAchievements(cached.achievements || []);
+        setUnreadCount(cached.unreadCount || 0);
+      }
+    }
+  }, [isAuthenticated]);
+
+  useEffect(() => {
+    refreshGameHud();
+  }, [refreshGameHud]);
+
+  const showReward = useCallback((reward) => {
+    triggerHaptic(28);
+    setRewardPopup(reward);
+  }, [triggerHaptic]);
+
+  return (
+    <GameUiContext.Provider
+      value={{
+        sidebarCollapsed,
+        setSidebarCollapsed: (v) => {
+          setSidebarCollapsed(v);
+          saveUiPrefs({ sidebarCollapsed: v });
+        },
+        aiDockOpen,
+        setAiDockOpen,
+        rewardPopup,
+        setRewardPopup,
+        showReward,
+        reducedMotion,
+        setReducedMotion: (v) => {
+          setReducedMotion(v);
+          saveUiPrefs({ reducedMotion: v });
+        },
+        hapticsEnabled,
+        setHapticsEnabled: (v) => {
+          setHapticsEnabled(v);
+          saveUiPrefs({ hapticsEnabled: v });
+        },
+        triggerHaptic,
+        hudStats,
+        hudProfile,
+        hudAttributes,
+        hudSkillsProgress,
+        hudAchievements,
+        unreadCount,
+        refreshGameHud,
+      }}
+    >
+      {children}
+    </GameUiContext.Provider>
+  );
+}
+
+export function useGameUi() {
+  return useContext(GameUiContext);
+}
