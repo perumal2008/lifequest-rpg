@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Dumbbell, Plus } from 'lucide-react';
 import AppShell from '../components/AppShell';
+import { useGameUi } from '../context/GameUiContext';
 import { useOffline } from '../context/OfflineContext';
 import { useToast } from '../context/ToastContext';
 import { apiClient, extractErrorMessage } from '../services/apiClient';
@@ -11,6 +12,7 @@ const FOCUS_OPTIONS = ['STRENGTH', 'CARDIO', 'ENDURANCE', 'MOBILITY', 'FLEXIBILI
 export default function WorkoutsPage() {
   const { isOnline, refreshQueueCount } = useOffline();
   const { addToast } = useToast();
+  const { refreshGameHud, showReward } = useGameUi();
 
   const [readiness, setReadiness] = useState(null);
   const [workouts, setWorkouts] = useState([]);
@@ -91,10 +93,17 @@ export default function WorkoutsPage() {
     }
     try {
       const res = await apiClient.post(`/workouts/${completeTarget.id}/complete`, { completionEvidence: evidence });
-      addToast(`Workout logged (+${res.data.data.xpTransaction.xpAmount} XP)!`, 'success');
+      showReward({
+        badge: 'WORKOUT ARENA CLEARED',
+        title: res.data.data?.workout?.title || 'Workout Verified',
+        subtitle: 'Physical conditioning logged to immutable ledger.',
+        xp: res.data.data?.xpTransaction?.xpAmount || 0,
+        achievements: res.data.data?.newlyUnlockedAchievements || [],
+      });
       setCompleteTarget(null);
       setEvidence('');
-      load();
+      await load();
+      refreshGameHud();
     } catch (err) {
       addToast(extractErrorMessage(err), 'error');
     }
