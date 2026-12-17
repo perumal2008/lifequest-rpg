@@ -1,0 +1,14 @@
+#!/usr/bin/env sh
+set -eu
+if command -v mvn >/dev/null 2>&1; then
+  exec mvn "$@"
+fi
+M2_DIR="${HOME}/.m2/wrapper/dists/apache-maven-3.9.16"
+if [ -d "$M2_DIR" ]; then
+  MVN_BIN=$(find "$M2_DIR" -maxdepth 3 -name mvn -type f | head -n 1 || true)
+  if [ -n "$MVN_BIN" ]; then
+    exec "$MVN_BIN" "$@"
+  fi
+fi
+echo "Maven not found in PATH or ~/.m2/wrapper/dists. Please install Maven 3.9+." >&2
+exit 1

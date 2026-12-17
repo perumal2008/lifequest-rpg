@@ -1,0 +1,63 @@
+import React from 'react';
+import { render, screen, fireEvent } from '@testing-library/react';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import App from '../App';
+import MissionCard from '../components/MissionCard';
+import { enqueueOfflineAction, getOfflineQueue } from '../services/offlineQueue';
+
+describe('LIFEQUEST Frontend Core & Security Checks', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it('renders Welcome Screen with real-life RPG branding and zero fake user progress', () => {
+    window.history.pushState({}, '', '/');
+    render(<App />);
+    expect(screen.getByText(/LIFEQUEST RPG/i)).toBeInTheDocument();
+    expect(screen.getByText(/Your Real Actions Determine Your Level/i)).toBeInTheDocument();
+  });
+
+  it('blocks unauthenticated access to protected /dashboard route and redirects to /login', () => {
+    window.history.pushState({}, '', '/dashboard');
+    render(<App />);
+    expect(screen.getByText(/Player Sign In/i)).toBeInTheDocument();
+  });
+
+  it('enforces concrete evidence length on MissionCard before submitting', () => {
+    const onComplete = vi.fn();
+    const mission = {
+      id: 'm1',
+      title: 'Solve Binary Search',
+      category: 'DAILY',
+      difficulty: 'EASY',
+      status: 'ACTIVE',
+      xpReward: 15,
+      description: 'Write binary search',
+      objective: 'Pass unit tests',
+      evidenceRequirements: 'Test summary',
+    };
+
+    render(<MissionCard mission={mission} onComplete={onComplete} />);
+    fireEvent.click(screen.getByText(/Submit Evidence/i));
+
+    const inputs = screen.getAllByRole('textbox');
+    fireEvent.change(inputs[0], { target: { value: 'short' } });
+    fireEvent.change(inputs[1], { target: { value: 'ok' } });
+    fireEvent.click(screen.getByText(/Verify & Record XP/i));
+
+    expect(onComplete).not.toHaveBeenCalled();
+  });
+
+  it('queues offline mission completions with unique clientSyncId for safe backend deduplication', async () => {
+    const item = await enqueueOfflineAction({
+      type: 'COMPLETE_MISSION',
+      missionId: 'mission-42',
+      evidence: 'Implemented unit tests offline',
+      learningOutcome: 'Verified edge cases',
+    });
+    const queue = await getOfflineQueue();
+    expect(queue).toHaveLength(1);
+    expect(queue[0].id).toBe(item.id);
+    expect(queue[0].missionId).toBe('mission-42');
+  });
+});

@@ -1,0 +1,17 @@
+spring:
+  data:
+    mongodb:
+      uri: mongodb://localhost:27017/lifequest_rpg_test
+      auto-index-creation: true
+
+app:
+  jwt:
+    secret: test-jwt-secret-key-at-least-64-characters-long-for-hmac-sha-2026-ok
+  ai:
+    provider: rule-based
+    api-key: ""
+  security:
+    dev-return-reset-token: true
+    auth-rate-limit-per-minute: 500
+    ai-rate-limit-per-minute: 500
+    api-rate-limit-per-minute: 2000

@@ -1,0 +1,36 @@
+server:
+  port: ${PORT:8080}
+
+spring:
+  application:
+    name: lifequest-rpg
+  data:
+    mongodb:
+      uri: ${MONGODB_URI:mongodb://localhost:27017/lifequest_rpg}
+      auto-index-creation: true
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:lifequest-dev-only-change-before-production-64-chars-minimum-secret-2026}
+    access-expiration-ms: ${JWT_ACCESS_EXPIRATION_MS:900000}
+    refresh-expiration-ms: ${JWT_REFRESH_EXPIRATION_MS:604800000}
+  cors:
+    allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:4173,capacitor://localhost,https://localhost,http://localhost}
+  rpg:
+    base-xp-per-level: ${RPG_BASE_XP_PER_LEVEL:500}
+    level-step-increment: ${RPG_LEVEL_STEP_INCREMENT:0}
+  ai:
+    provider: ${AI_PROVIDER:rule-based}
+    api-key: ${AI_API_KEY:}
+    model: ${AI_MODEL:gemini-2.0-flash}
+    base-url: ${AI_BASE_URL:}
+    timeout-ms: ${AI_TIMEOUT_MS:20000}
+  security:
+    dev-return-reset-token: ${APP_DEV_RETURN_RESET_TOKEN:true}
+    auth-rate-limit-per-minute: ${AUTH_RATE_LIMIT_PER_MINUTE:30}
+    ai-rate-limit-per-minute: ${AI_RATE_LIMIT_PER_MINUTE:20}
+    api-rate-limit-per-minute: ${API_RATE_LIMIT_PER_MINUTE:180}
+
+logging:
+  level:
+    com.perumal.lifequest: INFO
