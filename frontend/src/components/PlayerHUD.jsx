@@ -18,12 +18,12 @@ export default function PlayerHUD({
 }) {
   return (
     <header className="desktop-hud-bar">
-      <div style={{ display: 'flex', alignItems: 'center', gap: 14, minWidth: 0 }}>
-        <div>
-          <div className="rpg-title" style={{ fontSize: 16, color: 'var(--gold-bright)', whiteSpace: 'nowrap' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 14, minWidth: 0, flex: '0 1 280px', overflow: 'hidden' }}>
+        <div style={{ minWidth: 0, overflow: 'hidden' }}>
+          <div className="rpg-title" style={{ fontSize: 15.5, color: 'var(--gold-bright)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
             {title || 'LIFEQUEST RPG'}
           </div>
-          <div style={{ fontSize: 11.5, color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div style={{ fontSize: 11.5, color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 8, whiteSpace: 'nowrap' }}>
             <span>{stats?.primaryClassDisplay || 'Balanced Specialist'}</span>
             <span>·</span>
             <span className="mono" style={{ color: 'var(--blue)' }}>Daily {dailyCompletedCount}/{dailyTotalCount}</span>

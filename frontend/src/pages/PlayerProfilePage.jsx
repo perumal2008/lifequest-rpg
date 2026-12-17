@@ -121,7 +121,7 @@ export default function PlayerProfilePage() {
       {!profile ? (
         <div className="rpg-card">Loading RPG character status...</div>
       ) : (
-        <div className="grid-2" style={{ gridTemplateColumns: 'minmax(260px, 340px) 1fr' }}>
+        <div className="grid-profile-split">
           {/* LEFT: Full Character Identity Pedestal */}
           <div style={{ display: 'grid', gap: 14, alignContent: 'start' }}>
             <div className="rpg-card gold-frame" style={{ textAlign: 'center', padding: 24 }}>

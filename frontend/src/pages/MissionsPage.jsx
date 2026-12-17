@@ -146,8 +146,8 @@ export default function MissionsPage({ fixedCategory = null, pageTitle = 'Quest 
       {/* Search, Filter & Forge Controls */}
       <div className="rpg-card" style={{ padding: 14 }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: 'space-between', alignItems: 'center' }}>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, flex: 1 }}>
-            <div style={{ position: 'relative', flex: '1 1 200px', maxWidth: 300 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, flex: '1 1 280px' }}>
+            <div style={{ position: 'relative', flex: '1 1 220px', minWidth: 180 }}>
               <Search size={14} style={{ position: 'absolute', left: 10, top: 12, color: 'var(--text-muted)' }} />
               <input className="input" style={{ paddingLeft: 32 }} placeholder="Search quests..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
             </div>

@@ -56,10 +56,10 @@ export default function InventoryPage() {
           {AVATAR_CRESTS.map((crest) => {
             const equipped = profile?.avatarUrl === crest.id;
             return (
-              <div key={crest.id} className={`rpg-card ${equipped ? 'gold-frame' : ''}`} style={{ padding: 14, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <div key={crest.id} className={`rpg-card ${equipped ? 'gold-frame' : ''}`} style={{ padding: 14, display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
                   <CharacterAvatar avatarUrl={crest.id} size={44} />
-                  <div>
+                  <div style={{ minWidth: 0 }}>
                     <div style={{ fontWeight: 700, fontSize: 13.5 }}>{crest.label}</div>
                     <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Profile Crest Slot</div>
                   </div>

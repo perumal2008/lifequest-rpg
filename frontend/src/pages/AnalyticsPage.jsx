@@ -31,7 +31,7 @@ export default function AnalyticsPage() {
   const maxDayXp = Math.max(50, ...trend.map((t) => t.xp || 0));
 
   return (
-    <AppShell title="Analytics, Weekly & Monthly Reports">
+    <AppShell title="Analytics & Reports">
       <div className="rpg-card gold-frame" style={{ marginBottom: 18 }}>
         <div className="card-header">
           <h3 style={{ fontSize: 16, display: 'flex', alignItems: 'center', gap: 8 }}>

@@ -82,7 +82,7 @@ export default function AiGameMasterPage() {
 
   return (
     <AppShell title="LIFEQUEST AI — THE SYSTEM">
-      <div className="grid-2" style={{ gridTemplateColumns: 'minmax(200px, 250px) 1fr' }}>
+      <div className="grid-ai-split">
         <div className="rpg-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <button
             className="btn btn-primary"

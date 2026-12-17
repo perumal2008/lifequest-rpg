@@ -194,6 +194,28 @@
   gap: 14px;
 }
 
+.grid-profile-split {
+  display: grid;
+  grid-template-columns: minmax(250px, 320px) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.grid-ai-split {
+  display: grid;
+  grid-template-columns: minmax(200px, 250px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.grid-profile-split > *,
+.grid-ai-split > *,
+.grid-2 > *,
+.grid-3 > *,
+.grid-4 > * {
+  min-width: 0;
+}
+
 /* Tablet Breakpoint: Collapse Right Panel below or into 2-col */
 @media (max-width: 1240px) {
   .three-zone-grid {
@@ -251,8 +273,10 @@
   }
   .grid-4,
   .grid-3,
-  .grid-2 {
-    grid-template-columns: 1fr;
+  .grid-2,
+  .grid-profile-split,
+  .grid-ai-split {
+    grid-template-columns: minmax(0, 1fr);
   }
   .mobile-bottom-nav {
     display: grid;

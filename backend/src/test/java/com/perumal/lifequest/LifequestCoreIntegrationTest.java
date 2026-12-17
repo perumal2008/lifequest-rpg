@@ -33,8 +33,63 @@ class LifequestCoreIntegrationTest {
         for (String name : mongoTemplate.getCollectionNames()) {
             mongoTemplate.dropCollection(name);
         }
+        seedDataInitializer.ensureXpSyncPartialIndex();
         seedDataInitializer.seedSkills();
         seedDataInitializer.seedAchievements();
+    }
+
+    @Test
+    void multipleOnlineCompletionsWithoutClientSyncIdSucceedForSameUser() throws Exception {
+        String tok = registerUser("MultiHero", "multi@example.com", "StrongPass123!").get("accessToken").asText();
+
+        String m1Body = """
+                {
+                  "title": "Mission One Without SyncId",
+                  "category": "DAILY",
+                  "description": "First online completion",
+                  "difficulty": "EASY",
+                  "objective": "Verify no null syncId collision",
+                  "activityCategory": "STUDY",
+                  "completionCriteria": "Summary notes",
+                  "evidenceRequirements": "Notes"
+                }
+                """;
+        String m2Body = """
+                {
+                  "title": "Mission Two Without SyncId",
+                  "category": "DAILY",
+                  "description": "Second online completion",
+                  "difficulty": "EASY",
+                  "objective": "Verify multiple null clientSyncId transactions allowed",
+                  "activityCategory": "STUDY",
+                  "completionCriteria": "Summary notes",
+                  "evidenceRequirements": "Notes"
+                }
+                """;
+
+        String id1 = objectMapper.readTree(mockMvc.perform(post("/api/missions")
+                        .header("Authorization", "Bearer " + tok)
+                        .contentType(MediaType.APPLICATION_JSON).content(m1Body))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("data").get("id").asText();
+        String id2 = objectMapper.readTree(mockMvc.perform(post("/api/missions")
+                        .header("Authorization", "Bearer " + tok)
+                        .contentType(MediaType.APPLICATION_JSON).content(m2Body))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("data").get("id").asText();
+
+        String completeNoSync = "{\"evidence\":\"Completed first session notes thoroughly\",\"learningOutcome\":\"Verified core concept\"}";
+        mockMvc.perform(post("/api/missions/" + id1 + "/complete")
+                        .header("Authorization", "Bearer " + tok)
+                        .contentType(MediaType.APPLICATION_JSON).content(completeNoSync))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/missions/" + id2 + "/complete")
+                        .header("Authorization", "Bearer " + tok)
+                        .contentType(MediaType.APPLICATION_JSON).content(completeNoSync))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/player/stats").header("Authorization", "Bearer " + tok))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.completedMissions").value(2));
     }
 
     private JsonNode registerUser(String name, String email, String password) throws Exception {

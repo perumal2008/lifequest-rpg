@@ -5,7 +5,12 @@ import com.perumal.lifequest.model.Enums;
 import com.perumal.lifequest.model.SkillCatalog;
 import com.perumal.lifequest.repository.AchievementCatalogRepository;
 import com.perumal.lifequest.repository.SkillCatalogRepository;
+import org.bson.Document;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.index.Index;
+import org.springframework.data.mongodb.core.index.PartialIndexFilter;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -15,17 +20,43 @@ public class SeedDataInitializer implements CommandLineRunner {
 
     private final SkillCatalogRepository skillCatalogRepository;
     private final AchievementCatalogRepository achievementCatalogRepository;
+    private final MongoTemplate mongoTemplate;
 
     public SeedDataInitializer(SkillCatalogRepository skillCatalogRepository,
-                               AchievementCatalogRepository achievementCatalogRepository) {
+                               AchievementCatalogRepository achievementCatalogRepository,
+                               MongoTemplate mongoTemplate) {
         this.skillCatalogRepository = skillCatalogRepository;
         this.achievementCatalogRepository = achievementCatalogRepository;
+        this.mongoTemplate = mongoTemplate;
     }
 
     @Override
     public void run(String... args) {
+        ensureXpSyncPartialIndex();
         seedSkills();
         seedAchievements();
+    }
+
+    public void ensureXpSyncPartialIndex() {
+        var indexOps = mongoTemplate.indexOps("xp_transactions");
+        boolean needsRecreate = false;
+        for (var info : indexOps.getIndexInfo()) {
+            if ("user_sync_unique".equals(info.getName())) {
+                // Sparse compound index without partial filter causes duplicate null clientSyncId failures
+                if (info.getPartialFilterExpression() == null || info.getPartialFilterExpression().isBlank()) {
+                    needsRecreate = true;
+                }
+            }
+        }
+        if (needsRecreate) {
+            indexOps.dropIndex("user_sync_unique");
+        }
+        indexOps.ensureIndex(new Index()
+                .named("user_sync_unique")
+                .on("userId", Sort.Direction.ASC)
+                .on("clientSyncId", Sort.Direction.ASC)
+                .unique()
+                .partial(PartialIndexFilter.of(new Document("clientSyncId", new Document("$type", "string")))));
     }
 
     public void seedSkills() {
