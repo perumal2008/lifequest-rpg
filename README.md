@@ -67,3 +67,12 @@ npm install
 npm run dev
 ```
 Frontend starts on `http://localhost:5173`.
+
+---
+
+## Automation Scripts
+
+- **Deployment Preflight & Secret Check**: [scripts/verify-deploy-readiness.ps1](scripts/verify-deploy-readiness.ps1)
+- **Android APK / AAB Builder**: [frontend/scripts/build-android.ps1](frontend/scripts/build-android.ps1)
+- **Render Blueprint**: [render.yaml](render.yaml)
+- **GitHub Actions CI**: [.github/workflows/ci.yml](.github/workflows/ci.yml)
