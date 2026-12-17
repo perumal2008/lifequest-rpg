@@ -11,7 +11,7 @@ import java.time.Instant;
 @Document(collection = "xp_transactions")
 @CompoundIndexes({
         @CompoundIndex(name = "user_time_idx", def = "{'userId': 1, 'completionTimestamp': -1}"),
-        @CompoundIndex(name = "user_sync_unique", def = "{'userId': 1, 'clientSyncId': 1}", unique = true, partialFilter = "{'clientSyncId': {'$type': 'string'}}")
+        @CompoundIndex(name = "user_sync_partial_unique", def = "{'userId': 1, 'clientSyncId': 1}", unique = true, partialFilter = "{'clientSyncId': {'$type': 'string'}}")
 })
 public class XpTransaction {
     @Id

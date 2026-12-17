@@ -39,20 +39,14 @@ public class SeedDataInitializer implements CommandLineRunner {
 
     public void ensureXpSyncPartialIndex() {
         var indexOps = mongoTemplate.indexOps("xp_transactions");
-        boolean needsRecreate = false;
         for (var info : indexOps.getIndexInfo()) {
             if ("user_sync_unique".equals(info.getName())) {
-                // Sparse compound index without partial filter causes duplicate null clientSyncId failures
-                if (info.getPartialFilterExpression() == null || info.getPartialFilterExpression().isBlank()) {
-                    needsRecreate = true;
-                }
+                // Drop legacy compound sparse index that broke null clientSyncId inserts
+                indexOps.dropIndex("user_sync_unique");
             }
         }
-        if (needsRecreate) {
-            indexOps.dropIndex("user_sync_unique");
-        }
         indexOps.ensureIndex(new Index()
-                .named("user_sync_unique")
+                .named("user_sync_partial_unique")
                 .on("userId", Sort.Direction.ASC)
                 .on("clientSyncId", Sort.Direction.ASC)
                 .unique()
