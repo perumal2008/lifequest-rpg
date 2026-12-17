@@ -72,6 +72,7 @@ Frontend starts on `http://localhost:5173`.
 
 ## Automation Scripts
 
+- **Start / Stop Local Full-Stack (`lifequest_rpg` DB)**: [scripts/start-local.ps1](scripts/start-local.ps1) / [scripts/stop-local.ps1](scripts/stop-local.ps1)
 - **Deployment Preflight & Secret Check**: [scripts/verify-deploy-readiness.ps1](scripts/verify-deploy-readiness.ps1)
 - **Android APK / AAB Builder**: [frontend/scripts/build-android.ps1](frontend/scripts/build-android.ps1)
 - **Render Blueprint**: [render.yaml](render.yaml)

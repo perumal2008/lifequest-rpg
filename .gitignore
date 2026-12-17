@@ -27,7 +27,8 @@ frontend/android/app/src/main/assets/public/
 *.apk
 *.aab
 
-# IDEs & OS
+# IDEs, local runtime & OS
+.local/
 .idea/
 .vscode/
 *.iml
