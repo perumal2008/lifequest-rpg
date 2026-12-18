@@ -118,7 +118,7 @@ class LifequestCoreIntegrationTest {
                 .andExpect(status().isOk())
                 .andReturn();
         JsonNode attrs = objectMapper.readTree(attrRes.getResponse().getContentAsString()).get("data");
-        assertThat(attrs.size()).isEqualTo(18);
+        assertThat(attrs.size()).isEqualTo(com.perumal.lifequest.model.Enums.AttributeKey.values().length);
         assertThat(attrs.get(0).get("status").asText()).isEqualTo("UNKNOWN");
         assertThat(attrs.get(0).get("currentScore").isNull()).isTrue();
 

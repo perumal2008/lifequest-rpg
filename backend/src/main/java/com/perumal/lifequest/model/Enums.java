@@ -18,24 +18,50 @@ public final class Enums {
     }
 
     public enum AttributeKey {
+        // Intelligence & Knowledge
         ACADEMIC_INTELLIGENCE("Academic Intelligence"),
-        PROGRAMMING_SKILLS("Programming Skills"),
+        GENERAL_KNOWLEDGE("General Knowledge"),
+        MEMORY("Memory"),
+        CONCENTRATION("Concentration"),
+        CRITICAL_THINKING("Critical Thinking"),
+        LOGICAL_REASONING("Logical Reasoning"),
         PROBLEM_SOLVING("Problem-Solving"),
-        CYBERSECURITY("Cybersecurity"),
-        AI_AND_MACHINE_LEARNING("AI and Machine Learning"),
-        FULL_STACK_DEVELOPMENT("Full-Stack Development"),
+        LEARNING_SPEED("Learning Speed"),
+
+        // Government Examination Skills
+        GENERAL_STUDIES("General Studies"),
+        TAMIL_LANGUAGE("Tamil Language"),
+        ENGLISH_LANGUAGE("English Language"),
+        QUANTITATIVE_APTITUDE("Quantitative Aptitude"),
+        MENTAL_ABILITY("Mental Ability"),
+        CURRENT_AFFAIRS("Current Affairs"),
+        EXAM_ACCURACY("Examination Accuracy"),
+        EXAM_SPEED("Examination Speed"),
+
+        // Physical Attributes
+        STRENGTH("Strength"),
+        STAMINA("Stamina"),
+        ENDURANCE("Endurance"),
+        AGILITY("Agility"),
+        FLEXIBILITY("Flexibility"),
+        VITALITY("Vitality"),
+        RECOVERY("Recovery"),
+        PHYSICAL_CONSISTENCY("Physical Consistency"),
+
+        // Personal Development & Core Tech/Career
+        DISCIPLINE("Discipline"),
+        CONSISTENCY("Consistency"),
         COMMUNICATION("Communication"),
         CREATIVITY("Creativity"),
-        CRITICAL_THINKING("Critical Thinking"),
-        CONSISTENCY("Consistency"),
-        DISCIPLINE("Discipline"),
-        CONCENTRATION("Concentration"),
         TIME_MANAGEMENT("Time Management"),
         FINANCIAL_KNOWLEDGE("Financial Knowledge"),
-        GENERAL_KNOWLEDGE("General Knowledge"),
-        PHYSICAL_FITNESS("Physical Fitness"),
         EMOTIONAL_INTELLIGENCE("Emotional Intelligence"),
-        CAREER_READINESS("Career Readiness");
+        CAREER_READINESS("Career Readiness"),
+        PHYSICAL_FITNESS("Physical Fitness"),
+        PROGRAMMING_SKILLS("Programming Skills"),
+        CYBERSECURITY("Cybersecurity"),
+        AI_AND_MACHINE_LEARNING("AI and Machine Learning"),
+        FULL_STACK_DEVELOPMENT("Full-Stack Development");
 
         private final String displayName;
         AttributeKey(String displayName) { this.displayName = displayName; }
@@ -84,6 +110,11 @@ public final class Enums {
     }
 
     public enum SkillTreeCategory {
+        KNOWLEDGE("Knowledge Tree"),
+        TAMIL_NADU("Tamil Nadu Tree"),
+        APTITUDE("Aptitude Tree"),
+        PHYSICAL("Physical Tree"),
+        PERSONAL_DEVELOPMENT("Personal Development"),
         COMPUTER_SCIENCE("Computer Science"),
         PROGRAMMING("Programming"),
         FULL_STACK("Full-Stack Development"),
@@ -92,8 +123,7 @@ public final class Enums {
         COMMUNICATION("Communication"),
         FINANCE("Finance"),
         PSYCHOLOGY("Psychology"),
-        PRODUCTIVITY("Productivity"),
-        PERSONAL_DEVELOPMENT("Personal Development");
+        PRODUCTIVITY("Productivity");
 
         private final String displayName;
         SkillTreeCategory(String displayName) { this.displayName = displayName; }
@@ -105,8 +135,8 @@ public final class Enums {
     }
 
     public enum AchievementCategory {
-        ACADEMIC, PROGRAMMING, PROJECT, CYBERSECURITY, AI_ML,
-        CAREER, COMMUNICATION, FITNESS, CONSISTENCY, PERSONAL_DEVELOPMENT
+        ACADEMIC, GOVERNMENT_EXAM, PROGRAMMING, PROJECT, CYBERSECURITY, AI_ML,
+        CAREER, COMMUNICATION, FITNESS, PHYSICAL, CONSISTENCY, PERSONAL_DEVELOPMENT
     }
 
     public enum AchievementRarity {
@@ -114,7 +144,7 @@ public final class Enums {
     }
 
     public enum WorkoutFocus {
-        STRENGTH, CARDIO, ENDURANCE, MOBILITY, FLEXIBILITY, CORE, RECOVERY
+        STRENGTH, CARDIO, ENDURANCE, RUNNING, WALKING, MOBILITY, FLEXIBILITY, CORE, BODYWEIGHT, RECOVERY, CONDITIONING
     }
 
     public enum WorkoutStatus {

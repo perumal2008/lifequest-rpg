@@ -32,7 +32,25 @@ public class AttributeService {
     }
 
     public List<CharacterAttribute> getAllForUser(String userId) {
-        return attributeRepository.findByUserIdOrderByAttributeKeyAsc(userId);
+        List<CharacterAttribute> existing = attributeRepository.findByUserIdOrderByAttributeKeyAsc(userId);
+        java.util.Set<Enums.AttributeKey> present = new java.util.HashSet<>();
+        for (CharacterAttribute attr : existing) {
+            present.add(attr.getAttributeKey());
+        }
+        boolean added = false;
+        for (Enums.AttributeKey key : Enums.AttributeKey.values()) {
+            if (!present.contains(key)) {
+                CharacterAttribute attr = new CharacterAttribute();
+                attr.setUserId(userId);
+                attr.setAttributeKey(key);
+                attr.setDisplayName(key.getDisplayName());
+                attr.setCurrentScore(null);
+                attr.setStatus(Enums.AttributeStatus.UNKNOWN);
+                attributeRepository.save(attr);
+                added = true;
+            }
+        }
+        return added ? attributeRepository.findByUserIdOrderByAttributeKeyAsc(userId) : existing;
     }
 
     public CharacterAttribute assessAttribute(String userId, Enums.AttributeKey key, RpgDtos.AttributeAssessmentRequest req) {

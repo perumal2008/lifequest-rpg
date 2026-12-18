@@ -1,58 +1,60 @@
 :root {
-  /* AAA 3D MMORPG Dark Fantasy + Holographic Palette */
-  --bg-deep-black: #080A12;
-  --bg-charcoal: #111522;
-  --bg-navy: #141A2B;
-  --bg-elevated: #182034;
-  --bg-elevated-hover: #212C46;
-  --bg-glass: rgba(17, 21, 34, 0.82);
-  --bg-hud: rgba(8, 10, 18, 0.92);
+  /* Solo Leveling-Inspired 3D Holographic Hunter System Palette */
+  --bg-deep-black: #050711;
+  --bg-charcoal: #0A1020;
+  --bg-navy: #0F192D;
+  --bg-elevated: rgba(15, 25, 45, 0.72);
+  --bg-elevated-hover: rgba(24, 38, 66, 0.84);
+  --bg-glass: rgba(15, 25, 45, 0.55);
+  --bg-hud: rgba(5, 7, 17, 0.88);
 
-  /* Accent Colors */
-  --gold: #F5C451;
-  --gold-bright: #FFE08A;
-  --gold-dim: #C4922A;
-  --gold-glow: rgba(245, 196, 81, 0.28);
+  /* Holographic Accent Colors */
+  --gold: #FFCA65;
+  --gold-bright: #FFE199;
+  --gold-dim: #C9942F;
+  --gold-glow: rgba(255, 202, 101, 0.28);
 
-  --blue: #49B8FF;
-  --blue-glow: rgba(73, 184, 255, 0.26);
+  --blue: #36C8FF;
+  --blue-glow: rgba(54, 200, 255, 0.30);
 
-  --purple: #A77BFF;
-  --purple-dim: #7C4DFF;
-  --purple-glow: rgba(167, 123, 255, 0.28);
+  --purple: #8B5CFF;
+  --purple-dim: #6C3CEB;
+  --purple-glow: rgba(139, 92, 255, 0.32);
 
-  --emerald: #37D6A0;
-  --emerald-glow: rgba(55, 214, 160, 0.25);
+  --emerald: #39E6A5;
+  --emerald-glow: rgba(57, 230, 165, 0.26);
 
-  --red: #FF5B67;
-  --red-glow: rgba(255, 91, 103, 0.24);
+  --red: #FF5277;
+  --red-glow: rgba(255, 82, 119, 0.26);
+
+  --holo-highlight: #B8E7FF;
 
   /* Aliases for backwards compatibility */
   --bg-obsidian: var(--bg-deep-black);
-  --bg-abyss: #05070D;
+  --bg-abyss: #03050C;
   --bg-surface: var(--bg-charcoal);
   --gold-400: var(--gold-bright);
   --gold-500: var(--gold);
   --gold-600: var(--gold-dim);
-  --arcane-400: #C3A3FF;
+  --arcane-400: #B599FF;
   --arcane-500: var(--purple);
   --arcane-glow: var(--purple-glow);
-  --cyan-400: var(--blue);
-  --cyan-500: #2994E8;
+  --cyan-400: var(--holo-highlight);
+  --cyan-500: var(--blue);
   --cyan-glow: var(--blue-glow);
   --emerald-400: var(--emerald);
-  --emerald-500: #22B57E;
+  --emerald-500: #24C488;
   --crimson-400: var(--red);
-  --crimson-500: #E53E4B;
+  --crimson-500: #E5385F;
 
-  --text-primary: #F5F6FA;
-  --text-secondary: #A0A8B8;
-  --text-muted: #6C768C;
+  --text-primary: #F3F7FF;
+  --text-secondary: #9BAAC5;
+  --text-muted: #657491;
 
-  --border-subtle: rgba(161, 176, 200, 0.13);
-  --border-strong: rgba(232, 184, 74, 0.4);
-  --border-arcane: rgba(166, 107, 255, 0.42);
-  --border-blue: rgba(70, 165, 255, 0.36);
+  --border-subtle: rgba(54, 200, 255, 0.16);
+  --border-strong: rgba(54, 200, 255, 0.44);
+  --border-arcane: rgba(139, 92, 255, 0.46);
+  --border-blue: rgba(54, 200, 255, 0.42);
 
   --font-display: 'Cinzel', Georgia, serif;
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;

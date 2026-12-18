@@ -377,7 +377,59 @@ public class SeedDataInitializer implements CommandLineRunner {
                 skill("PD_PROBLEM_SOLVING", Enums.SkillTreeCategory.PERSONAL_DEVELOPMENT, "Applied Problem-Solving", 3, List.of("PD_CRITICAL", "PROD_DEEP_WORK"),
                         List.of("Root-cause analysis (5 Whys)", "Decomposition", "Constraint-driven execution"),
                         "Decompose a real-world personal or technical bottleneck and verify the fix.",
-                        "Walk through breaking down an ambiguous real-world problem into testable parts.", 40, Enums.AttributeKey.PROBLEM_SOLVING)
+                        "Walk through breaking down an ambiguous real-world problem into testable parts.", 40, Enums.AttributeKey.PROBLEM_SOLVING),
+
+                // 11. Knowledge Tree (Government Exam Core)
+                skill("KN_GS_FOUNDATION", Enums.SkillTreeCategory.KNOWLEDGE, "General Studies", 1, List.of(),
+                        List.of("NCERT Foundation", "Static GS Notes", "Unit-wise revision"),
+                        "Complete and summarize 1 General Studies core unit with self-test notes.",
+                        "Summarize the core constitutional or historical framework from your GS unit.", 25, Enums.AttributeKey.GENERAL_STUDIES),
+                skill("KN_INDIAN_POLITY", Enums.SkillTreeCategory.KNOWLEDGE, "Indian Polity", 2, List.of("KN_GS_FOUNDATION"),
+                        List.of("Constitutional Articles", "Parliament & Federalism", "Panchayati Raj"),
+                        "Solve 25 Indian Polity previous-year questions and log accuracy.",
+                        "Explain separation of powers and constitutional remedies in India.", 30, Enums.AttributeKey.GENERAL_STUDIES),
+                skill("KN_HISTORY_ECONOMY", Enums.SkillTreeCategory.KNOWLEDGE, "Indian History & Economy", 2, List.of("KN_GS_FOUNDATION"),
+                        List.of("Freedom Movement", "Five-Year Plans & Fiscal Policy", "RBI Monetary Tools"),
+                        "Prepare a comparative revision sheet on Modern History & Indian Economy.",
+                        "Contrast fiscal policy tools with RBI monetary policy instruments.", 30, Enums.AttributeKey.GENERAL_KNOWLEDGE),
+                skill("KN_CURRENT_AFFAIRS", Enums.SkillTreeCategory.KNOWLEDGE, "Current Affairs", 2, List.of("KN_GS_FOUNDATION"),
+                        List.of("Daily editorial notes", "National & State schemes", "Monthly recap"),
+                        "Compile 7 consecutive days of verified Current Affairs bullet notes.",
+                        "Summarize two recent national or state policy initiatives and their impact.", 25, Enums.AttributeKey.CURRENT_AFFAIRS),
+
+                // 12. Tamil Nadu Tree (TNPSC / TNUSRB Priority)
+                skill("TN_HISTORY", Enums.SkillTreeCategory.TAMIL_NADU, "Tamil Nadu History", 1, List.of(),
+                        List.of("Sangam Age", "Social Reform Movements", "Freedom Fighters of TN"),
+                        "Complete a unit on Tamil Nadu History & Heritage with 15 practice questions.",
+                        "Describe key social reform movements in 19th–20th century Tamil Nadu.", 25, Enums.AttributeKey.GENERAL_STUDIES),
+                skill("TN_TAMIL_LANG", Enums.SkillTreeCategory.TAMIL_NADU, "Tamil Literature & Grammar", 1, List.of(),
+                        List.of("Ilakkanam Basics", "Thirukkural & Sangam Literature", "Comprehension accuracy"),
+                        "Complete a Tamil Grammar & Literature practice set and record your score.",
+                        "Explain the structure of Ezhuthu, Sol, and Porul in Tamil grammar.", 30, Enums.AttributeKey.TAMIL_LANGUAGE),
+                skill("TN_ADMIN_GEO", Enums.SkillTreeCategory.TAMIL_NADU, "Tamil Nadu Administration & Geography", 2, List.of("TN_HISTORY"),
+                        List.of("Unit 9 Development Administration", "TN Rivers & Climate", "State Welfare Schemes"),
+                        "Map Tamil Nadu districts, rivers, and flagship governance schemes.",
+                        "Explain key drivers of Tamil Nadu's industrial and social development indicators.", 30, Enums.AttributeKey.GENERAL_STUDIES),
+
+                // 13. Aptitude Tree
+                skill("APT_ARITHMETIC", Enums.SkillTreeCategory.APTITUDE, "Arithmetic & Quantitative Aptitude", 1, List.of(),
+                        List.of("Percentages & Ratios", "Time, Work & Speed", "Compound Interest"),
+                        "Solve 25 timed quantitative aptitude problems and record accuracy.",
+                        "How do you optimize ratio-based shortcuts for Time & Work problems?", 30, Enums.AttributeKey.QUANTITATIVE_APTITUDE),
+                skill("APT_REASONING", Enums.SkillTreeCategory.APTITUDE, "Logical Reasoning & Mental Ability", 2, List.of("APT_ARITHMETIC"),
+                        List.of("Syllogisms & Seating", "Number Series & Coding", "Data Interpretation"),
+                        "Complete a 20-question Mental Ability & DI timed drill.",
+                        "Explain how you eliminate false assumptions in syllogism questions.", 30, Enums.AttributeKey.MENTAL_ABILITY),
+
+                // 14. Physical Tree
+                skill("PHY_STRENGTH_CORE", Enums.SkillTreeCategory.PHYSICAL, "Strength & Bodyweight Conditioning", 1, List.of(),
+                        List.of("Proper push-up & squat form", "Core plank bracing", "Progressive volume"),
+                        "Log 3 readiness-matched strength sessions safely in Physical Status.",
+                        "Why does progressive overload require form control and rest days?", 25, Enums.AttributeKey.STRENGTH),
+                skill("PHY_ENDURANCE_RUN", Enums.SkillTreeCategory.PHYSICAL, "Endurance, Running & Recovery", 2, List.of("PHY_STRENGTH_CORE"),
+                        List.of("Aerobic base pacing", "Mobility warm-ups", "Recovery & sleep tracking"),
+                        "Log walking/running distance and post-workout mobility recovery.",
+                        "How do recovery intervals prevent overtraining injuries?", 30, Enums.AttributeKey.ENDURANCE)
         );
 
         for (SkillCatalog item : skills) {
@@ -450,7 +502,13 @@ public class SeedDataInitializer implements CommandLineRunner {
                         "Reach Level 6", "LEVEL_REACHED", 6),
                 ach("MASTER_POLYGLOT", "Skill Tree Explorer", "Unlock at least 5 verified skills across the skill trees.",
                         Enums.AchievementCategory.PERSONAL_DEVELOPMENT, Enums.AchievementRarity.LEGENDARY, "Sparkles",
-                        "Unlock 5 verified skills", "SKILLS_UNLOCKED", 5)
+                        "Unlock 5 verified skills", "SKILLS_UNLOCKED", 5),
+                ach("GOV_EXAM_FIRST_MOCK", "First Mock Test", "Record your first verified examination practice or mock milestone.",
+                        Enums.AchievementCategory.GOVERNMENT_EXAM, Enums.AchievementRarity.UNCOMMON, "FileCheck",
+                        "Complete 5 verified study/exam missions", "MISSIONS_COMPLETED", 5),
+                ach("CONSISTENCY_30_DAY", "Thirty-Day Consistency", "Maintain verified daily XP across a 30-day streak.",
+                        Enums.AchievementCategory.CONSISTENCY, Enums.AchievementRarity.LEGENDARY, "Flame",
+                        "Reach a 30-day streak", "STREAK_DAYS", 30)
         );
 
         for (AchievementCatalog item : catalog) {

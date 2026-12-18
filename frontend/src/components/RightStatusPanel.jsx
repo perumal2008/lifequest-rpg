@@ -24,20 +24,24 @@ export default function RightStatusPanel({
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--text-secondary)' }}>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-              <GitBranch size={13} color="var(--blue)" /> Skills: {skillsProgress?.totalUnlocked ?? 0}/{skillsProgress?.totalSkills ?? 76}
+              <GitBranch size={13} color="var(--blue)" /> Skills: {skillsProgress?.totalUnlocked ?? 0}/{skillsProgress?.totalSkills ?? 87}
             </span>
             <Link to="/skills">Open Tree</Link>
           </div>
+          <div style={{ display: 'flex', gap: 8, marginTop: 8, fontSize: 11.5 }}>
+            <Link to="/physical" className="badge badge-cyan">Physical Status</Link>
+            <Link to="/career" className="badge badge-arcane">Gov Jobs & Exams</Link>
+          </div>
         </div>
 
-        {/* All 18 Character Attributes */}
+        {/* All Character Attributes */}
         <div className="rpg-card" style={{ padding: 14 }}>
           <div className="card-header" style={{ marginBottom: 8 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
               <Sliders size={15} color="var(--blue)" />
-              <strong style={{ fontSize: 13.5 }}>18 Attributes</strong>
+              <strong style={{ fontSize: 13.5 }}>{attributes.length || 37} Attributes</strong>
             </div>
-            <Link to="/attributes" className="badge badge-cyan">{assessedCount}/18 Assessed</Link>
+            <Link to="/attributes" className="badge badge-cyan">{assessedCount}/{attributes.length || 37} Assessed</Link>
           </div>
           <div style={{ display: 'grid', gap: 6 }}>
             {attributes.map((attr) => (

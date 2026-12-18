@@ -170,6 +170,6 @@ class LifequestAdvancedFeaturesTest {
                 .andReturn();
         JsonNode exportData = objectMapper.readTree(exportRes.getResponse().getContentAsString()).get("data");
         assert exportData.get("account").get("passwordHash") == null;
-        assert exportData.get("attributes").size() == 18;
+        assert exportData.get("attributes").size() == com.perumal.lifequest.model.Enums.AttributeKey.values().length;
     }
 }
