@@ -23,7 +23,7 @@ export function setStoredSession(session) {
 
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 20000,
+  timeout: 65000,
   headers: {
     'Content-Type': 'application/json',
     'X-Client-Platform': Capacitor.isNativePlatform() ? 'android-capacitor' : 'web',
@@ -90,5 +90,11 @@ export function extractErrorMessage(err, fallback = 'Operation failed') {
   }
   if (data?.message) return data.message;
   if (!navigator.onLine) return 'You appear to be offline. Server validation requires network connectivity.';
+  if (err?.code === 'ECONNABORTED' || err?.code === 'ETIMEDOUT') {
+    return 'Server is waking up or taking longer than expected. Please retry in a few seconds.';
+  }
+  if (err?.code === 'ERR_NETWORK' || err?.message === 'Network Error') {
+    return 'Cannot reach the LIFEQUEST server right now (it may be waking up from free-tier sleep). Please retry shortly.';
+  }
   return err?.message || fallback;
 }

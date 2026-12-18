@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { KeyRound } from 'lucide-react';
+import PasswordInput from '../components/PasswordInput';
 import { apiClient, extractErrorMessage } from '../services/apiClient';
 
 export default function ForgotPasswordPage() {
@@ -9,6 +10,7 @@ export default function ForgotPasswordPage() {
   const [resetToken, setResetToken] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [step, setStep] = useState(1);
+  const [loading, setLoading] = useState(false);
   const [info, setInfo] = useState('');
   const [error, setError] = useState('');
 
@@ -16,28 +18,36 @@ export default function ForgotPasswordPage() {
     e.preventDefault();
     setError('');
     setInfo('');
+    setLoading(true);
     try {
       const res = await apiClient.post('/auth/forgot-password', { email });
       const preview = res.data?.data?.resetTokenPreview;
-      setInfo(res.data?.data?.message || 'Reset request processed.');
+      const baseMsg = res.data?.data?.message || 'Reset request processed.';
       if (preview) {
         setResetToken(preview);
-        setInfo((prev) => `${prev} (Dev preview token pre-filled below.)`);
+        setInfo(`${baseMsg} (Dev preview token pre-filled below.)`);
+      } else {
+        setInfo(`${baseMsg} Note: automated email delivery is not configured on this server; enter a token if issued.`);
       }
       setStep(2);
     } catch (err) {
       setError(extractErrorMessage(err));
+    } finally {
+      setLoading(false);
     }
   };
 
   const submitReset = async (e) => {
     e.preventDefault();
     setError('');
+    setLoading(true);
     try {
       await apiClient.post('/auth/reset-password', { resetToken, newPassword });
       navigate('/login', { replace: true });
     } catch (err) {
       setError(extractErrorMessage(err));
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -54,25 +64,32 @@ export default function ForgotPasswordPage() {
         {step === 1 ? (
           <form onSubmit={requestReset}>
             <div className="form-field">
-              <label>Registered Email</label>
-              <input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+              <label htmlFor="forgot-email">Registered Email</label>
+              <input id="forgot-email" className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
             </div>
-            <button type="submit" className="btn btn-primary" style={{ width: '100%' }}>
-              Request Reset Token
+            <button type="submit" className="btn btn-primary" style={{ width: '100%' }} disabled={loading}>
+              {loading ? 'Requesting Token...' : 'Request Reset Token'}
             </button>
           </form>
         ) : (
           <form onSubmit={submitReset}>
             <div className="form-field">
-              <label>Reset Token</label>
-              <input className="input mono" value={resetToken} onChange={(e) => setResetToken(e.target.value)} required />
+              <label htmlFor="reset-token">Reset Token</label>
+              <input id="reset-token" className="input mono" value={resetToken} onChange={(e) => setResetToken(e.target.value)} required />
             </div>
             <div className="form-field">
-              <label>New Password (8+ chars)</label>
-              <input className="input" type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required minLength={8} />
+              <label htmlFor="reset-pass">New Password (8+ chars)</label>
+              <PasswordInput
+                id="reset-pass"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                required
+                minLength={8}
+                autoComplete="new-password"
+              />
             </div>
-            <button type="submit" className="btn btn-primary" style={{ width: '100%' }}>
-              Reset Password
+            <button type="submit" className="btn btn-primary" style={{ width: '100%' }} disabled={loading}>
+              {loading ? 'Updating Password...' : 'Reset Password'}
             </button>
           </form>
         )}

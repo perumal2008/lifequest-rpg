@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Shield } from 'lucide-react';
+import PasswordInput from '../components/PasswordInput';
 import { useAuth } from '../context/AuthContext';
 import { extractErrorMessage } from '../services/apiClient';
 
@@ -41,7 +42,13 @@ export default function LoginPage() {
           </div>
           <div className="form-field">
             <label htmlFor="login-pass">Password</label>
-            <input id="login-pass" className="input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+            <PasswordInput
+              id="login-pass"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+              autoComplete="current-password"
+            />
           </div>
           <button type="submit" className="btn btn-primary" style={{ width: '100%' }} disabled={loading}>
             {loading ? 'Authenticating...' : 'Enter LIFEQUEST'}

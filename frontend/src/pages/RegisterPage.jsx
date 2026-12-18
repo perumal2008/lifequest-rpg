@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Shield } from 'lucide-react';
+import PasswordInput from '../components/PasswordInput';
 import { useAuth } from '../context/AuthContext';
 import { extractErrorMessage } from '../services/apiClient';
 
@@ -46,7 +47,14 @@ export default function RegisterPage() {
           </div>
           <div className="form-field">
             <label htmlFor="reg-pass">Password (min 8 characters)</label>
-            <input id="reg-pass" className="input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} placeholder="••••••••" />
+            <PasswordInput
+              id="reg-pass"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+              minLength={8}
+              autoComplete="new-password"
+            />
           </div>
           <button type="submit" className="btn btn-primary" style={{ width: '100%' }} disabled={loading}>
             {loading ? 'Initializing Character...' : 'Register & Enter Onboarding'}
