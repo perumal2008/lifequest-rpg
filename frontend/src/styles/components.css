@@ -544,3 +544,110 @@ table.rpg-table th {
     padding: 14px;
   }
 }
+
+/* Solo Leveling Hunter 3-Column Lobby & Bottom Dock */
+.top-holo-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.top-holo-nav::-webkit-scrollbar {
+  display: none;
+}
+
+.top-holo-link {
+  padding: 6px 11px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  border: 1px solid transparent;
+  white-space: nowrap;
+  transition: all 0.16s ease;
+}
+
+.top-holo-link:hover {
+  color: var(--holo-highlight);
+  background: rgba(54, 200, 255, 0.1);
+  text-decoration: none;
+}
+
+.top-holo-link.active {
+  color: var(--holo-highlight);
+  background: linear-gradient(135deg, rgba(54, 200, 255, 0.2), rgba(139, 92, 255, 0.16));
+  border-color: rgba(54, 200, 255, 0.45);
+  box-shadow: 0 0 14px rgba(54, 200, 255, 0.2);
+}
+
+.hunter-lobby-grid {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr) 290px;
+  gap: 14px;
+  align-items: stretch;
+}
+
+.hunter-bottom-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.hunter-center-stage {
+  position: relative;
+  border-radius: var(--radius-lg);
+  border: 1px solid rgba(54, 200, 255, 0.36);
+  background:
+    radial-gradient(ellipse at 54% 25%, rgba(54, 200, 255, 0.15), transparent 55%),
+    radial-gradient(ellipse at 54% 86%, rgba(139, 92, 255, 0.2), transparent 60%),
+    linear-gradient(180deg, rgba(10, 16, 32, 0.72), rgba(5, 7, 17, 0.92));
+  box-shadow: var(--shadow-card), 0 0 36px rgba(54, 200, 255, 0.12);
+  padding: 16px;
+  display: grid;
+  grid-template-columns: 195px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  overflow: hidden;
+}
+
+.hunter-bar-row {
+  display: grid;
+  gap: 4px;
+}
+
+.hunter-bar-track {
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(155, 170, 197, 0.14);
+  overflow: hidden;
+}
+
+.hunter-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.35s ease;
+}
+
+.hunter-quick-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (max-width: 1220px) {
+  .hunter-lobby-grid {
+    grid-template-columns: 1fr;
+  }
+  .hunter-bottom-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .hunter-center-stage {
+    grid-template-columns: 1fr;
+    padding: 12px;
+  }
+}

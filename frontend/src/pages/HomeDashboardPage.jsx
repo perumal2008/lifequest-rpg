@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Award, Bot, Compass, Flame, Plus, Sparkles, Swords, Target } from 'lucide-react';
+import { Award, BookOpen, Bot, CalendarCheck, ChevronRight, Crown, Dumbbell, FileCheck, Flame, HeartPulse, ScrollText, Shield, Target } from 'lucide-react';
+import CharacterStage3DWrapper from '../components/3d/CharacterStage3DWrapper';
 import AppShell from '../components/AppShell';
-import BossBattleCard from '../components/BossBattleCard';
-import CharacterStatusCard from '../components/CharacterStatusCard';
 import DailyProgressWidget from '../components/DailyProgressWidget';
+import LevelBadge from '../components/LevelBadge';
 import MissionCard from '../components/MissionCard';
+import XPProgressBar from '../components/XPProgressBar';
 import { useGameUi } from '../context/GameUiContext';
 import { useOffline } from '../context/OfflineContext';
 import { useToast } from '../context/ToastContext';
@@ -14,26 +15,34 @@ import { triggerInstantDeviceNotification } from '../services/notifications';
 import { enqueueOfflineAction } from '../services/offlineQueue';
 import { storage } from '../services/storage';
 
-const LONG_TERM_ARCHETYPES = [
-  { title: 'Academic Excellence', category: 'STUDY', desc: 'Maintain top GPA mastery with active recall & verified exam prep.' },
-  { title: 'Full-Stack Developer', category: 'PROJECT', desc: 'Architect and deploy tested full-stack applications end-to-end.' },
-  { title: 'Cybersecurity Specialist', category: 'CYBERSECURITY', desc: 'Master defensive security, OWASP mitigation, and authorized CTF labs.' },
-  { title: 'AI Engineer', category: 'PROJECT', desc: 'Build reproducible ML pipelines, RAG systems, and LLM integrations.' },
-  { title: 'Career Launch', category: 'CAREER', desc: 'Complete mock interviews, portfolio milestones, and placement readiness.' },
-  { title: 'Financial Independence', category: 'STUDY', desc: 'Track budgets, build emergency runway, and master investing fundamentals.' },
+const CORE_ATTR_KEYS = [
+  'ACADEMIC_INTELLIGENCE', 'GENERAL_KNOWLEDGE', 'MEMORY', 'CONCENTRATION',
+  'LOGICAL_REASONING', 'PROBLEM_SOLVING', 'GENERAL_STUDIES', 'TAMIL_LANGUAGE',
+  'ENGLISH_LANGUAGE', 'QUANTITATIVE_APTITUDE', 'DISCIPLINE', 'CONSISTENCY',
 ];
 
 export default function HomeDashboardPage() {
   const navigate = useNavigate();
   const { isOnline, refreshQueueCount } = useOffline();
   const { addToast } = useToast();
-  const { refreshGameHud, showReward } = useGameUi();
+  const {
+    refreshGameHud,
+    showReward,
+    characterGender,
+    setCharacterGender,
+    performanceMode,
+    setPerformanceMode,
+    reducedMotion,
+    characterAction,
+  } = useGameUi();
 
   const [stats, setStats] = useState(null);
   const [profileView, setProfileView] = useState(null);
+  const [attributes, setAttributes] = useState([]);
+  const [resources, setResources] = useState({});
+  const [govJobs, setGovJobs] = useState([]);
   const [missions, setMissions] = useState([]);
   const [achievements, setAchievements] = useState([]);
-  const [xpHistory, setXpHistory] = useState([]);
   const [dailyReportModal, setDailyReportModal] = useState(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -41,25 +50,31 @@ export default function HomeDashboardPage() {
   const loadDashboard = async () => {
     setLoading(true);
     try {
-      const [sRes, pRes, mRes, achRes, xpRes] = await Promise.all([
+      const [sRes, pRes, aRes, rRes, jRes, mRes, achRes] = await Promise.all([
         apiClient.get('/player/stats'),
         apiClient.get('/player/profile'),
+        apiClient.get('/player/attributes'),
+        apiClient.get('/rpg-status/resources'),
+        apiClient.get('/rpg-status/gov-jobs'),
         apiClient.get('/missions?size=40'),
         apiClient.get('/achievements'),
-        apiClient.get('/xp/history?size=8'),
       ]);
       const payload = {
         stats: sRes.data.data,
         profileView: pRes.data.data,
+        attributes: aRes.data.data || [],
+        resources: rRes.data.data || {},
+        govJobs: jRes.data.data || [],
         missions: mRes.data.data.content || [],
         achievements: achRes.data.data || [],
-        xpHistory: xpRes.data.data.content || [],
       };
       setStats(payload.stats);
       setProfileView(payload.profileView);
+      setAttributes(payload.attributes);
+      setResources(payload.resources);
+      setGovJobs(payload.govJobs);
       setMissions(payload.missions);
       setAchievements(payload.achievements);
-      setXpHistory(payload.xpHistory);
       await storage.setJson('cached_dashboard', payload);
       refreshGameHud();
     } catch (err) {
@@ -67,9 +82,11 @@ export default function HomeDashboardPage() {
       if (cached) {
         setStats(cached.stats);
         setProfileView(cached.profileView);
+        setAttributes(cached.attributes || []);
+        setResources(cached.resources || {});
+        setGovJobs(cached.govJobs || []);
         setMissions(cached.missions || []);
         setAchievements(cached.achievements || []);
-        setXpHistory(cached.xpHistory || []);
       } else {
         addToast(extractErrorMessage(err), 'error');
       }
@@ -149,86 +166,284 @@ export default function HomeDashboardPage() {
     }
   };
 
-  const handleSummonBoss = async () => {
-    try {
-      await apiClient.post('/ai/chat', { message: 'BOSS BATTLE', learningMode: 'GENERAL_GM' });
-      addToast('Boss Battle summoned to your Arena!', 'success');
-      loadDashboard();
-    } catch (err) {
-      addToast(extractErrorMessage(err), 'error');
-    }
-  };
-
-  const createMainQuest = async (template) => {
-    try {
-      await apiClient.post('/missions', {
-        title: `Main Quest: ${template.title}`,
-        category: 'MAIN',
-        description: template.desc,
-        difficulty: 'HARD',
-        objective: `Achieve verified milestone mastery in ${template.title}`,
-        activityCategory: template.category,
-        expectedDurationMinutes: 120,
-        completionCriteria: 'Verifiable project, assessment, or milestone artifact',
-        evidenceRequirements: 'Link, summary, or verified benchmark proof',
-      });
-      addToast(`Added Main Quest: ${template.title}`, 'success');
-      loadDashboard();
-    } catch (err) {
-      addToast(extractErrorMessage(err), 'error');
-    }
-  };
-
+  const profile = profileView?.profile;
+  const attrMap = Object.fromEntries(attributes.map((a) => [a.attributeKey, a]));
+  const coreAttrs = CORE_ATTR_KEYS.map((k) => attrMap[k]).filter(Boolean);
   const dailyQuests = missions.filter((m) => m.category === 'DAILY' && m.status !== 'CANCELLED');
-  const activeOrPending = missions.filter((m) => (m.status === 'ACTIVE' || m.status === 'AVAILABLE')).slice(0, 4);
-  const dailyDoneCount = dailyQuests.filter((m) => m.status === 'COMPLETED').length;
-  const mainQuests = missions.filter((m) => m.category === 'MAIN' && m.status !== 'CANCELLED');
-  const bossBattle = missions.find((m) => m.category === 'BOSS_BATTLE' && m.status !== 'COMPLETED' && m.status !== 'CANCELLED');
+  const activeOrPending = missions.filter((m) => m.status === 'ACTIVE' || m.status === 'AVAILABLE');
+  const unlockedAchievements = achievements.filter((a) => a.unlocked);
+
+  const resourceBars = [
+    { label: 'HP', val: resources.hp, color: '#39E6A5' },
+    { label: 'MP', val: resources.mp, color: '#36C8FF' },
+    { label: 'Stamina', val: resources.stamina, color: '#FFCA65' },
+    { label: 'Energy', val: resources.energy, color: '#FFE199' },
+    { label: 'Focus', val: resources.focus, color: '#8B5CFF' },
+  ];
+
+  const tnJobs = [...govJobs].sort((a, b) => (a.region === 'TAMIL_NADU' && b.region !== 'TAMIL_NADU' ? -1 : 0)).slice(0, 2);
 
   return (
-    <AppShell title="Character Command World">
+    <AppShell title="Character Status Window" hideRightPanel>
       {loading && !stats ? (
-        <div className="rpg-card">Synchronizing character status from MongoDB...</div>
+        <div className="rpg-card">Synchronizing Hunter System from backend...</div>
       ) : (
         <>
-          {/* 1. Character Showcase (Desktop & Mobile Hero) */}
-          <CharacterStatusCard
-            stats={stats}
-            profileView={profileView}
-            achievements={achievements}
-            onUpdated={loadDashboard}
-          />
-
-          {/* 2. Mobile Portrait Quick Stats + OPEN THE SYSTEM CTA */}
-          <div className="mobile-only" style={{ display: 'grid', gap: 12 }}>
-            <div className="grid-2" style={{ gridTemplateColumns: 'repeat(2, 1fr)', gap: 10 }}>
-              <div className="rpg-card" style={{ padding: 12 }}>
-                <div className="stat-label">Total XP</div>
-                <div className="stat-value mono" style={{ fontSize: 20, color: 'var(--gold-bright)' }}>{stats?.totalXp ?? 0}</div>
-                <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Today: +{stats?.dailyXp ?? 0} XP</div>
+          {/* SOLO LEVELING 3-COLUMN CHARACTER STATUS SCREEN */}
+          <div className="hunter-lobby-grid">
+            {/* LEFT PANEL: Character Attributes */}
+            <section className="rpg-card blue-frame" style={{ padding: 14, display: 'grid', gap: 10, alignContent: 'start' }}>
+              <div className="card-header" style={{ marginBottom: 4 }}>
+                <h3 className="rpg-title" style={{ fontSize: 14.5, color: 'var(--holo-highlight)' }}>Character Attributes</h3>
+                <Link to="/attributes" style={{ fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 2 }}>
+                  More <ChevronRight size={13} />
+                </Link>
               </div>
-              <div className="rpg-card" style={{ padding: 12 }}>
-                <div className="stat-label">Streak & Quests</div>
-                <div className="stat-value mono" style={{ fontSize: 20, display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <Flame size={17} color="var(--gold)" /> {stats?.currentStreak ?? 0}d
+              {coreAttrs.length === 0 ? (
+                <div style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}>Loading attributes...</div>
+              ) : (
+                coreAttrs.map((a) => {
+                  const hasScore = typeof a.currentScore === 'number';
+                  return (
+                    <div key={a.attributeKey} className="hunter-bar-row">
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
+                        <span>{a.displayName}</span>
+                        <strong className="mono" style={{ color: hasScore ? 'var(--holo-highlight)' : 'var(--text-muted)' }}>
+                          {hasScore ? `${a.currentScore}/100` : 'UNKNOWN'}
+                        </strong>
+                      </div>
+                      <div className="hunter-bar-track">
+                        <div
+                          className="hunter-bar-fill"
+                          style={{
+                            width: `${hasScore ? a.currentScore : 0}%`,
+                            background: 'linear-gradient(90deg, #36C8FF, #8B5CFF)',
+                          }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </section>
+
+            {/* CENTER STAGE: 3D Character + Level/Rank/XP + Counters */}
+            <section className="hunter-center-stage">
+              <div style={{ display: 'grid', gap: 10, zIndex: 2 }}>
+                <div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                    <Crown size={18} color="#FFCA65" />
+                    <h2 className="rpg-title" style={{ fontSize: 22, color: '#F3F7FF' }}>
+                      {stats?.playerName || profile?.playerName || 'Hunter'}
+                    </h2>
+                  </div>
+                  <div style={{ marginTop: 6, display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+                    <LevelBadge level={stats?.level || 1} rank={stats?.rank || 'Beginner'} />
+                  </div>
+                  <div style={{ marginTop: 8 }}>
+                    <XPProgressBar
+                      current={stats?.currentLevelXp || 0}
+                      max={stats?.xpForNextLevel || 500}
+                      percentage={stats?.levelProgressPercentage || 0}
+                      label={`XP ${stats?.currentLevelXp || 0} / ${stats?.xpForNextLevel || 500}`}
+                    />
+                  </div>
+                  <div className="badge badge-arcane" style={{ marginTop: 8 }}>
+                    <Shield size={11} /> {profile?.careerSpecialization && profile.careerSpecialization !== 'UNKNOWN' ? profile.careerSpecialization : (stats?.primaryClassDisplay || 'Aspirant')}
+                  </div>
                 </div>
-                <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Completed: {stats?.completedMissions ?? 0}</div>
-              </div>
-            </div>
 
-            <button
-              type="button"
-              className="btn btn-arcane"
-              style={{ width: '100%', padding: '13px 16px', fontSize: 14, letterSpacing: '0.05em' }}
-              onClick={() => navigate('/ai')}
-            >
-              <Bot size={18} /> OPEN THE SYSTEM
-            </button>
+                <Link to="/achievements" className="rpg-card" style={{ padding: 10, textDecoration: 'none' }}>
+                  <div style={{ fontSize: 11.5, color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <Award size={14} color="#FFCA65" /> Achievements
+                  </div>
+                  <div className="stat-value mono" style={{ fontSize: 20, marginTop: 2 }}>{unlockedAchievements.length}</div>
+                </Link>
+
+                <Link to="/missions" className="rpg-card" style={{ padding: 10, textDecoration: 'none' }}>
+                  <div style={{ fontSize: 11.5, color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <ScrollText size={14} color="#36C8FF" /> Active Quests
+                  </div>
+                  <div className="stat-value mono" style={{ fontSize: 20, marginTop: 2 }}>{activeOrPending.length}</div>
+                </Link>
+              </div>
+
+              <div style={{ display: 'grid', gap: 8 }}>
+                <div className="mmorpg-stage-viewport">
+                  <CharacterStage3DWrapper
+                    gender={characterGender}
+                    playerName={stats?.playerName || profile?.playerName || 'Player'}
+                    playerClass={stats?.primaryClass || profile?.primaryClass}
+                    level={stats?.level || 1}
+                    action={characterAction}
+                    performanceMode={performanceMode}
+                    reducedMotion={reducedMotion}
+                    height={340}
+                  />
+                  <div className="mmorpg-stage-hint">Drag to rotate · Scroll to zoom</div>
+                </div>
+
+                <div style={{ display: 'flex', justifyContent: 'center', gap: 8, flexWrap: 'wrap' }}>
+                  <div className="mmorpg-char-switch" aria-label="Character selection">
+                    <button type="button" className={characterGender === 'male' ? 'active' : ''} onClick={() => setCharacterGender('male', true)}>
+                      Male
+                    </button>
+                    <button type="button" className={characterGender === 'female' ? 'active' : ''} onClick={() => setCharacterGender('female', true)}>
+                      Female
+                    </button>
+                  </div>
+                  <select
+                    className="input"
+                    aria-label="3D quality"
+                    style={{ width: 'auto', minWidth: 120, padding: '5px 8px', fontSize: 11.5 }}
+                    value={performanceMode}
+                    onChange={(e) => setPerformanceMode(e.target.value)}
+                  >
+                    <option value="balanced">3D Balanced</option>
+                    <option value="high">3D High</option>
+                    <option value="static">2D Crest</option>
+                  </select>
+                </div>
+              </div>
+            </section>
+
+            {/* RIGHT PANEL: Player Resources & Quick Actions */}
+            <section style={{ display: 'grid', gap: 12, alignContent: 'start' }}>
+              <div className="rpg-card arcane-frame" style={{ padding: 14, display: 'grid', gap: 10 }}>
+                <div className="card-header" style={{ marginBottom: 2 }}>
+                  <h3 className="rpg-title" style={{ fontSize: 14.5, color: 'var(--holo-highlight)' }}>Player Resources</h3>
+                  <Link to="/physical" style={{ fontSize: 12 }}>Check-In</Link>
+                </div>
+                {resourceBars.map((bar) => (
+                  <div key={bar.label} className="hunter-bar-row">
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
+                      <span>{bar.label}</span>
+                      <strong className="mono" style={{ color: typeof bar.val === 'number' ? bar.color : 'var(--text-muted)' }}>
+                        {typeof bar.val === 'number' ? `${bar.val}/100` : 'UNKNOWN'}
+                      </strong>
+                    </div>
+                    <div className="hunter-bar-track">
+                      <div className="hunter-bar-fill" style={{ width: `${typeof bar.val === 'number' ? bar.val : 0}%`, background: bar.color }} />
+                    </div>
+                  </div>
+                ))}
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 6, borderTop: '1px solid var(--border-subtle)', fontSize: 12 }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--text-secondary)' }}>
+                    <HeartPulse size={14} color="#39E6A5" /> Physical Condition
+                  </span>
+                  <strong style={{ color: typeof resources.hp === 'number' ? '#39E6A5' : 'var(--text-muted)' }}>
+                    {typeof resources.hp === 'number' ? (resources.hp >= 65 ? 'Ready' : 'Recovering') : 'Unassessed'}
+                  </strong>
+                </div>
+              </div>
+
+              <div className="rpg-card blue-frame" style={{ padding: 14 }}>
+                <h3 className="rpg-title" style={{ fontSize: 14, color: 'var(--holo-highlight)', marginBottom: 10 }}>Quick Actions</h3>
+                <div className="hunter-quick-actions">
+                  <button type="button" className="btn btn-sm btn-cyan" onClick={handleStartDay} disabled={busy}>
+                    <CalendarCheck size={14} /> Start Day
+                  </button>
+                  <button type="button" className="btn btn-sm" onClick={() => navigate('/career')}>
+                    <FileCheck size={14} /> Mock & Jobs
+                  </button>
+                  <button type="button" className="btn btn-sm" onClick={() => navigate('/physical')}>
+                    <Dumbbell size={14} /> Workout
+                  </button>
+                  <button type="button" className="btn btn-sm" onClick={() => navigate('/skills')}>
+                    <BookOpen size={14} /> Syllabus
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-arcane btn-sm"
+                  style={{ width: '100%', marginTop: 8 }}
+                  onClick={() => navigate('/ai')}
+                >
+                  <Bot size={14} /> OPEN THE SYSTEM
+                </button>
+              </div>
+            </section>
           </div>
 
-          {/* 3. Daily Campaign Progress HUD */}
+          {/* BOTTOM 3-COLUMN DOCK */}
+          <div className="hunter-bottom-grid">
+            <div className="rpg-card blue-frame" style={{ padding: 14 }}>
+              <div className="card-header" style={{ marginBottom: 8 }}>
+                <strong className="rpg-title" style={{ fontSize: 13.5, color: 'var(--holo-highlight)' }}>
+                  Government Job Tracker – Tamil Nadu
+                </strong>
+                <Link to="/career" style={{ fontSize: 12 }}>View All</Link>
+              </div>
+              {tnJobs.length === 0 ? (
+                <p style={{ fontSize: 12.5, color: 'var(--text-secondary)', margin: 0 }}>
+                  No recruitments tracked yet. Add TNPSC, TNUSRB, TRB, MRB, SSC, or UPSC notices in Gov Jobs.
+                </p>
+              ) : (
+                <div style={{ display: 'grid', gap: 8 }}>
+                  {tnJobs.map((j) => (
+                    <div key={j.id} className="rpg-card" style={{ padding: 10 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+                        <strong style={{ fontSize: 12.5 }}>{j.recruitmentName}</strong>
+                        <span className="badge badge-emerald">{j.applicationStatus}</span>
+                      </div>
+                      <div style={{ fontSize: 11.5, color: 'var(--text-secondary)', marginTop: 3 }}>
+                        {j.board} {j.applicationEndDate ? `· Last Date: ${j.applicationEndDate}` : ''}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="rpg-card gold-frame" style={{ padding: 14 }}>
+              <div className="card-header" style={{ marginBottom: 8 }}>
+                <strong className="rpg-title" style={{ fontSize: 13.5, color: 'var(--gold-bright)' }}>
+                  Recent Achievements
+                </strong>
+                <Link to="/achievements" style={{ fontSize: 12 }}>View All</Link>
+              </div>
+              {unlockedAchievements.length === 0 ? (
+                <p style={{ fontSize: 12.5, color: 'var(--text-secondary)', margin: 0 }}>
+                  No achievements unlocked yet. Complete verified quests or workouts to earn badges.
+                </p>
+              ) : (
+                <div style={{ display: 'grid', gap: 8 }}>
+                  {unlockedAchievements.slice(0, 2).map((a) => (
+                    <div key={a.code} className="rpg-card" style={{ padding: 10 }}>
+                      <strong style={{ fontSize: 12.5, color: 'var(--gold-bright)' }}>{a.name}</strong>
+                      <div style={{ fontSize: 11.5, color: 'var(--text-secondary)' }}>{a.description}</div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="rpg-card arcane-frame" style={{ padding: 14 }}>
+              <div className="card-header" style={{ marginBottom: 8 }}>
+                <strong className="rpg-title" style={{ fontSize: 13.5, color: 'var(--purple)' }}>
+                  Upcoming Missions
+                </strong>
+                <Link to="/missions" style={{ fontSize: 12 }}>View All</Link>
+              </div>
+              {activeOrPending.length === 0 ? (
+                <p style={{ fontSize: 12.5, color: 'var(--text-secondary)', margin: 0 }}>
+                  No active quests. Click <strong>Start Day</strong> above to generate daily study & fitness quests.
+                </p>
+              ) : (
+                <div style={{ display: 'grid', gap: 8 }}>
+                  {activeOrPending.slice(0, 2).map((m) => (
+                    <Link key={m.id} to={`/missions/${m.id}`} className="rpg-card" style={{ padding: 10, display: 'flex', justifyContent: 'space-between', alignItems: 'center', textDecoration: 'none' }}>
+                      <span style={{ fontSize: 12.5, color: 'var(--text-primary)' }}>{m.title}</span>
+                      <span className="badge badge-emerald">+{m.xpReward} XP</span>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
           <DailyProgressWidget
-            dailyCompleted={dailyDoneCount}
+            dailyCompleted={dailyQuests.filter((m) => m.status === 'COMPLETED').length}
             dailyTotal={dailyQuests.length}
             dailyXp={stats?.dailyXp ?? 0}
             onStartDay={handleStartDay}
@@ -237,97 +452,23 @@ export default function HomeDashboardPage() {
             busy={busy}
           />
 
-          {/* 4. Daily Quests Panel (Horizontal strip on Mobile, 2-col Grid on Desktop) */}
-          <section>
-            <div className="card-header">
-              <h3 className="rpg-title" style={{ fontSize: 17, color: 'var(--blue)', display: 'flex', alignItems: 'center', gap: 8 }}>
-                <Target size={18} /> Daily Quests & Active Missions
-              </h3>
-              <Link to="/missions" className="btn btn-sm">Full Quest Board</Link>
-            </div>
-            {activeOrPending.length === 0 ? (
-              <div className="rpg-card">
-                <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: 13.5 }}>
-                  No active quests right now. Press <strong>START DAY</strong> above to calibrate realistic quests from your profile.
-                </p>
+          {activeOrPending.length > 0 && (
+            <section>
+              <div className="card-header">
+                <h3 className="rpg-title" style={{ fontSize: 16, color: 'var(--blue)', display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <Target size={17} /> Active Quest Execution
+                </h3>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <span className="badge badge-gold"><Flame size={12} /> Streak {stats?.currentStreak ?? 0}d</span>
+                </div>
               </div>
-            ) : (
-              <>
-                <div className="desktop-only grid-2">
-                  {activeOrPending.map((m) => (
-                    <MissionCard key={m.id} mission={m} onActivate={handleActivate} onComplete={handleComplete} />
-                  ))}
-                </div>
-                <div className="mobile-only mobile-quest-scroll">
-                  {activeOrPending.map((m) => (
-                    <MissionCard key={m.id} mission={m} onActivate={handleActivate} onComplete={handleComplete} />
-                  ))}
-                </div>
-              </>
-            )}
-          </section>
-
-          {/* 5. Boss Battle Chamber */}
-          <BossBattleCard bossMission={bossBattle} onSummonBoss={handleSummonBoss} />
-
-          {/* 6. Main Quest Long-Term Saga Cards */}
-          <section>
-            <div className="card-header">
-              <h3 className="rpg-title" style={{ fontSize: 17, color: 'var(--gold-bright)', display: 'flex', alignItems: 'center', gap: 8 }}>
-                <Compass size={18} /> Main Quests (Long-Term Arcs)
-              </h3>
-              <Link to="/missions/main" className="btn btn-sm">All Main Quests</Link>
-            </div>
-            {mainQuests.length > 0 ? (
               <div className="grid-2">
-                {mainQuests.slice(0, 4).map((m) => (
+                {activeOrPending.slice(0, 4).map((m) => (
                   <MissionCard key={m.id} mission={m} onActivate={handleActivate} onComplete={handleComplete} />
                 ))}
               </div>
-            ) : (
-              <div className="grid-3">
-                {LONG_TERM_ARCHETYPES.map((arc) => (
-                  <div key={arc.title} className="rpg-card gold-frame">
-                    <div className="badge badge-gold" style={{ marginBottom: 8 }}>MAIN ARC</div>
-                    <h4 style={{ fontSize: 15, marginBottom: 6 }}>{arc.title}</h4>
-                    <p style={{ fontSize: 12.5, color: 'var(--text-secondary)', margin: '0 0 12px' }}>{arc.desc}</p>
-                    <button className="btn btn-sm btn-primary" onClick={() => createMainQuest(arc)}>
-                      <Plus size={13} /> Accept Main Quest
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
-
-          {/* 7. Recent Verified Activity Feed */}
-          <section className="rpg-card">
-            <div className="card-header">
-              <h3 className="rpg-title" style={{ fontSize: 16, display: 'flex', alignItems: 'center', gap: 8 }}>
-                <Sparkles size={17} color="var(--gold)" /> Recent Verified Chronicles
-              </h3>
-              <Link to="/analytics" className="btn btn-sm">Full Ledger</Link>
-            </div>
-            {xpHistory.length === 0 ? (
-              <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>
-                No verified actions recorded yet. Complete your first quest or skill verification to start your chronicle.
-              </div>
-            ) : (
-              <div style={{ display: 'grid', gap: 8 }}>
-                {xpHistory.map((tx) => (
-                  <div key={tx.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, padding: '9px 12px', borderRadius: 10, background: '#090B10', border: '1px solid var(--border-subtle)' }}>
-                    <div>
-                      <div style={{ fontWeight: 600, fontSize: 13.5 }}>{tx.note || tx.activityCategory}</div>
-                      <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
-                        {new Date(tx.completionTimestamp).toLocaleString()} · {tx.activityCategory}
-                      </div>
-                    </div>
-                    <span className="badge badge-emerald">+{tx.xpAmount} XP</span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
+            </section>
+          )}
         </>
       )}
 
@@ -335,24 +476,15 @@ export default function HomeDashboardPage() {
         <div className="modal-backdrop" onClick={() => setDailyReportModal(null)}>
           <div className="modal-panel" onClick={(e) => e.stopPropagation()}>
             <div className="card-header">
-              <h3 className="rpg-title" style={{ color: 'var(--gold-bright)' }}>END DAY Chronicle ({dailyReportModal.logDate})</h3>
+              <h3 className="rpg-title" style={{ color: 'var(--gold-bright)' }}>END DAY Performance Report</h3>
               <button className="btn btn-sm" onClick={() => setDailyReportModal(null)}>Close</button>
             </div>
-            <div className="grid-2" style={{ marginBottom: 14 }}>
-              <div className="rpg-card" style={{ padding: 12 }}>
-                <div className="stat-label">Verified XP Today</div>
-                <div className="stat-value mono">{dailyReportModal.xpEarned} / {dailyReportModal.dailyXpTarget}</div>
-              </div>
-              <div className="rpg-card" style={{ padding: 12 }}>
-                <div className="stat-label">Productivity Rating</div>
-                <div className="stat-value mono">{dailyReportModal.productivityRating}/10</div>
-              </div>
-            </div>
-            <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
-              <strong>Suggestions:</strong>
-              <ul>{(dailyReportModal.improvementSuggestions || []).map((s, i) => <li key={i}>{s}</li>)}</ul>
-              <strong>Tomorrow Priorities:</strong>
-              <ul>{(dailyReportModal.tomorrowPriorities || []).map((p, i) => <li key={i}>{p}</li>)}</ul>
+            <div style={{ display: 'grid', gap: 8, fontSize: 13.5 }}>
+              <div><strong>XP Earned Today:</strong> <span className="mono" style={{ color: 'var(--emerald)' }}>+{dailyReportModal.xpEarned} XP</span></div>
+              <div><strong>Completed Missions:</strong> {dailyReportModal.completedMissionCount}</div>
+              <div><strong>Missed / Remaining Missions:</strong> {dailyReportModal.missedMissionCount}</div>
+              <div><strong>Productivity Rating:</strong> {dailyReportModal.productivityRating}/100</div>
+              <div><strong>Suggestions:</strong> {dailyReportModal.improvementSuggestions}</div>
             </div>
           </div>
         </div>
