@@ -84,13 +84,14 @@ export default function OnboardingPage() {
   };
 
   return (
-    <div style={{ maxWidth: 880, margin: '0 auto', padding: '28px 18px 60px' }}>
-      <div className="rpg-card gold-frame">
-        <div className="card-header">
-          <div>
-            <h1 className="rpg-title" style={{ fontSize: 24, color: 'var(--gold-400)', display: 'flex', alignItems: 'center', gap: 10 }}>
-              <Compass size={22} /> Character Assessment & Onboarding
-            </h1>
+    <div style={{ minHeight: '100vh', background: 'linear-gradient(180deg, rgba(3,8,23,0.78), rgba(3,8,23,0.92)), url("/art/hunter-backdrop.jpg") center/cover fixed', padding: '28px 18px 60px' }}>
+      <div style={{ maxWidth: 880, margin: '0 auto' }}>
+        <div className="rpg-card blue-frame" style={{ background: 'rgba(5, 20, 43, 0.84)', backdropFilter: 'blur(18px)' }}>
+          <div className="card-header">
+            <div>
+              <h1 className="rpg-title" style={{ fontSize: 24, color: '#B8E7FF', display: 'flex', alignItems: 'center', gap: 10 }}>
+                <Compass size={22} color="#28C8FF" /> Character Assessment & Onboarding
+              </h1>
             <p style={{ color: 'var(--text-secondary)', fontSize: 13.5, margin: '6px 0 0' }}>
               All fields below are optional. Omitted details remain marked <strong>UNKNOWN</strong>. Past achievements added here are stored separately as <strong>USER_REPORTED (0 XP)</strong> until confirmed with evidence.
             </p>
@@ -188,6 +189,7 @@ export default function OnboardingPage() {
             {saving ? 'Saving Character...' : 'Initialize Character & Enter Dashboard'}
           </button>
         </form>
+        </div>
       </div>
     </div>
   );

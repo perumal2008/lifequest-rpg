@@ -6,6 +6,7 @@ import LevelBadge from './LevelBadge';
 const TOP_NAV = [
   { to: '/dashboard', label: 'Home' },
   { to: '/career', label: 'Government Jobs' },
+  { to: '/ai/modes', label: 'Exam Prep' },
   { to: '/missions', label: 'Quests' },
   { to: '/physical', label: 'Physical' },
   { to: '/skills', label: 'Skills' },
@@ -27,13 +28,13 @@ export default function PlayerHUD({
 
   return (
     <header className="desktop-hud-bar">
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0, overflow: 'hidden' }}>
-        <div className="rpg-title" style={{ fontSize: 14.5, color: 'var(--holo-highlight)', whiteSpace: 'nowrap' }}>
-          {title || 'LIFEQUEST'}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flex: 1 }}>
+        <div className="rpg-title" style={{ fontSize: 13, color: 'var(--holo-highlight)', whiteSpace: 'nowrap', flexShrink: 0 }}>
+          {title === 'Character Status Window' ? 'STATUS' : (title || 'LIFEQUEST')}
         </div>
-        <nav className="top-holo-nav" aria-label="Quick sections">
+        <nav className="top-holo-nav" aria-label="Quick sections" style={{ overflowX: 'auto', scrollbarWidth: 'none' }}>
           {TOP_NAV.map((item) => (
-            <NavLink key={item.to} to={item.to} className={({ isActive }) => `top-holo-link ${isActive ? 'active' : ''}`}>
+            <NavLink key={item.to} to={item.to} className={({ isActive }) => `top-holo-link ${isActive ? 'active' : ''}`} style={{ padding: '5px 8px', fontSize: 11.5 }}>
               {item.label}
             </NavLink>
           ))}
@@ -55,8 +56,8 @@ export default function PlayerHUD({
         <button className="btn btn-sm" onClick={onOpenCommands} title="Execute 15 RPG Commands">
           <Terminal size={14} /> Cmd
         </button>
-        <button className="btn btn-sm btn-arcane" onClick={onToggleAiDock} title="Toggle Collapsible AI System">
-          <Bot size={14} /> THE SYSTEM
+        <button className="btn btn-sm btn-arcane" onClick={onToggleAiDock} title="Toggle Collapsible AI System" aria-label="Toggle THE SYSTEM">
+          <Bot size={14} />
         </button>
         <NavLink to="/notifications" className="btn btn-sm" aria-label="Notifications">
           <Bell size={14} />

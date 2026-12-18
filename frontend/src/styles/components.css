@@ -584,9 +584,45 @@ table.rpg-table th {
 
 .hunter-lobby-grid {
   display: grid;
-  grid-template-columns: 280px minmax(0, 1fr) 290px;
+  grid-template-columns: minmax(228px, 21%) minmax(0, 39%) minmax(228px, 23%) minmax(150px, 17%);
   gap: 14px;
   align-items: stretch;
+}
+
+.hunter-promo-panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(40, 200, 255, 0.28);
+  background:
+    linear-gradient(180deg, rgba(5, 20, 43, 0.55), rgba(3, 8, 23, 0.88)),
+    url('/art/hunter-backdrop.jpg') center/cover no-repeat;
+  box-shadow: var(--shadow-card), inset 0 1px 0 rgba(184, 231, 255, 0.12);
+}
+
+.hunter-promo-quote {
+  text-align: center;
+  font-style: italic;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #F1F7FF;
+  text-shadow: 0 0 12px rgba(40, 200, 255, 0.45);
+  margin-top: 18px;
+}
+
+.hunter-promo-violet {
+  padding: 14px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(154, 80, 255, 0.65);
+  background: linear-gradient(145deg, rgba(121, 44, 255, 0.26), rgba(12, 35, 65, 0.72));
+  box-shadow: 0 0 22px rgba(121, 44, 255, 0.3);
+  text-align: center;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #F1F7FF;
 }
 
 .hunter-bottom-grid {
@@ -597,17 +633,17 @@ table.rpg-table th {
 
 .hunter-center-stage {
   position: relative;
-  border-radius: var(--radius-lg);
-  border: 1px solid rgba(54, 200, 255, 0.36);
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(40, 200, 255, 0.28);
   background:
-    radial-gradient(ellipse at 54% 25%, rgba(54, 200, 255, 0.15), transparent 55%),
-    radial-gradient(ellipse at 54% 86%, rgba(139, 92, 255, 0.2), transparent 60%),
-    linear-gradient(180deg, rgba(10, 16, 32, 0.72), rgba(5, 7, 17, 0.92));
-  box-shadow: var(--shadow-card), 0 0 36px rgba(54, 200, 255, 0.12);
-  padding: 16px;
+    radial-gradient(ellipse at 58% 28%, rgba(40, 200, 255, 0.16), transparent 56%),
+    radial-gradient(ellipse at 58% 86%, rgba(121, 44, 255, 0.22), transparent 58%),
+    linear-gradient(180deg, rgba(7, 21, 43, 0.35), rgba(3, 8, 23, 0.72));
+  box-shadow: var(--shadow-card), 0 0 32px rgba(40, 200, 255, 0.12);
+  padding: 14px;
   display: grid;
-  grid-template-columns: 195px minmax(0, 1fr);
-  gap: 12px;
+  grid-template-columns: 160px minmax(0, 1fr);
+  gap: 10px;
   align-items: center;
   overflow: hidden;
 }
@@ -639,6 +675,9 @@ table.rpg-table th {
 @media (max-width: 1220px) {
   .hunter-lobby-grid {
     grid-template-columns: 1fr;
+  }
+  .hunter-center-stage {
+    order: -1;
   }
   .hunter-bottom-grid {
     grid-template-columns: 1fr;

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Award, BookOpen, Bot, CalendarCheck, ChevronRight, Crown, Dumbbell, FileCheck, Flame, HeartPulse, ScrollText, Shield, Target } from 'lucide-react';
+import { Award, BookOpen, Bot, Brain, CalendarCheck, ChevronRight, Crown, Dumbbell, FileCheck, Flame, Heart, HeartPulse, ScrollText, Shield, Sparkles, Target, Zap } from 'lucide-react';
 import CharacterStage3DWrapper from '../components/3d/CharacterStage3DWrapper';
 import AppShell from '../components/AppShell';
 import DailyProgressWidget from '../components/DailyProgressWidget';
@@ -174,11 +174,11 @@ export default function HomeDashboardPage() {
   const unlockedAchievements = achievements.filter((a) => a.unlocked);
 
   const resourceBars = [
-    { label: 'HP', val: resources.hp, color: '#39E6A5' },
-    { label: 'MP', val: resources.mp, color: '#36C8FF' },
-    { label: 'Stamina', val: resources.stamina, color: '#FFCA65' },
-    { label: 'Energy', val: resources.energy, color: '#FFE199' },
-    { label: 'Focus', val: resources.focus, color: '#8B5CFF' },
+    { label: 'HP', val: resources.hp, color: '#FF527A', icon: Heart },
+    { label: 'MP', val: resources.mp, color: '#28C8FF', icon: Zap },
+    { label: 'Stamina', val: resources.stamina, color: '#FF9E44', icon: Flame },
+    { label: 'Energy', val: resources.energy, color: '#FFCC61', icon: Sparkles },
+    { label: 'Focus', val: resources.focus, color: '#9A50FF', icon: Target },
   ];
 
   const tnJobs = [...govJobs].sort((a, b) => (a.region === 'TAMIL_NADU' && b.region !== 'TAMIL_NADU' ? -1 : 0)).slice(0, 2);
@@ -206,8 +206,11 @@ export default function HomeDashboardPage() {
                   const hasScore = typeof a.currentScore === 'number';
                   return (
                     <div key={a.attributeKey} className="hunter-bar-row">
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
-                        <span>{a.displayName}</span>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12 }}>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                          <Brain size={12} color="#28C8FF" />
+                          {a.displayName}
+                        </span>
                         <strong className="mono" style={{ color: hasScore ? 'var(--holo-highlight)' : 'var(--text-muted)' }}>
                           {hasScore ? `${a.currentScore}/100` : 'UNKNOWN'}
                         </strong>
@@ -217,7 +220,8 @@ export default function HomeDashboardPage() {
                           className="hunter-bar-fill"
                           style={{
                             width: `${hasScore ? a.currentScore : 0}%`,
-                            background: 'linear-gradient(90deg, #36C8FF, #8B5CFF)',
+                            background: 'linear-gradient(90deg, #087DFF, #28C8FF)',
+                            boxShadow: hasScore ? '0 0 8px rgba(40, 200, 255, 0.5)' : 'none',
                           }}
                         />
                       </div>
@@ -280,8 +284,8 @@ export default function HomeDashboardPage() {
                     reducedMotion={reducedMotion}
                     height={340}
                   />
-                    <div className="mmorpg-stage-hint">
-                      {performanceMode === 'high' ? 'Drag to rotate · Scroll to zoom' : 'Hunter Holographic Stage'}
+                    <div className="mmorpg-stage-hint" style={{ maxWidth: 'calc(100% - 14px)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {performanceMode === 'high' ? 'Drag · Scroll Zoom' : 'Hunter Stage'}
                     </div>
                   </div>
 
@@ -316,26 +320,48 @@ export default function HomeDashboardPage() {
                   <h3 className="rpg-title" style={{ fontSize: 14.5, color: 'var(--holo-highlight)' }}>Player Resources</h3>
                   <Link to="/physical" style={{ fontSize: 12 }}>Check-In</Link>
                 </div>
-                {resourceBars.map((bar) => (
-                  <div key={bar.label} className="hunter-bar-row">
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
-                      <span>{bar.label}</span>
-                      <strong className="mono" style={{ color: typeof bar.val === 'number' ? bar.color : 'var(--text-muted)' }}>
-                        {typeof bar.val === 'number' ? `${bar.val}/100` : 'UNKNOWN'}
-                      </strong>
+                {resourceBars.map((bar) => {
+                  const Icon = bar.icon;
+                  return (
+                    <div key={bar.label} className="hunter-bar-row">
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12 }}>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                          <Icon size={13} color={bar.color} /> {bar.label}
+                        </span>
+                        <strong className="mono" style={{ color: typeof bar.val === 'number' ? bar.color : 'var(--text-muted)' }}>
+                          {typeof bar.val === 'number' ? `${bar.val}/100` : 'UNKNOWN'}
+                        </strong>
+                      </div>
+                      <div className="hunter-bar-track">
+                        <div
+                          className="hunter-bar-fill"
+                          style={{
+                            width: `${typeof bar.val === 'number' ? bar.val : 0}%`,
+                            background: bar.color,
+                            boxShadow: typeof bar.val === 'number' ? `0 0 8px ${bar.color}88` : 'none',
+                          }}
+                        />
+                      </div>
                     </div>
-                    <div className="hunter-bar-track">
-                      <div className="hunter-bar-fill" style={{ width: `${typeof bar.val === 'number' ? bar.val : 0}%`, background: bar.color }} />
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 6, borderTop: '1px solid var(--border-subtle)', fontSize: 12 }}>
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--text-secondary)' }}>
-                    <HeartPulse size={14} color="#39E6A5" /> Physical Condition
+                    Physical Condition
                   </span>
-                  <strong style={{ color: typeof resources.hp === 'number' ? '#39E6A5' : 'var(--text-muted)' }}>
-                    {typeof resources.hp === 'number' ? (resources.hp >= 65 ? 'Ready' : 'Recovering') : 'Unassessed'}
-                  </strong>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                    <svg width="36" height="16" viewBox="0 0 36 16" aria-hidden="true">
+                      <polyline
+                        fill="none"
+                        stroke="#31E6AC"
+                        strokeWidth="1.8"
+                        points="0,9 8,9 12,2 16,14 20,6 24,9 36,9"
+                      />
+                    </svg>
+                    <strong style={{ color: typeof resources.hp === 'number' ? '#31E6AC' : 'var(--text-muted)' }}>
+                      {typeof resources.hp === 'number' ? (resources.hp >= 65 ? 'Good' : 'Recovering') : 'Unassessed'}
+                    </strong>
+                  </span>
                 </div>
               </div>
 
@@ -346,13 +372,13 @@ export default function HomeDashboardPage() {
                     <CalendarCheck size={14} /> Start Day
                   </button>
                   <button type="button" className="btn btn-sm" onClick={() => navigate('/career')}>
-                    <FileCheck size={14} /> Mock & Jobs
+                    <FileCheck size={14} /> Take Mock Test
                   </button>
                   <button type="button" className="btn btn-sm" onClick={() => navigate('/physical')}>
                     <Dumbbell size={14} /> Workout
                   </button>
                   <button type="button" className="btn btn-sm" onClick={() => navigate('/skills')}>
-                    <BookOpen size={14} /> Syllabus
+                    <BookOpen size={14} /> View Syllabus
                   </button>
                 </div>
                 <button
@@ -365,6 +391,20 @@ export default function HomeDashboardPage() {
                 </button>
               </div>
             </section>
+
+            {/* FAR-RIGHT PROMOTIONAL FANTASY PANEL */}
+            <aside className="hunter-promo-panel desktop-only" aria-label="Motivational Citadel Panel">
+              <div className="hunter-promo-quote">
+                Dream Big...
+                <br />
+                Prepare Hard...
+                <br />
+                Achieve Greater...
+              </div>
+              <div className="hunter-promo-violet">
+                Your Journey Towards a Government Job Continues...
+              </div>
+            </aside>
           </div>
 
           {/* BOTTOM 3-COLUMN DOCK */}

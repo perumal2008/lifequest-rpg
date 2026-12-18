@@ -1,60 +1,61 @@
 :root {
-  /* Solo Leveling-Inspired 3D Holographic Hunter System Palette */
-  --bg-deep-black: #050711;
-  --bg-charcoal: #0A1020;
-  --bg-navy: #0F192D;
-  --bg-elevated: rgba(15, 25, 45, 0.72);
-  --bg-elevated-hover: rgba(24, 38, 66, 0.84);
-  --bg-glass: rgba(15, 25, 45, 0.55);
-  --bg-hud: rgba(5, 7, 17, 0.88);
+  /* Exact Solo Leveling Reference Palette */
+  --bg-deep-black: #030817;
+  --bg-charcoal: #07152B;
+  --bg-navy: #0B1E3B;
+  --bg-elevated: rgba(12, 35, 65, 0.74);
+  --bg-elevated-hover: rgba(18, 48, 88, 0.86);
+  --bg-glass: rgba(12, 35, 65, 0.58);
+  --bg-hud: rgba(5, 20, 43, 0.76);
 
   /* Holographic Accent Colors */
-  --gold: #FFCA65;
+  --gold: #FFCC61;
   --gold-bright: #FFE199;
   --gold-dim: #C9942F;
-  --gold-glow: rgba(255, 202, 101, 0.28);
+  --gold-glow: rgba(255, 204, 97, 0.28);
 
-  --blue: #36C8FF;
-  --blue-glow: rgba(54, 200, 255, 0.30);
+  --blue: #28C8FF;
+  --bright-blue: #087DFF;
+  --blue-glow: rgba(40, 200, 255, 0.34);
 
-  --purple: #8B5CFF;
-  --purple-dim: #6C3CEB;
-  --purple-glow: rgba(139, 92, 255, 0.32);
+  --purple: #9A50FF;
+  --purple-dim: #792CFF;
+  --purple-glow: rgba(121, 44, 255, 0.34);
 
-  --emerald: #39E6A5;
-  --emerald-glow: rgba(57, 230, 165, 0.26);
+  --emerald: #31E6AC;
+  --emerald-glow: rgba(49, 230, 172, 0.28);
 
-  --red: #FF5277;
-  --red-glow: rgba(255, 82, 119, 0.26);
+  --red: #FF527A;
+  --red-glow: rgba(255, 82, 122, 0.28);
 
   --holo-highlight: #B8E7FF;
 
   /* Aliases for backwards compatibility */
   --bg-obsidian: var(--bg-deep-black);
-  --bg-abyss: #03050C;
+  --bg-abyss: #020612;
   --bg-surface: var(--bg-charcoal);
   --gold-400: var(--gold-bright);
   --gold-500: var(--gold);
   --gold-600: var(--gold-dim);
-  --arcane-400: #B599FF;
+  --arcane-400: #C39BFF;
   --arcane-500: var(--purple);
   --arcane-glow: var(--purple-glow);
   --cyan-400: var(--holo-highlight);
   --cyan-500: var(--blue);
   --cyan-glow: var(--blue-glow);
   --emerald-400: var(--emerald);
-  --emerald-500: #24C488;
+  --emerald-500: #22C28E;
   --crimson-400: var(--red);
-  --crimson-500: #E5385F;
+  --crimson-500: #E53864;
 
-  --text-primary: #F3F7FF;
-  --text-secondary: #9BAAC5;
-  --text-muted: #657491;
+  --text-primary: #F1F7FF;
+  --text-secondary: #9CB4D5;
+  --text-muted: #647B9C;
 
-  --border-subtle: rgba(54, 200, 255, 0.16);
-  --border-strong: rgba(54, 200, 255, 0.44);
-  --border-arcane: rgba(139, 92, 255, 0.46);
-  --border-blue: rgba(54, 200, 255, 0.42);
+  --border-subtle: rgba(40, 200, 255, 0.22);
+  --border-strong: rgba(40, 200, 255, 0.56);
+  --border-arcane: rgba(154, 80, 255, 0.52);
+  --border-blue: rgba(40, 200, 255, 0.48);
 
   --font-display: 'Cinzel', Georgia, serif;
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
@@ -62,18 +63,18 @@
 
   --radius-sm: 8px;
   --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 20px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
 
-  --shadow-card: 0 14px 36px rgba(0, 0, 0, 0.58);
-  --shadow-gold: 0 0 26px rgba(232, 184, 74, 0.18);
-  --shadow-purple: 0 0 26px rgba(166, 107, 255, 0.2);
-  --shadow-blue: 0 0 22px rgba(70, 165, 255, 0.18);
+  --shadow-card: 0 12px 32px rgba(2, 6, 18, 0.62);
+  --shadow-gold: 0 0 22px rgba(40, 200, 255, 0.2);
+  --shadow-purple: 0 0 26px rgba(121, 44, 255, 0.28);
+  --shadow-blue: 0 0 22px rgba(40, 200, 255, 0.24);
 
-  --sidebar-width: 256px;
-  --sidebar-collapsed-width: 78px;
-  --right-panel-width: 320px;
-  --topbar-height: 70px;
+  --sidebar-width: 186px;
+  --sidebar-collapsed-width: 72px;
+  --right-panel-width: 300px;
+  --topbar-height: 66px;
   --bottom-nav-height: 68px;
 
   --safe-top: env(safe-area-inset-top, 0px);

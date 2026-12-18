@@ -66,10 +66,10 @@ export default function DesktopSidebar({
         </div>
         {!collapsed && (
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div className="rpg-title" style={{ fontSize: 15, color: 'var(--holo-highlight)' }}>
+            <div className="rpg-title" style={{ fontSize: 13.5, color: 'var(--holo-highlight)', whiteSpace: 'nowrap' }}>
               LIFEQUEST
             </div>
-            <div style={{ fontSize: 10, color: 'var(--text-secondary)' }}>Government Job RPG</div>
+            <div style={{ fontSize: 9.5, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Gov Job RPG</div>
           </div>
         )}
         <button
@@ -92,39 +92,8 @@ export default function DesktopSidebar({
         </button>
       </div>
 
-      {/* Player Identity Mini-Card */}
-      {!collapsed ? (
-        <div className="rpg-card gold-frame" style={{ padding: 11, marginBottom: 12 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
-            <CharacterAvatar avatarUrl={avatarUrl} playerName={playerName} size={40} />
-            <div style={{ minWidth: 0 }}>
-              <div style={{ fontWeight: 700, fontSize: 13.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                {playerName}
-              </div>
-              <div style={{ fontSize: 11, color: 'var(--text-secondary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                {stats?.primaryClassDisplay || 'Balanced Specialist'}
-              </div>
-            </div>
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-            <LevelBadge level={stats?.level || 1} rank={stats?.rank || 'Beginner'} compact />
-            <span className="mono" style={{ fontSize: 11, color: 'var(--gold-bright)' }}>{stats?.totalXp ?? 0} XP</span>
-          </div>
-          <XPProgressBar
-            current={stats?.currentLevelXp || 0}
-            max={stats?.xpForNextLevel || 500}
-            percentage={stats?.levelProgressPercentage || 0}
-            compact
-          />
-        </div>
-      ) : (
-        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 12 }}>
-          <CharacterAvatar avatarUrl={avatarUrl} playerName={playerName} size={42} />
-        </div>
-      )}
-
-      {/* 12 Primary Game Navigation Items */}
-      <nav className="sidebar-nav-list" aria-label="Game navigation">
+      {/* Compact 11-Item Solo Leveling Navigation */}
+      <nav className="sidebar-nav-list" aria-label="Game navigation" style={{ marginTop: 4 }}>
         {navItems.map((item) => {
           const Icon = item.icon;
           return (
@@ -136,7 +105,7 @@ export default function DesktopSidebar({
               title={collapsed ? item.label : undefined}
               className={({ isActive }) => `game-nav-link ${item.isAi ? 'ai-link' : ''} ${isActive ? 'active' : ''}`}
             >
-              <Icon size={17} style={{ flexShrink: 0 }} />
+              <Icon size={16} style={{ flexShrink: 0 }} />
               {!collapsed && <span>{item.label}</span>}
             </NavLink>
           );
