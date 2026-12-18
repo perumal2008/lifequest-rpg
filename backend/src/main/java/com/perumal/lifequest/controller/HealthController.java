@@ -29,7 +29,9 @@ public class HealthController {
         status.put("timestamp", Instant.now());
         try {
             Document ping = mongoTemplate.executeCommand(new Document("ping", 1));
-            status.put("database", ping.getDouble("ok") != null && ping.getDouble("ok") == 1.0 ? "UP" : "DEGRADED");
+            Object ok = ping != null ? ping.get("ok") : null;
+            boolean isUp = ok instanceof Number number && number.doubleValue() == 1.0;
+            status.put("database", isUp ? "UP" : "DEGRADED");
         } catch (Exception ex) {
             status.put("database", "DOWN");
             status.put("databaseError", ex.getMessage());
