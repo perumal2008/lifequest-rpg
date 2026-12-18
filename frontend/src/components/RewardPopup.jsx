@@ -1,4 +1,5 @@
 import React from 'react';
+import { motion } from 'framer-motion';
 import { Award, Crown, Sparkles, X } from 'lucide-react';
 
 export default function RewardPopup({ reward, onClose }) {
@@ -6,7 +7,10 @@ export default function RewardPopup({ reward, onClose }) {
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div
+      <motion.div
+        initial={{ opacity: 0, scale: 0.9, y: 16 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={{ duration: 0.24, ease: 'easeOut' }}
         className="modal-panel"
         onClick={(e) => e.stopPropagation()}
         style={{
@@ -63,7 +67,7 @@ export default function RewardPopup({ reward, onClose }) {
         <button className="btn btn-primary" onClick={onClose} style={{ width: '100%' }}>
           Continue Quest
         </button>
-      </div>
+      </motion.div>
     </div>
   );
 }

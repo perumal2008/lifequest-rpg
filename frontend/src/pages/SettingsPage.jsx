@@ -12,7 +12,18 @@ export default function SettingsPage() {
   const { session } = useAuth();
   const { isOnline, pendingCount, syncNow } = useOffline();
   const { addToast } = useToast();
-  const { reducedMotion, setReducedMotion, hapticsEnabled, setHapticsEnabled, sidebarCollapsed, setSidebarCollapsed } = useGameUi();
+  const {
+    reducedMotion,
+    setReducedMotion,
+    hapticsEnabled,
+    setHapticsEnabled,
+    sidebarCollapsed,
+    setSidebarCollapsed,
+    performanceMode,
+    setPerformanceMode,
+    characterGender,
+    setCharacterGender,
+  } = useGameUi();
 
   const apiBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api';
 
@@ -53,6 +64,26 @@ export default function SettingsPage() {
               <span>Compact Icon-Only Desktop Sidebar</span>
               <input type="checkbox" checked={sidebarCollapsed} onChange={(e) => setSidebarCollapsed(e.target.checked)} />
             </label>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 10, background: '#090B10', flexWrap: 'wrap' }}>
+              <span>3D Character Rendering Quality</span>
+              <select
+                className="input"
+                style={{ width: 'auto', minWidth: 180 }}
+                value={performanceMode}
+                onChange={(e) => setPerformanceMode(e.target.value)}
+              >
+                <option value="balanced">Balanced (Recommended)</option>
+                <option value="high">High (Extra Particles)</option>
+                <option value="static">Static 2D Crest (Battery Saver)</option>
+              </select>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 10, background: '#090B10', flexWrap: 'wrap' }}>
+              <span>3D Character Model (Persisted in Profile)</span>
+              <div className="mmorpg-char-switch">
+                <button type="button" className={characterGender === 'male' ? 'active' : ''} onClick={() => setCharacterGender('male', true)}>Male</button>
+                <button type="button" className={characterGender === 'female' ? 'active' : ''} onClick={() => setCharacterGender('female', true)}>Female</button>
+              </div>
+            </div>
           </div>
         </div>
 

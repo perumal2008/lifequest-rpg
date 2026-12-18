@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import AchievementBadge from '../components/AchievementBadge';
 import AppShell from '../components/AppShell';
 import AttributeBar from '../components/AttributeBar';
-import CharacterAvatar from '../components/CharacterAvatar';
+import CharacterStage3DWrapper from '../components/3d/CharacterStage3DWrapper';
 import LevelBadge from '../components/LevelBadge';
 import XPProgressBar from '../components/XPProgressBar';
 import { useGameUi } from '../context/GameUiContext';
@@ -13,7 +13,7 @@ import { apiClient, extractErrorMessage } from '../services/apiClient';
 
 export default function PlayerProfilePage() {
   const { addToast } = useToast();
-  const { refreshGameHud } = useGameUi();
+  const { refreshGameHud, characterGender, setCharacterGender, performanceMode, reducedMotion, characterAction } = useGameUi();
   const [tab, setTab] = useState('OVERVIEW');
   const [data, setData] = useState(null);
   const [attributes, setAttributes] = useState([]);
@@ -122,11 +122,37 @@ export default function PlayerProfilePage() {
         <div className="rpg-card">Loading RPG character status...</div>
       ) : (
         <div className="grid-profile-split">
-          {/* LEFT: Full Character Identity Pedestal */}
+          {/* LEFT: Full 3D MMORPG Character Identity Pedestal */}
           <div style={{ display: 'grid', gap: 14, alignContent: 'start' }}>
-            <div className="rpg-card gold-frame" style={{ textAlign: 'center', padding: 24 }}>
-              <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 14 }}>
-                <CharacterAvatar avatarUrl={profile.avatarUrl} playerName={profile.playerName} size={96} />
+            <div className="mmorpg-lobby-stage" style={{ textAlign: 'center', padding: 18 }}>
+              <div className="mmorpg-stage-viewport" style={{ marginBottom: 14 }}>
+                <CharacterStage3DWrapper
+                  gender={characterGender}
+                  playerName={profile.playerName}
+                  playerClass={profile.primaryClass}
+                  level={profile.level}
+                  action={characterAction}
+                  performanceMode={performanceMode}
+                  reducedMotion={reducedMotion}
+                  height={310}
+                />
+                <div className="mmorpg-stage-hint">Drag to rotate · Scroll to zoom</div>
+              </div>
+              <div className="mmorpg-char-switch" style={{ marginBottom: 12 }}>
+                <button
+                  type="button"
+                  className={characterGender === 'male' ? 'active' : ''}
+                  onClick={() => setCharacterGender('male', true)}
+                >
+                  Male · Vanguard
+                </button>
+                <button
+                  type="button"
+                  className={characterGender === 'female' ? 'active' : ''}
+                  onClick={() => setCharacterGender('female', true)}
+                >
+                  Female · Valkyrie
+                </button>
               </div>
               <h2 className="rpg-title" style={{ fontSize: 22, color: 'var(--gold-bright)', marginBottom: 6 }}>
                 {profile.playerName}

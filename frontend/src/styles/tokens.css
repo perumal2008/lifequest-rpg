@@ -1,53 +1,53 @@
 :root {
-  /* AAA Dark Fantasy + Holographic RPG Palette */
-  --bg-deep-black: #08090D;
-  --bg-charcoal: #10131B;
-  --bg-navy: #111827;
-  --bg-elevated: #151C2C;
-  --bg-elevated-hover: #1C253A;
-  --bg-glass: rgba(16, 19, 27, 0.86);
-  --bg-hud: rgba(10, 13, 20, 0.94);
+  /* AAA 3D MMORPG Dark Fantasy + Holographic Palette */
+  --bg-deep-black: #080A12;
+  --bg-charcoal: #111522;
+  --bg-navy: #141A2B;
+  --bg-elevated: #182034;
+  --bg-elevated-hover: #212C46;
+  --bg-glass: rgba(17, 21, 34, 0.82);
+  --bg-hud: rgba(8, 10, 18, 0.92);
 
   /* Accent Colors */
-  --gold: #E8B84A;
-  --gold-bright: #F7D479;
-  --gold-dim: #B88A28;
-  --gold-glow: rgba(232, 184, 74, 0.25);
+  --gold: #F5C451;
+  --gold-bright: #FFE08A;
+  --gold-dim: #C4922A;
+  --gold-glow: rgba(245, 196, 81, 0.28);
 
-  --blue: #46A5FF;
-  --blue-glow: rgba(70, 165, 255, 0.24);
+  --blue: #49B8FF;
+  --blue-glow: rgba(73, 184, 255, 0.26);
 
-  --purple: #A66BFF;
-  --purple-dim: #7C3AED;
-  --purple-glow: rgba(166, 107, 255, 0.26);
+  --purple: #A77BFF;
+  --purple-dim: #7C4DFF;
+  --purple-glow: rgba(167, 123, 255, 0.28);
 
-  --emerald: #32D69A;
-  --emerald-glow: rgba(50, 214, 154, 0.24);
+  --emerald: #37D6A0;
+  --emerald-glow: rgba(55, 214, 160, 0.25);
 
   --red: #FF5B67;
-  --red-glow: rgba(255, 91, 103, 0.22);
+  --red-glow: rgba(255, 91, 103, 0.24);
 
   /* Aliases for backwards compatibility */
   --bg-obsidian: var(--bg-deep-black);
-  --bg-abyss: #050609;
+  --bg-abyss: #05070D;
   --bg-surface: var(--bg-charcoal);
   --gold-400: var(--gold-bright);
   --gold-500: var(--gold);
   --gold-600: var(--gold-dim);
-  --arcane-400: #C09BFF;
+  --arcane-400: #C3A3FF;
   --arcane-500: var(--purple);
   --arcane-glow: var(--purple-glow);
   --cyan-400: var(--blue);
-  --cyan-500: #298AE8;
+  --cyan-500: #2994E8;
   --cyan-glow: var(--blue-glow);
   --emerald-400: var(--emerald);
   --emerald-500: #22B57E;
   --crimson-400: var(--red);
   --crimson-500: #E53E4B;
 
-  --text-primary: #F3F6FC;
-  --text-secondary: #A1B0C8;
-  --text-muted: #66758F;
+  --text-primary: #F5F6FA;
+  --text-secondary: #A0A8B8;
+  --text-muted: #6C768C;
 
   --border-subtle: rgba(161, 176, 200, 0.13);
   --border-strong: rgba(232, 184, 74, 0.4);

@@ -14,6 +14,9 @@ export function GameUiProvider({ children }) {
     typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
   );
   const [hapticsEnabled, setHapticsEnabled] = useState(true);
+  const [characterGender, setCharacterGenderState] = useState('male');
+  const [performanceMode, setPerformanceModeState] = useState('balanced');
+  const [characterAction, setCharacterAction] = useState('idle');
 
   const [hudStats, setHudStats] = useState(null);
   const [hudProfile, setHudProfile] = useState(null);
@@ -32,12 +35,25 @@ export function GameUiProvider({ children }) {
         if (typeof p.reducedMotion === 'boolean') setReducedMotion(p.reducedMotion);
         if (typeof p.hapticsEnabled === 'boolean') setHapticsEnabled(p.hapticsEnabled);
         if (typeof p.sidebarCollapsed === 'boolean') setSidebarCollapsed(p.sidebarCollapsed);
+        if (p.characterGender === 'male' || p.characterGender === 'female') {
+          setCharacterGenderState(p.characterGender);
+        }
+        if (p.performanceMode === 'high' || p.performanceMode === 'balanced' || p.performanceMode === 'static') {
+          setPerformanceModeState(p.performanceMode);
+        }
       }
     });
   }, []);
 
   const saveUiPrefs = async (patch) => {
-    const next = { reducedMotion, hapticsEnabled, sidebarCollapsed, ...patch };
+    const next = {
+      reducedMotion,
+      hapticsEnabled,
+      sidebarCollapsed,
+      characterGender,
+      performanceMode,
+      ...patch,
+    };
     await storage.setJson('ui_prefs', next);
   };
 
@@ -73,6 +89,12 @@ export function GameUiProvider({ children }) {
       };
       setHudStats(snap.stats);
       setHudProfile(snap.profileView);
+      const savedAvatar = snap.profileView?.profile?.avatarUrl;
+      if (savedAvatar === 'avatar3d:female') {
+        setCharacterGenderState('female');
+      } else if (savedAvatar === 'avatar3d:male') {
+        setCharacterGenderState('male');
+      }
       setHudAttributes(snap.attributes);
       setHudSkillsProgress(snap.skillsProgress);
       setHudAchievements(snap.achievements);
@@ -95,10 +117,30 @@ export function GameUiProvider({ children }) {
     refreshGameHud();
   }, [refreshGameHud]);
 
+  const triggerCharacterAction = useCallback((actionName = 'victory') => {
+    setCharacterAction(actionName);
+    setTimeout(() => setCharacterAction('idle'), 3200);
+  }, []);
+
+  const setCharacterGender = useCallback(async (nextGender, persistToProfile = true) => {
+    const normalized = nextGender === 'female' ? 'female' : 'male';
+    setCharacterGenderState(normalized);
+    await saveUiPrefs({ characterGender: normalized });
+    if (persistToProfile && isAuthenticated) {
+      try {
+        await apiClient.put('/player/profile', { avatarUrl: `avatar3d:${normalized}` });
+        await refreshGameHud();
+      } catch {
+        // Offline or validation-guarded; local ui_prefs stays active
+      }
+    }
+  }, [isAuthenticated, refreshGameHud]);
+
   const showReward = useCallback((reward) => {
     triggerHaptic(28);
+    triggerCharacterAction(reward?.leveledUp ? 'levelUp' : 'victory');
     setRewardPopup(reward);
-  }, [triggerHaptic]);
+  }, [triggerHaptic, triggerCharacterAction]);
 
   return (
     <GameUiContext.Provider
@@ -124,6 +166,15 @@ export function GameUiProvider({ children }) {
           saveUiPrefs({ hapticsEnabled: v });
         },
         triggerHaptic,
+        characterGender,
+        setCharacterGender,
+        performanceMode,
+        setPerformanceMode: (v) => {
+          setPerformanceModeState(v);
+          saveUiPrefs({ performanceMode: v });
+        },
+        characterAction,
+        triggerCharacterAction,
         hudStats,
         hudProfile,
         hudAttributes,

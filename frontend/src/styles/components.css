@@ -452,3 +452,93 @@ table.rpg-table th {
   color: var(--gold-400);
   background: rgba(232, 184, 74, 0.1);
 }
+
+/* 3D MMORPG Lobby & Character Stage */
+.mmorpg-lobby-stage {
+  position: relative;
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--border-strong);
+  background:
+    radial-gradient(ellipse at 50% 24%, rgba(73, 184, 255, 0.14), transparent 56%),
+    radial-gradient(ellipse at 50% 85%, rgba(167, 123, 255, 0.16), transparent 62%),
+    linear-gradient(165deg, rgba(17, 21, 34, 0.94), rgba(8, 10, 18, 0.98));
+  box-shadow: var(--shadow-card), 0 0 38px rgba(73, 184, 255, 0.12), var(--shadow-gold);
+  overflow: hidden;
+}
+
+.mmorpg-stage-grid {
+  display: grid;
+  grid-template-columns: minmax(260px, 360px) 1fr;
+  gap: 18px;
+  align-items: center;
+  padding: 18px 22px;
+}
+
+.mmorpg-stage-viewport {
+  position: relative;
+  border-radius: var(--radius-lg);
+  border: 1px solid rgba(167, 123, 255, 0.25);
+  background: radial-gradient(circle at 50% 55%, rgba(73, 184, 255, 0.12), rgba(8, 10, 18, 0.85) 70%);
+  overflow: hidden;
+}
+
+.mmorpg-stage-hint {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  background: rgba(8, 10, 18, 0.72);
+  border: 1px solid var(--border-subtle);
+  padding: 3px 10px;
+  border-radius: 999px;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.mmorpg-char-switch {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: rgba(8, 10, 18, 0.82);
+  border: 1px solid var(--border-subtle);
+}
+
+.mmorpg-char-switch button {
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 11px;
+  border-radius: 8px;
+  transition: all 0.18s ease;
+}
+
+.mmorpg-char-switch button.active {
+  background: linear-gradient(135deg, rgba(245, 196, 81, 0.22), rgba(167, 123, 255, 0.24));
+  color: var(--gold-bright);
+  box-shadow: 0 0 12px rgba(245, 196, 81, 0.22);
+}
+
+.mmorpg-aura-ring {
+  width: 104px;
+  height: 104px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle, rgba(167, 123, 255, 0.22), transparent 72%);
+  border: 1px solid rgba(245, 196, 81, 0.42);
+  box-shadow: 0 0 28px rgba(167, 123, 255, 0.25);
+}
+
+@media (max-width: 900px) {
+  .mmorpg-stage-grid {
+    grid-template-columns: 1fr;
+    padding: 14px;
+  }
+}

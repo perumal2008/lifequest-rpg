@@ -2,6 +2,8 @@ import React from 'react';
 import { Code2, Cpu, Crown, Flame, Shield, Swords } from 'lucide-react';
 
 export const AVATAR_CRESTS = [
+  { id: 'avatar3d:male', label: '3D Vanguard (Male)', accent: '#49B8FF', bg: 'linear-gradient(135deg, #132542, #080A12)', icon: Shield },
+  { id: 'avatar3d:female', label: '3D Valkyrie (Female)', accent: '#A77BFF', bg: 'linear-gradient(135deg, #251544, #080A12)', icon: Swords },
   { id: 'crest:vanguard', label: 'Golden Vanguard', accent: '#E8B84A', bg: 'linear-gradient(135deg, #271E0E, #111827)', icon: Shield },
   { id: 'crest:cyber-warden', label: 'Cyber Sentinel', accent: '#46A5FF', bg: 'linear-gradient(135deg, #0D2036, #0B0E14)', icon: Swords },
   { id: 'crest:neural-architect', label: 'Arcane AI Architect', accent: '#A66BFF', bg: 'linear-gradient(135deg, #21123B, #0B0E14)', icon: Cpu },
@@ -12,7 +14,7 @@ export const AVATAR_CRESTS = [
 
 export default function CharacterAvatar({ avatarUrl, playerName = 'Player', size = 56, onClick }) {
   const crest = AVATAR_CRESTS.find((c) => c.id === avatarUrl);
-  const isCustomImage = avatarUrl && !avatarUrl.startsWith('crest:') && (avatarUrl.startsWith('http') || avatarUrl.startsWith('data:image'));
+  const isCustomImage = avatarUrl && !avatarUrl.startsWith('crest:') && !avatarUrl.startsWith('avatar3d:') && (avatarUrl.startsWith('http') || avatarUrl.startsWith('data:image'));
   const IconComp = crest?.icon || Shield;
   const accent = crest?.accent || '#E8B84A';
 
