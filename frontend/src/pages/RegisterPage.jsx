@@ -26,13 +26,25 @@ export default function RegisterPage() {
   };
 
   return (
-    <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 20 }}>
-      <div className="rpg-card gold-frame" style={{ maxWidth: 440, width: '100%' }}>
+    <div
+      style={{
+        minHeight: '100vh',
+        display: 'grid',
+        placeItems: 'center',
+        padding: 20,
+        background:
+          'linear-gradient(180deg, rgba(5, 7, 17, 0.72), rgba(5, 7, 17, 0.94)), url("/art/hunter-backdrop.jpg") center/cover no-repeat fixed',
+      }}
+    >
+      <div className="rpg-card arcane-frame" style={{ maxWidth: 440, width: '100%', padding: 26 }}>
         <div style={{ textAlign: 'center', marginBottom: 20 }}>
-          <div className="brand-crest" style={{ margin: '0 auto 12px' }}><Shield size={20} /></div>
-          <h1 className="rpg-title" style={{ fontSize: 22, color: 'var(--gold-400)' }}>Forge New Account</h1>
+          <div className="brand-crest" style={{ margin: '0 auto 12px', borderColor: 'rgba(54, 200, 255, 0.5)', color: '#36C8FF', background: 'rgba(54, 200, 255, 0.14)' }}>
+            <Shield size={20} />
+          </div>
+          <span className="badge badge-arcane" style={{ marginBottom: 8 }}>[SYSTEM] AWAKENING</span>
+          <h1 className="rpg-title" style={{ fontSize: 22, color: '#B8E7FF' }}>Forge New Account</h1>
           <p style={{ color: 'var(--text-secondary)', fontSize: 13, margin: '6px 0 0' }}>
-            Starts honestly at Level 1 with 0 XP and 18 UNKNOWN attributes.
+            Starts honestly at Level 1 with 0 XP and all attributes UNKNOWN.
           </p>
         </div>
         {error && <div className="alert alert-error">{error}</div>}

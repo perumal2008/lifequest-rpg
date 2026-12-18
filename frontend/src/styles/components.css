@@ -651,3 +651,60 @@ table.rpg-table th {
     padding: 12px;
   }
 }
+
+/* Solo Leveling Hunter Portal Stage */
+@keyframes hunterFloat {
+  0%, 100% { transform: translateY(0px) scale(1); }
+  50% { transform: translateY(-6px) scale(1.012); }
+}
+
+@keyframes holoRingSpin {
+  0% { transform: translateX(-50%) rotateX(74deg) rotateZ(0deg); }
+  100% { transform: translateX(-50%) rotateX(74deg) rotateZ(360deg); }
+}
+
+.hunter-portal-stage {
+  position: relative;
+  width: 100%;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 42%, rgba(54, 200, 255, 0.16), transparent 58%),
+    radial-gradient(circle at 50% 88%, rgba(139, 92, 255, 0.25), transparent 50%),
+    linear-gradient(180deg, rgba(10, 16, 32, 0.4), rgba(5, 7, 17, 0.85));
+}
+
+.hunter-character-img {
+  position: relative;
+  z-index: 2;
+  height: 92%;
+  max-width: 100%;
+  object-fit: contain;
+  mix-blend-mode: lighten;
+  -webkit-mask-image: radial-gradient(ellipse 72% 84% at 50% 48%, #000 62%, transparent 100%);
+  mask-image: radial-gradient(ellipse 72% 84% at 50% 48%, #000 62%, transparent 100%);
+  filter: drop-shadow(0 0 22px rgba(54, 200, 255, 0.35));
+  animation: hunterFloat 4.6s ease-in-out infinite;
+}
+
+.hunter-portal-ring {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  width: 240px;
+  height: 240px;
+  border-radius: 50%;
+  border: 2px solid rgba(54, 200, 255, 0.72);
+  box-shadow:
+    0 0 26px rgba(54, 200, 255, 0.5),
+    inset 0 0 26px rgba(139, 92, 255, 0.42);
+  pointer-events: none;
+  z-index: 1;
+  animation: holoRingSpin 14s linear infinite;
+}
+
+[data-reduced-motion="true"] .hunter-character-img,
+[data-reduced-motion="true"] .hunter-portal-ring {
+  animation: none;
+}

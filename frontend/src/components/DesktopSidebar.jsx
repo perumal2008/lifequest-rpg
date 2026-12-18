@@ -41,19 +41,17 @@ export default function DesktopSidebar({
   onLogout,
 }) {
   const navItems = [
-    { to: '/dashboard', label: 'Character Status', icon: LayoutDashboard },
-    { to: '/career', label: 'Gov Jobs & Exams', icon: Briefcase },
-    { to: '/physical', label: 'Physical Status', icon: HeartPulse },
+    { to: '/dashboard', label: 'Character', icon: LayoutDashboard },
+    { to: '/career', label: 'Government Jobs', icon: Briefcase },
+    { to: '/ai/modes', label: 'Exam Preparation', icon: Compass },
     { to: '/missions', label: 'Quest Board', icon: Target, exact: true },
-    { to: '/missions/main', label: 'Main Quests', icon: Compass },
-    { to: '/missions/daily', label: 'Daily Missions', icon: Flame },
-    { to: '/missions/boss', label: 'Boss Battles', icon: Swords },
-    { to: '/skills', label: 'Skill Tree', icon: GitBranch },
+    { to: '/missions/daily', label: 'Daily Quests', icon: Flame },
+    { to: '/physical', label: 'Physical Training', icon: HeartPulse },
+    { to: '/skills', label: 'Skill Trees', icon: GitBranch },
     { to: '/achievements', label: 'Achievements', icon: Award },
-    { to: '/inventory', label: 'Inventory', icon: Backpack },
-    { to: '/workouts', label: 'Workout Arena', icon: Dumbbell },
-    { to: '/ai', label: 'AI Game Master', icon: Bot, isAi: true },
     { to: '/analytics', label: 'Analytics', icon: BarChart3 },
+    { to: '/profile', label: 'Profile', icon: User },
+    { to: '/ai', label: 'AI Game Master', icon: Bot, isAi: true },
     { to: '/settings', label: 'Settings', icon: Settings },
   ];
 
@@ -68,10 +66,10 @@ export default function DesktopSidebar({
         </div>
         {!collapsed && (
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div className="rpg-title" style={{ fontSize: 15, color: 'var(--gold-bright)' }}>
+            <div className="rpg-title" style={{ fontSize: 15, color: 'var(--holo-highlight)' }}>
               LIFEQUEST
             </div>
-            <div style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>RPG SYSTEM</div>
+            <div style={{ fontSize: 10, color: 'var(--text-secondary)' }}>Government Job RPG</div>
           </div>
         )}
         <button

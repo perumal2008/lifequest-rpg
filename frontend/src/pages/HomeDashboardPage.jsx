@@ -280,30 +280,32 @@ export default function HomeDashboardPage() {
                     reducedMotion={reducedMotion}
                     height={340}
                   />
-                  <div className="mmorpg-stage-hint">Drag to rotate · Scroll to zoom</div>
-                </div>
-
-                <div style={{ display: 'flex', justifyContent: 'center', gap: 8, flexWrap: 'wrap' }}>
-                  <div className="mmorpg-char-switch" aria-label="Character selection">
-                    <button type="button" className={characterGender === 'male' ? 'active' : ''} onClick={() => setCharacterGender('male', true)}>
-                      Male
-                    </button>
-                    <button type="button" className={characterGender === 'female' ? 'active' : ''} onClick={() => setCharacterGender('female', true)}>
-                      Female
-                    </button>
+                    <div className="mmorpg-stage-hint">
+                      {performanceMode === 'high' ? 'Drag to rotate · Scroll to zoom' : 'Hunter Holographic Stage'}
+                    </div>
                   </div>
-                  <select
-                    className="input"
-                    aria-label="3D quality"
-                    style={{ width: 'auto', minWidth: 120, padding: '5px 8px', fontSize: 11.5 }}
-                    value={performanceMode}
-                    onChange={(e) => setPerformanceMode(e.target.value)}
-                  >
-                    <option value="balanced">3D Balanced</option>
-                    <option value="high">3D High</option>
-                    <option value="static">2D Crest</option>
-                  </select>
-                </div>
+
+                  <div style={{ display: 'flex', justifyContent: 'center', gap: 8, flexWrap: 'wrap' }}>
+                    <div className="mmorpg-char-switch" aria-label="Character selection">
+                      <button type="button" className={characterGender === 'male' ? 'active' : ''} onClick={() => setCharacterGender('male', true)}>
+                        Male
+                      </button>
+                      <button type="button" className={characterGender === 'female' ? 'active' : ''} onClick={() => setCharacterGender('female', true)}>
+                        Female
+                      </button>
+                    </div>
+                    <select
+                      className="input"
+                      aria-label="3D quality"
+                      style={{ width: 'auto', minWidth: 132, padding: '5px 8px', fontSize: 11.5 }}
+                      value={performanceMode}
+                      onChange={(e) => setPerformanceMode(e.target.value)}
+                    >
+                      <option value="balanced">Hunter Art + Portal</option>
+                      <option value="high">3D Orbit Rig</option>
+                      <option value="static">2D Crest</option>
+                    </select>
+                  </div>
               </div>
             </section>
 
