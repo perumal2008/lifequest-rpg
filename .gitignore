@@ -15,6 +15,8 @@ frontend/node_modules/
 frontend/dist/
 frontend/.vite/
 frontend/coverage/
+frontend/.vercel/
+.vercel/
 
 # Android / Capacitor build outputs & signing keys
 frontend/android/app/build/
@@ -34,3 +36,6 @@ frontend/android/app/src/main/assets/public/
 *.iml
 .DS_Store
 Thumbs.db
+
+.vercel
+.env*
