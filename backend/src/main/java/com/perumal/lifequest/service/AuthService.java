@@ -79,13 +79,13 @@ public class AuthService {
         profile.setPrimaryClass(Enums.PlayerClass.BALANCED_SPECIALIST);
         profile.setTotalXp(0L);
         levelAndClassService.recalculateLevel(profile);
-        profile.setWeaknesses(List.of("All 18 attributes are currently UNKNOWN pending baseline evidence."));
+        profile.setWeaknesses(List.of("All " + Enums.AttributeKey.values().length + " attributes are currently UNKNOWN pending baseline evidence."));
         profile.setAiRecommendations(List.of("Complete onboarding and submit practical evidence to calibrate your character."));
         profile.setCreatedAt(now);
         profile.setUpdatedAt(now);
         profileRepository.save(profile);
 
-        // Initialize all 18 Attributes as UNKNOWN (score = null, never auto-inflated)
+        // Initialize all Attributes as UNKNOWN (score = null, never auto-inflated)
         for (Enums.AttributeKey key : Enums.AttributeKey.values()) {
             CharacterAttribute attr = new CharacterAttribute();
             attr.setUserId(savedUser.getId());

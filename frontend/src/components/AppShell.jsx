@@ -97,6 +97,18 @@ export default function AppShell({ children, title, hideRightPanel = false }) {
   return (
     <div className="game-shell">
       <div className="hunter-ambient-particles" aria-hidden="true" />
+      <PlayerHUD
+        title={title}
+        stats={hudStats}
+        profileView={hudProfile}
+        unreadNotifs={unreadCount}
+        isOnline={isOnline}
+        pendingCount={pendingCount}
+        onSyncNow={syncNow}
+        onOpenCommands={() => setCommandOpen(true)}
+        onToggleAiDock={() => setAiDockOpen(!aiDockOpen)}
+      />
+
       <DesktopSidebar
         collapsed={sidebarCollapsed}
         onToggleCollapse={() => setSidebarCollapsed(!sidebarCollapsed)}
@@ -113,19 +125,6 @@ export default function AppShell({ children, title, hideRightPanel = false }) {
       />
 
       <div className={`workspace-body ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
-        <PlayerHUD
-          title={title}
-          stats={hudStats}
-          dailyCompletedCount={hudStats?.completedMissions || 0}
-          dailyTotalCount={(hudStats?.completedMissions || 0) + (hudStats?.pendingMissions || 0)}
-          unreadNotifs={unreadCount}
-          isOnline={isOnline}
-          pendingCount={pendingCount}
-          onSyncNow={syncNow}
-          onOpenCommands={() => setCommandOpen(true)}
-          onToggleAiDock={() => setAiDockOpen(!aiDockOpen)}
-        />
-
         <MobileHeader
           stats={hudStats}
           profileView={hudProfile}
@@ -191,7 +190,7 @@ export default function AppShell({ children, title, hideRightPanel = false }) {
         </div>
       )}
 
-      {!aiDockOpen && (
+      {!aiDockOpen && !hideRightPanel && (
         <button
           type="button"
           className="btn btn-arcane desktop-only"

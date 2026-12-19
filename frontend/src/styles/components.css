@@ -790,3 +790,442 @@ table.rpg-table th {
 [data-reduced-motion="true"] .hunter-portal-ring {
   animation: none;
 }
+
+/* =========================================================================
+   EXACT 1672x941 REFERENCE DASHBOARD SYSTEM (.lq-ref-*)
+   ========================================================================= */
+.lq-ref-panel {
+  position: relative;
+  background: linear-gradient(145deg, rgba(0, 29, 66, 0.80), rgba(0, 17, 43, 0.76));
+  backdrop-filter: blur(13px);
+  -webkit-backdrop-filter: blur(13px);
+  border: 1px solid rgba(18, 181, 255, 0.74);
+  border-radius: 12px;
+  box-shadow:
+    0 0 6px rgba(0, 174, 255, 0.22),
+    0 0 18px rgba(0, 107, 255, 0.14),
+    inset 0 0 14px rgba(0, 150, 255, 0.06);
+  padding: 12px 14px;
+}
+
+.lq-ref-panel::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 14px;
+  right: 14px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(110, 228, 255, 0.92), transparent);
+  pointer-events: none;
+}
+
+.lq-ref-panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.lq-ref-panel-title {
+  margin: 0;
+  color: #E8F6FF;
+  font-family: var(--font-display);
+  font-size: 16.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.15;
+}
+
+.lq-ref-panel-link {
+  font-family: var(--font-display);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #66DFFF;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  text-decoration: none;
+}
+
+.lq-ref-panel-link:hover {
+  color: #D5F8FF;
+  text-decoration: none;
+}
+
+/* Main 4-column Upper Stage + 3-column Bottom Dock */
+.lq-ref-canvas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 210px;
+  gap: 12px;
+  align-items: stretch;
+}
+
+.lq-ref-main-col {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.lq-ref-upper-grid {
+  display: grid;
+  grid-template-columns: minmax(252px, 308px) minmax(360px, 1fr) minmax(252px, 308px);
+  gap: 12px;
+  align-items: stretch;
+}
+
+.lq-ref-bottom-grid {
+  display: grid;
+  grid-template-columns: 1.42fr 1fr 1fr;
+  gap: 12px;
+  align-items: stretch;
+}
+
+/* Attribute & Resource Bars */
+.lq-ref-bar-row {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+}
+
+.lq-ref-bar-icon {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  display: grid;
+  place-items: center;
+  color: #68E0FF;
+  filter: drop-shadow(0 0 5px rgba(0, 190, 255, 0.55));
+}
+
+.lq-ref-bar-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 12px;
+  margin-bottom: 3px;
+}
+
+.lq-ref-bar-track {
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(0, 24, 58, 0.92);
+  border: 1px solid rgba(36, 206, 255, 0.16);
+  overflow: hidden;
+}
+
+.lq-ref-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.35s ease;
+}
+
+/* Open Central Character Stage (NO enclosed boxy frame!) */
+.lq-ref-stage {
+  position: relative;
+  min-height: 550px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  border-radius: 12px;
+}
+
+.lq-ref-stage-hero {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 26px;
+  padding-left: 72px;
+  pointer-events: auto;
+}
+
+.lq-ref-stage-char {
+  position: relative;
+  z-index: 2;
+  height: 98%;
+  max-width: 100%;
+  object-fit: contain;
+  mix-blend-mode: screen;
+  -webkit-mask-image: radial-gradient(ellipse 44% 48% at 50% 50%, #000 52%, rgba(0,0,0,0.85) 68%, transparent 94%);
+  mask-image: radial-gradient(ellipse 44% 48% at 50% 50%, #000 52%, rgba(0,0,0,0.85) 68%, transparent 94%);
+  filter: contrast(1.18) brightness(0.92) drop-shadow(0 0 24px rgba(36, 206, 255, 0.48));
+  animation: hunterFloat 4.8s ease-in-out infinite;
+}
+
+.lq-ref-platform {
+  position: absolute;
+  bottom: -24px;
+  left: 55%;
+  transform: translateX(-50%) rotateX(72deg);
+  width: 340px;
+  height: 340px;
+  border-radius: 50%;
+  border: 3px solid rgba(36, 206, 255, 0.92);
+  background: radial-gradient(circle, rgba(0, 145, 255, 0.36) 0%, rgba(0, 80, 200, 0.16) 45%, transparent 72%);
+  box-shadow:
+    0 0 36px rgba(36, 206, 255, 0.72),
+    inset 0 0 42px rgba(36, 206, 255, 0.56);
+  z-index: 1;
+  pointer-events: none;
+}
+
+.lq-ref-platform::after {
+  content: "";
+  position: absolute;
+  inset: 28px;
+  border-radius: 50%;
+  border: 2px dashed rgba(131, 231, 255, 0.75);
+  box-shadow: inset 0 0 22px rgba(8, 125, 255, 0.45);
+}
+
+.lq-ref-hud-left {
+  position: relative;
+  z-index: 3;
+  max-width: 196px;
+  padding: 6px 4px;
+  display: grid;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.lq-ref-counter-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: linear-gradient(145deg, rgba(0, 29, 66, 0.80), rgba(0, 17, 43, 0.74));
+  border: 1px solid rgba(18, 181, 255, 0.65);
+  box-shadow: 0 0 12px rgba(0, 160, 255, 0.18);
+  backdrop-filter: blur(10px);
+  text-decoration: none;
+  color: var(--text-primary);
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.lq-ref-counter-card:hover {
+  border-color: #24CEFF;
+  box-shadow: 0 0 16px rgba(36, 206, 255, 0.34);
+  text-decoration: none;
+}
+
+.lq-ref-stage-switch {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px 0;
+}
+
+.lq-ref-mini-pill {
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-size: 11.5px;
+  font-weight: 700;
+  border: 1px solid rgba(36, 206, 255, 0.35);
+  background: rgba(0, 20, 49, 0.72);
+  color: #A8BCD5;
+  cursor: pointer;
+}
+
+.lq-ref-mini-pill.active {
+  color: #FFFFFF;
+  border-color: #24CEFF;
+  background: rgba(0, 145, 255, 0.32);
+  box-shadow: 0 0 10px rgba(36, 206, 255, 0.38);
+}
+
+/* 2x2 Quick Action Tiles */
+.lq-ref-qa-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.lq-ref-qa-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 76px;
+  padding: 10px 8px;
+  border-radius: 10px;
+  border: 1px solid rgba(20, 193, 255, 0.62);
+  background: linear-gradient(160deg, rgba(0, 38, 86, 0.72), rgba(0, 18, 46, 0.78));
+  color: #EAF6FF;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  box-shadow: inset 0 0 12px rgba(0, 150, 255, 0.14);
+  transition: all 160ms ease;
+}
+
+.lq-ref-qa-btn svg {
+  color: #E8F7FF;
+  filter: drop-shadow(0 0 6px rgba(36, 206, 255, 0.65));
+}
+
+.lq-ref-qa-btn:hover:not(:disabled) {
+  border-color: #24CEFF;
+  background: linear-gradient(160deg, rgba(0, 95, 195, 0.62), rgba(0, 30, 74, 0.84));
+  box-shadow: 0 0 16px rgba(36, 206, 255, 0.36);
+}
+
+/* Far-Right Citadel Column (Purple Next Level + Fantasy Quote + Violet Card) */
+.lq-ref-right-tower {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.lq-ref-next-level {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(169, 64, 255, 0.90);
+  background: linear-gradient(145deg, rgba(81, 20, 169, 0.72), rgba(20, 12, 54, 0.88));
+  box-shadow: 0 0 16px rgba(145, 53, 255, 0.38), inset 0 0 14px rgba(169, 64, 255, 0.22);
+}
+
+.lq-ref-lv-crest {
+  width: 44px;
+  height: 48px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(160deg, rgba(163, 78, 255, 0.48), rgba(48, 11, 118, 0.88));
+  border: 1.5px solid #FFD36A;
+  color: #FFE7A0;
+  font-family: var(--font-hud);
+  font-size: 11px;
+  font-weight: 800;
+  text-align: center;
+  box-shadow: 0 0 12px rgba(255, 211, 106, 0.34);
+}
+
+.lq-ref-castle-card {
+  position: relative;
+  flex: 1;
+  min-height: 290px;
+  border-radius: 12px;
+  border: 1px solid rgba(18, 181, 255, 0.42);
+  background:
+    linear-gradient(180deg, rgba(0, 14, 42, 0.35), rgba(0, 10, 32, 0.72)),
+    url('/art/hunter-backdrop.jpg') 72% center/cover no-repeat;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 18px 12px;
+  text-align: center;
+  overflow: hidden;
+}
+
+.lq-ref-quote-text {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: #F4FAFF;
+  text-shadow: 0 0 12px rgba(0, 191, 255, 0.65), 0 2px 8px rgba(0, 8, 27, 0.95);
+}
+
+.lq-ref-violet-msg {
+  padding: 20px 14px;
+  border-radius: 12px;
+  border: 1.5px solid #A43FFF;
+  background: linear-gradient(155deg, rgba(121, 47, 255, 0.32), rgba(14, 14, 48, 0.88));
+  box-shadow: 0 0 22px rgba(139, 54, 255, 0.38), inset 0 0 18px rgba(163, 78, 255, 0.2);
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: 15.5px;
+  font-weight: 700;
+  line-height: 1.38;
+  color: #F4F8FF;
+  min-height: 138px;
+  display: grid;
+  place-items: center;
+}
+
+/* Responsive Breakpoints */
+@media (max-width: 1360px) {
+  .lq-ref-canvas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lq-ref-right-tower {
+    display: grid;
+    grid-template-columns: 240px 1fr 220px;
+    align-items: stretch;
+  }
+  .lq-ref-castle-card {
+    min-height: 120px;
+  }
+  .lq-ref-violet-msg {
+    min-height: 120px;
+  }
+}
+
+@media (max-width: 1120px) {
+  .lq-ref-upper-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .lq-ref-stage {
+    grid-column: 1 / -1;
+    order: -1;
+    min-height: 460px;
+  }
+  .lq-ref-bottom-grid {
+    grid-template-columns: 1fr;
+  }
+  .lq-ref-right-tower {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .lq-ref-upper-grid {
+    grid-template-columns: 1fr;
+  }
+  .lq-ref-stage {
+    min-height: auto;
+    padding: 10px 8px;
+    gap: 10px;
+  }
+  .lq-ref-stage-hero {
+    position: relative;
+    height: 310px;
+    padding-left: 0;
+    padding-bottom: 10px;
+  }
+  .lq-ref-platform {
+    left: 50%;
+    width: 240px;
+    height: 240px;
+  }
+  .lq-ref-hud-left {
+    max-width: 100%;
+  }
+  .lq-ref-stage-switch {
+    justify-content: center;
+  }
+}
+
+[data-reduced-motion="true"] .lq-ref-stage-char {
+  animation: none;
+}

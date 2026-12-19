@@ -1,7 +1,7 @@
 import React from 'react';
-import { Award, Bell, BookOpen, Bot, Briefcase, GitBranch, HeartPulse, Home, RefreshCw, Target, Terminal, WifiOff } from 'lucide-react';
+import { Award, Bell, BookOpen, Briefcase, GitBranch, HeartPulse, Home, RefreshCw, Shield, Target, WifiOff } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
-import LevelBadge from './LevelBadge';
+import CharacterAvatar from './CharacterAvatar';
 
 const TOP_NAV = [
   { to: '/dashboard', label: 'Home', icon: Home },
@@ -14,62 +14,65 @@ const TOP_NAV = [
 ];
 
 export default function PlayerHUD({
-  title,
   stats,
+  profileView,
   unreadNotifs = 0,
   isOnline = true,
   pendingCount = 0,
   onSyncNow,
-  onOpenCommands,
-  onToggleAiDock,
 }) {
-  const level = stats?.level || 1;
-  const xpRemaining = Math.max(0, (stats?.xpForNextLevel || 500) - (stats?.currentLevelXp || 0));
+  const playerName = stats?.playerName || profileView?.profile?.playerName || 'Player';
+  const avatarUrl = profileView?.profile?.avatarUrl;
 
   return (
-    <header className="desktop-hud-bar">
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flex: 1 }}>
-        <div className="rpg-title" style={{ fontSize: 13, color: 'var(--holo-highlight)', whiteSpace: 'nowrap', flexShrink: 0 }}>
-          {title === 'Character Status Window' ? 'STATUS' : (title || 'LIFEQUEST')}
+    <header className="lq-ref-header">
+      {/* Left Brand Crest */}
+      <NavLink to="/dashboard" className="lq-ref-brand" style={{ textDecoration: 'none' }}>
+        <div className="lq-ref-emblem">
+          <Shield size={24} strokeWidth={2.2} />
         </div>
-        <nav className="top-holo-nav" aria-label="Quick sections" style={{ overflowX: 'auto', scrollbarWidth: 'none' }}>
-          {TOP_NAV.map((item) => {
-            const Icon = item.icon;
-            return (
-              <NavLink key={item.to} to={item.to} className={({ isActive }) => `top-holo-link ${isActive ? 'active' : ''}`} style={{ padding: '5px 8px', fontSize: 11.5, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                <Icon size={13} />
-                <span>{item.label}</span>
-              </NavLink>
-            );
-          })}
-        </nav>
-      </div>
+        <div style={{ lineHeight: 1 }}>
+          <div className="lq-ref-brand-title">LIFEQUEST</div>
+          <div className="lq-ref-brand-sub">Government Job RPG</div>
+        </div>
+      </NavLink>
 
-      {/* Right HUD Actions & Next Level Pill */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+      {/* Center 7-Item Bordered Navigation Pill */}
+      <nav className="lq-ref-topnav" aria-label="Primary sections">
+        {TOP_NAV.map((item) => {
+          const Icon = item.icon;
+          return (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              className={({ isActive }) => `lq-ref-topnav-item ${isActive ? 'active' : ''}`}
+            >
+              <Icon size={16} />
+              <span>{item.label}</span>
+            </NavLink>
+          );
+        })}
+      </nav>
+
+      {/* Right Utility: Status + Bell + Avatar */}
+      <div className="lq-ref-header-right">
         {!isOnline && (
-          <span className="badge badge-crimson">
-            <WifiOff size={12} /> Offline
+          <span className="badge badge-crimson" title="Offline Mode">
+            <WifiOff size={12} />
           </span>
         )}
         {pendingCount > 0 && (
-          <button className="btn btn-sm btn-cyan" onClick={onSyncNow}>
-            <RefreshCw size={13} /> Sync ({pendingCount})
+          <button type="button" className="btn btn-sm btn-cyan" onClick={onSyncNow} title="Sync queued actions">
+            <RefreshCw size={13} /> {pendingCount}
           </button>
         )}
-        <button className="btn btn-sm" onClick={onOpenCommands} title="Execute 15 RPG Commands">
-          <Terminal size={14} /> Cmd
-        </button>
-        <button className="btn btn-sm btn-arcane" onClick={onToggleAiDock} title="Toggle Collapsible AI System" aria-label="Toggle THE SYSTEM">
-          <Bot size={14} />
-        </button>
-        <NavLink to="/notifications" className="btn btn-sm" aria-label="Notifications">
-          <Bell size={14} />
-          {unreadNotifs > 0 && <span className="badge badge-gold">{unreadNotifs}</span>}
+        <NavLink to="/notifications" className="lq-ref-bell" aria-label="Notifications">
+          <Bell size={19} />
+          {unreadNotifs > 0 && <span className="lq-ref-bell-badge">{unreadNotifs > 9 ? '9+' : unreadNotifs}</span>}
         </NavLink>
-        <div className="badge badge-gold" style={{ padding: '5px 10px' }} title="XP remaining to next level">
-          Next: {xpRemaining} XP · <LevelBadge level={level} rank={stats?.rank || 'Beginner'} />
-        </div>
+        <NavLink to="/profile" className="lq-ref-avatar-link" aria-label="Player Profile">
+          <CharacterAvatar avatarUrl={avatarUrl} playerName={playerName} size={38} />
+        </NavLink>
       </div>
     </header>
   );

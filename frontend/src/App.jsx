@@ -72,8 +72,10 @@ export default function App() {
                 <Route path="/missions/weekly" element={<ProtectedRoute><WeeklyMissionsPage /></ProtectedRoute>} />
                 <Route path="/missions/monthly" element={<ProtectedRoute><MonthlyMissionsPage /></ProtectedRoute>} />
                 <Route path="/missions/boss" element={<ProtectedRoute><BossBattlesPage /></ProtectedRoute>} />
+                <Route path="/missions/bosses" element={<ProtectedRoute><BossBattlesPage /></ProtectedRoute>} />
                 <Route path="/missions/:id" element={<ProtectedRoute><QuestDetailPage /></ProtectedRoute>} />
                 <Route path="/skills" element={<ProtectedRoute><SkillTreesPage /></ProtectedRoute>} />
+                <Route path="/syllabus" element={<ProtectedRoute><SkillTreesPage /></ProtectedRoute>} />
                 <Route path="/achievements" element={<ProtectedRoute><AchievementsPage /></ProtectedRoute>} />
                 <Route path="/inventory" element={<ProtectedRoute><InventoryPage /></ProtectedRoute>} />
                 <Route path="/workouts" element={<ProtectedRoute><WorkoutsPage /></ProtectedRoute>} />

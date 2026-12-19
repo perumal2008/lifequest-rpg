@@ -334,7 +334,7 @@ public class AiGameMasterService {
                 .filter(a -> a.getCurrentScore() != null)
                 .map(a -> a.getDisplayName() + "=" + a.getCurrentScore() + "/100")
                 .reduce((a, b) -> a + ", " + b)
-                .orElse("None assessed yet (all 18 UNKNOWN)");
+                .orElse("None assessed yet (all " + attrs.size() + " UNKNOWN)");
 
         return "Player: " + profile.getPlayerName()
                 + " | Class: " + profile.getPrimaryClass().getDisplayName()
@@ -347,6 +347,6 @@ public class AiGameMasterService {
                 + "\nAcademic Goals: " + profile.getAcademicGoals()
                 + "\nCareer Goals: " + profile.getCareerGoals()
                 + "\nAssessed Attributes: " + assessedSummary
-                + " | UNKNOWN Attributes: " + unknownAttrs + "/18";
+                + " | UNKNOWN Attributes: " + unknownAttrs + "/" + attrs.size();
     }
 }

@@ -1,81 +1,118 @@
 :root {
-  /* Exact Solo Leveling Reference Palette */
-  --bg-deep-black: #030817;
-  --bg-charcoal: #07152B;
-  --bg-navy: #0B1E3B;
-  --bg-elevated: rgba(12, 35, 65, 0.74);
-  --bg-elevated-hover: rgba(18, 48, 88, 0.86);
-  --bg-glass: rgba(12, 35, 65, 0.58);
-  --bg-hud: rgba(5, 20, 43, 0.76);
+  /* Exact LIFEQUEST Reference Palette (Navy + Cyan + Selective Purple) */
+  --bg-main: #001030;
+  --bg-deep: #000820;
+  --bg-dark: #000B20;
+  --bg-navy: #001438;
+  --bg-panel: #001A3D;
+  --bg-panel-dark: #00122E;
+  --bg-panel-light: #06244B;
 
-  /* Holographic Accent Colors */
-  --gold: #FFCC61;
-  --gold-bright: #FFE199;
-  --gold-dim: #C9942F;
-  --gold-glow: rgba(255, 204, 97, 0.28);
+  --bg-deep-black: #000820;
+  --bg-charcoal: #00122E;
+  --bg-elevated: rgba(0, 29, 66, 0.72);
+  --bg-elevated-hover: rgba(0, 46, 98, 0.85);
+  --bg-glass: rgba(0, 20, 49, 0.76);
+  --bg-glass-light: rgba(3, 35, 75, 0.60);
+  --bg-glass-dark: rgba(0, 10, 29, 0.86);
+  --bg-hud: rgba(0, 12, 34, 0.86);
 
-  --blue: #28C8FF;
+  /* Blue & Cyan */
+  --blue-dark: #00245B;
+  --blue-primary: #0066D9;
+  --blue-electric: #087DFF;
+  --blue-bright: #149BFF;
+  --cyan-dark: #007FB8;
+  --cyan-primary: #00BFFF;
+  --cyan-bright: #24CEFF;
+  --cyan-light: #83E7FF;
+  --cyan-white: #D5F8FF;
+
+  /* Selective Violet & Purple (Rank, Next Level, Quote Card) */
+  --purple-dark: #300B76;
+  --purple-deep: #5114A9;
+  --purple-primary: #792FFF;
+  --purple-bright: #A34EFF;
+  --purple-light: #CF9AFF;
+
+  /* Exact Resource Colors */
+  --resource-hp: #FF5B9F;
+  --resource-mp: #34C5FF;
+  --resource-stamina: #FFA640;
+  --resource-energy: #FFD34F;
+  --resource-focus: #A86CFF;
+
+  /* Accents & Status */
+  --gold: #FFD36A;
+  --gold-bright: #FFE7A0;
+  --gold-dim: #B77B19;
+  --gold-glow: rgba(255, 211, 106, 0.28);
+
+  --blue: #24CEFF;
   --bright-blue: #087DFF;
-  --blue-glow: rgba(40, 200, 255, 0.34);
+  --blue-glow: rgba(0, 191, 255, 0.34);
 
-  --purple: #9A50FF;
-  --purple-dim: #792CFF;
-  --purple-glow: rgba(121, 44, 255, 0.34);
+  --purple: #A34EFF;
+  --purple-dim: #792FFF;
+  --purple-glow: rgba(145, 53, 255, 0.34);
 
-  --emerald: #31E6AC;
-  --emerald-glow: rgba(49, 230, 172, 0.28);
+  --emerald: #38E5A9;
+  --emerald-glow: rgba(56, 229, 169, 0.28);
 
-  --red: #FF527A;
-  --red-glow: rgba(255, 82, 122, 0.28);
+  --red: #FF507D;
+  --red-glow: rgba(255, 80, 125, 0.28);
 
-  --holo-highlight: #B8E7FF;
+  --holo-highlight: #D5F8FF;
 
-  /* Aliases for backwards compatibility */
-  --bg-obsidian: var(--bg-deep-black);
-  --bg-abyss: #020612;
-  --bg-surface: var(--bg-charcoal);
+  /* Aliases for compatibility across all pages */
+  --bg-obsidian: var(--bg-deep);
+  --bg-abyss: #000618;
+  --bg-surface: var(--bg-panel-dark);
   --gold-400: var(--gold-bright);
   --gold-500: var(--gold);
   --gold-600: var(--gold-dim);
-  --arcane-400: #C39BFF;
-  --arcane-500: var(--purple);
+  --arcane-400: var(--purple-light);
+  --arcane-500: var(--purple-bright);
   --arcane-glow: var(--purple-glow);
-  --cyan-400: var(--holo-highlight);
-  --cyan-500: var(--blue);
+  --cyan-400: var(--cyan-light);
+  --cyan-500: var(--cyan-bright);
   --cyan-glow: var(--blue-glow);
   --emerald-400: var(--emerald);
-  --emerald-500: #22C28E;
+  --emerald-500: #008F73;
   --crimson-400: var(--red);
-  --crimson-500: #E53864;
+  --crimson-500: #D93060;
 
-  --text-primary: #F1F7FF;
-  --text-secondary: #9CB4D5;
-  --text-muted: #647B9C;
+  --text-primary: #F1F8FF;
+  --text-secondary: #C5D9F0;
+  --text-muted: #91AAC8;
+  --text-dim: #6686AD;
 
-  --border-subtle: rgba(40, 200, 255, 0.22);
-  --border-strong: rgba(40, 200, 255, 0.56);
-  --border-arcane: rgba(154, 80, 255, 0.52);
-  --border-blue: rgba(40, 200, 255, 0.48);
+  --border-subtle: rgba(18, 181, 255, 0.34);
+  --border-strong: rgba(20, 193, 255, 0.85);
+  --border-arcane: rgba(169, 64, 255, 0.82);
+  --border-blue: rgba(18, 181, 255, 0.72);
 
-  --font-display: 'Cinzel', Georgia, serif;
+  --font-display: 'Rajdhani', 'Inter', sans-serif;
+  --font-hud: 'Orbitron', 'Rajdhani', sans-serif;
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', monospace;
 
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 14px;
-  --radius-xl: 18px;
+  --radius-sm: 6px;
+  --radius-md: 11px;
+  --radius-lg: 13px;
+  --radius-xl: 16px;
 
-  --shadow-card: 0 12px 32px rgba(2, 6, 18, 0.62);
-  --shadow-gold: 0 0 22px rgba(40, 200, 255, 0.2);
-  --shadow-purple: 0 0 26px rgba(121, 44, 255, 0.28);
-  --shadow-blue: 0 0 22px rgba(40, 200, 255, 0.24);
+  --shadow-card: 0 8px 26px rgba(0, 5, 22, 0.58);
+  --shadow-gold: 0 0 18px rgba(255, 211, 106, 0.18);
+  --shadow-purple: 0 0 18px rgba(145, 53, 255, 0.32);
+  --shadow-blue: 0 0 14px rgba(0, 174, 255, 0.22);
+  --glow-cyan: 0 0 6px rgba(0, 191, 255, 0.38), 0 0 14px rgba(0, 150, 255, 0.22);
 
-  --sidebar-width: 186px;
-  --sidebar-collapsed-width: 72px;
-  --right-panel-width: 300px;
-  --topbar-height: 66px;
-  --bottom-nav-height: 68px;
+  --sidebar-width: 168px;
+  --sidebar-collapsed-width: 68px;
+  --right-panel-width: 292px;
+  --topbar-height: 74px;
+  --bottom-nav-height: 66px;
 
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);

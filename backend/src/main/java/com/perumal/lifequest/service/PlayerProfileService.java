@@ -188,7 +188,7 @@ public class PlayerProfileService {
         }
         if (unknownCount == attrs.size()) {
             weaknesses.clear();
-            weaknesses.add("All 18 character attributes are currently UNKNOWN. Submit evidence-based assessments.");
+            weaknesses.add("All " + attrs.size() + " character attributes are currently UNKNOWN. Submit evidence-based assessments.");
         } else if (weaknesses.isEmpty() && unknownCount > 0) {
             weaknesses.add(unknownCount + " attribute(s) still UNKNOWN awaiting assessment evidence.");
         }

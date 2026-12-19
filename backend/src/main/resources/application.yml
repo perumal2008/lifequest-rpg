@@ -28,8 +28,8 @@ app:
   security:
     dev-return-reset-token: ${APP_DEV_RETURN_RESET_TOKEN:true}
     auth-rate-limit-per-minute: ${AUTH_RATE_LIMIT_PER_MINUTE:30}
-    ai-rate-limit-per-minute: ${AI_RATE_LIMIT_PER_MINUTE:20}
-    api-rate-limit-per-minute: ${API_RATE_LIMIT_PER_MINUTE:180}
+    ai-rate-limit-per-minute: ${AI_RATE_LIMIT_PER_MINUTE:40}
+    api-rate-limit-per-minute: ${API_RATE_LIMIT_PER_MINUTE:420}
 
 logging:
   level:
