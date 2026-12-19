@@ -45,14 +45,37 @@ export default function OnboardingPage() {
   const splitCsv = (val) => val.split(',').map((s) => s.trim()).filter(Boolean);
 
   const addClaim = () => {
-    if (!claimTitle.trim()) return;
-    setClaims((prev) => [...prev, { title: claimTitle.trim(), category: 'PAST_ACHIEVEMENT', description: claimDesc.trim() }]);
+    const trimmed = claimTitle.trim();
+    if (!trimmed) return;
+    if (claims.some((c) => c.title.trim().toLowerCase() === trimmed.toLowerCase())) {
+      addToast(`"${trimmed}" is already added.`, 'error');
+      return;
+    }
+    setClaims((prev) => [...prev, { title: trimmed, category: 'PAST_ACHIEVEMENT', description: claimDesc.trim() }]);
     setClaimTitle('');
     setClaimDesc('');
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const fields = [
+      ['Academic Goals', form.academicGoals],
+      ['Career Goals', form.careerGoals],
+      ['Technical Interests', form.technicalInterests],
+      ['Learning Goals', form.learningGoals],
+      ['Fitness Goals', form.fitnessGoals],
+    ];
+    for (const [label, val] of fields) {
+      const seen = new Set();
+      for (const item of splitCsv(val)) {
+        const key = item.toLowerCase();
+        if (seen.has(key)) {
+          addToast(`${label}: "${item}" is already added.`, 'error');
+          return;
+        }
+        seen.add(key);
+      }
+    }
     setSaving(true);
     try {
       const payload = {

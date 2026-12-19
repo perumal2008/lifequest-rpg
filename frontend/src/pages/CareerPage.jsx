@@ -60,6 +60,16 @@ export default function CareerPage() {
 
   const addGovJob = async (e) => {
     e.preventDefault();
+    const nameKey = (jobForm.recruitmentName || '').trim().toLowerCase();
+    const boardKey = (jobForm.board || '').trim().toLowerCase();
+    const duplicateJob = govJobs.some(
+      (j) => (j.recruitmentName || '').trim().toLowerCase() === nameKey
+        && (j.board || '').trim().toLowerCase() === boardKey
+    );
+    if (duplicateJob) {
+      addToast(`"${jobForm.recruitmentName.trim()}" is already added.`, 'error');
+      return;
+    }
     try {
       await apiClient.post('/rpg-status/gov-jobs', jobForm);
       addToast('Government recruitment tracked!', 'success');
@@ -86,6 +96,16 @@ export default function CareerPage() {
 
   const addGovExam = async (e) => {
     e.preventDefault();
+    const nameKey = (examForm.examName || '').trim().toLowerCase();
+    const yearKey = (examForm.targetYear || '').trim().toLowerCase();
+    const duplicateExam = govExams.some(
+      (ex) => (ex.examName || '').trim().toLowerCase() === nameKey
+        && (ex.targetYear || '').trim().toLowerCase() === yearKey
+    );
+    if (duplicateExam) {
+      addToast(`"${examForm.examName.trim()}"${examForm.targetYear ? ` (${examForm.targetYear.trim()})` : ''} target is already added.`, 'error');
+      return;
+    }
     try {
       await apiClient.post('/rpg-status/gov-exams', {
         ...examForm,

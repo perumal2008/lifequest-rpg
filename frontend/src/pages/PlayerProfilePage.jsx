@@ -70,8 +70,33 @@ export default function PlayerProfilePage() {
 
   const splitCsv = (s) => (s || '').split(',').map((x) => x.trim()).filter(Boolean);
 
+  const findDuplicateInCsv = (label, raw) => {
+    const items = splitCsv(raw);
+    const seen = new Set();
+    for (const item of items) {
+      const key = item.toLowerCase();
+      if (seen.has(key)) return { label, item };
+      seen.add(key);
+    }
+    return null;
+  };
+
   const handleSave = async (e) => {
     e.preventDefault();
+    const fields = [
+      ['Technical Interests', form.technicalInterests],
+      ['Academic Goals', form.academicGoals],
+      ['Career Goals', form.careerGoals],
+      ['Learning Goals', form.learningGoals],
+      ['Fitness Goals', form.fitnessGoals],
+    ];
+    for (const [label, val] of fields) {
+      const dup = findDuplicateInCsv(label, val);
+      if (dup) {
+        addToast(`${dup.label}: "${dup.item}" is already added.`, 'error');
+        return;
+      }
+    }
     setSaving(true);
     try {
       await apiClient.put('/player/profile', {
@@ -192,7 +217,7 @@ export default function PlayerProfilePage() {
             <div className="tabs">
               {[
                 ['OVERVIEW', '1. Overview', User],
-                ['ATTRIBUTES', '2. Attributes (18)', Sliders],
+                ['ATTRIBUTES', `2. Attributes (${attributes.length || 37})`, Sliders],
                 ['SKILLS', '3. Skills', GitBranch],
                 ['ACHIEVEMENTS', '4. Achievements', Award],
                 ['HISTORY', '5. Progress History', History],

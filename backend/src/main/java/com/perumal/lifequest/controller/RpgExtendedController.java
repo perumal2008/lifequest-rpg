@@ -228,8 +228,20 @@ public class RpgExtendedController {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "Exam name is required");
         }
         String userId = auditLogService.currentUserId();
+        String normName = req.getExamName().trim();
+        String normYear = req.getTargetYear() == null ? "" : req.getTargetYear().trim();
+        boolean exists = govExamRepository.findByUserIdOrderByUpdatedAtDesc(userId).stream()
+                .anyMatch(e -> e.getExamName() != null
+                        && e.getExamName().trim().equalsIgnoreCase(normName)
+                        && (e.getTargetYear() == null ? "" : e.getTargetYear().trim()).equalsIgnoreCase(normYear));
+        if (exists) {
+            throw new BusinessException(HttpStatus.CONFLICT,
+                    "\"" + normName + "\"" + (normYear.isEmpty() ? "" : " (" + normYear + ")") + " target is already added.");
+        }
         req.setId(null);
         req.setUserId(userId);
+        req.setExamName(normName);
+        req.setTargetYear(normYear.isEmpty() ? null : normYear);
         req.setUpdatedAt(Instant.now());
         GovExamRecord saved = govExamRepository.save(req);
         auditLogService.record(userId, "GOV_EXAM_ADDED", "gov_exams", saved.getId(), "Added exam track " + saved.getExamName());
@@ -282,8 +294,18 @@ public class RpgExtendedController {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "Recruitment name is required");
         }
         String userId = auditLogService.currentUserId();
+        String normName = req.getRecruitmentName().trim();
+        String normBoard = req.getBoard() == null ? "" : req.getBoard().trim();
+        boolean exists = govJobRepository.findByUserIdOrderByUpdatedAtDesc(userId).stream()
+                .anyMatch(j -> j.getRecruitmentName() != null
+                        && j.getRecruitmentName().trim().equalsIgnoreCase(normName)
+                        && (j.getBoard() == null ? "" : j.getBoard().trim()).equalsIgnoreCase(normBoard));
+        if (exists) {
+            throw new BusinessException(HttpStatus.CONFLICT, "\"" + normName + "\" is already added.");
+        }
         req.setId(null);
         req.setUserId(userId);
+        req.setRecruitmentName(normName);
         req.setUpdatedAt(Instant.now());
         GovJobRecord saved = govJobRepository.save(req);
         auditLogService.record(userId, "GOV_JOB_ADDED", "gov_jobs", saved.getId(), "Tracked recruitment " + saved.getRecruitmentName());
