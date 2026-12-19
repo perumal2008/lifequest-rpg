@@ -138,7 +138,7 @@ export function GameUiProvider({ children }) {
 
   const showReward = useCallback((reward) => {
     triggerHaptic(28);
-    triggerCharacterAction(reward?.leveledUp ? 'levelUp' : 'victory');
+    triggerCharacterAction(reward?.levelUp || reward?.leveledUp ? 'levelUp' : 'victory');
     setRewardPopup(reward);
   }, [triggerHaptic, triggerCharacterAction]);
 
@@ -176,6 +176,7 @@ export function GameUiProvider({ children }) {
         characterAction,
         triggerCharacterAction,
         hudStats,
+        setHudStats,
         hudProfile,
         hudAttributes,
         hudSkillsProgress,

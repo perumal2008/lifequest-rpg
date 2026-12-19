@@ -31,6 +31,8 @@ public class XpTransaction {
 
     private String clientSyncId;
     private String note;
+    private Long previousTotalXp;
+    private Long newTotalXp;
 
     public String getId() { return id; }
     public void setId(String id) { this.id = id; }
@@ -56,4 +58,8 @@ public class XpTransaction {
     public void setClientSyncId(String clientSyncId) { this.clientSyncId = clientSyncId; }
     public String getNote() { return note; }
     public void setNote(String note) { this.note = note; }
+    public Long getPreviousTotalXp() { return previousTotalXp; }
+    public void setPreviousTotalXp(Long previousTotalXp) { this.previousTotalXp = previousTotalXp; }
+    public Long getNewTotalXp() { return newTotalXp; }
+    public void setNewTotalXp(Long newTotalXp) { this.newTotalXp = newTotalXp; }
 }

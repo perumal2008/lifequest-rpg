@@ -10,6 +10,11 @@ import com.perumal.lifequest.repository.MissionCompletionRepository;
 import com.perumal.lifequest.repository.MissionRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.mongodb.core.FindAndModifyOptions;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
@@ -27,17 +32,20 @@ public class MissionEngineService {
     private final XpLedgerService xpLedgerService;
     private final AchievementService achievementService;
     private final AuditLogService auditLogService;
+    private final MongoTemplate mongoTemplate;
 
     public MissionEngineService(MissionRepository missionRepository,
                                 MissionCompletionRepository completionRepository,
                                 XpLedgerService xpLedgerService,
                                 AchievementService achievementService,
-                                AuditLogService auditLogService) {
+                                AuditLogService auditLogService,
+                                MongoTemplate mongoTemplate) {
         this.missionRepository = missionRepository;
         this.completionRepository = completionRepository;
         this.xpLedgerService = xpLedgerService;
         this.achievementService = achievementService;
         this.auditLogService = auditLogService;
+        this.mongoTemplate = mongoTemplate;
     }
 
     public Page<Mission> listMissions(String userId, Enums.MissionCategory category, Enums.MissionStatus status, int page, int size) {
@@ -160,35 +168,65 @@ public class MissionEngineService {
             throw new BusinessException(HttpStatus.CONFLICT, "Mission cannot be completed in status " + mission.getStatus());
         }
 
-        // Prevent empty or trivial planning-only evidence
+        // Prevent empty or trivial planning-only evidence before locking mission status
         String combinedEvidence = req.evidence().trim() + " | Learning outcome: " + req.learningOutcome().trim();
-        XpTransaction xpTx = xpLedgerService.awardVerifiedXp(
-                userId,
-                mission.getId(),
-                null,
-                mission.getActivityCategory(),
-                mission.getXpReward(),
-                combinedEvidence,
-                req.clientSyncId(),
-                "Completed mission: " + mission.getTitle()
-        );
+        if (combinedEvidence.length() < 8) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST,
+                    "Meaningful completion evidence is required before XP can be awarded");
+        }
 
         Instant now = Instant.now();
+        // Atomic conditional state transition prevents concurrent double-reward race conditions
+        Query lockQuery = new Query(Criteria.where("_id").is(missionId)
+                .and("userId").is(userId)
+                .and("status").nin(Enums.MissionStatus.COMPLETED, Enums.MissionStatus.CANCELLED));
+        Update lockUpdate = new Update()
+                .set("status", Enums.MissionStatus.COMPLETED)
+                .set("completionTimestamp", now)
+                .set("updatedAt", now);
+        Mission savedMission = mongoTemplate.findAndModify(
+                lockQuery, lockUpdate, FindAndModifyOptions.options().returnNew(true), Mission.class);
+        if (savedMission == null) {
+            throw new BusinessException(HttpStatus.CONFLICT,
+                    "Mission already completed or cancelled; duplicate XP awards are blocked");
+        }
+
+        String effectiveSyncId = (req.clientSyncId() != null && !req.clientSyncId().isBlank())
+                ? req.clientSyncId().trim()
+                : "MSN:" + savedMission.getId();
+
+        XpTransaction xpTx;
+        try {
+            xpTx = xpLedgerService.awardVerifiedXp(
+                    userId,
+                    savedMission.getId(),
+                    null,
+                    savedMission.getActivityCategory(),
+                    savedMission.getXpReward(),
+                    combinedEvidence,
+                    effectiveSyncId,
+                    "Completed mission: " + savedMission.getTitle()
+            );
+        } catch (RuntimeException ex) {
+            // Roll back mission status lock if XP validation/write failed
+            mongoTemplate.updateFirst(
+                    new Query(Criteria.where("_id").is(missionId).and("userId").is(userId)),
+                    new Update().set("status", mission.getStatus()).unset("completionTimestamp").set("updatedAt", Instant.now()),
+                    Mission.class
+            );
+            throw ex;
+        }
+
         MissionCompletion completion = new MissionCompletion();
         completion.setUserId(userId);
-        completion.setMissionId(mission.getId());
+        completion.setMissionId(savedMission.getId());
         completion.setXpTransactionId(xpTx.getId());
         completion.setEvidenceSubmitted(req.evidence().trim());
         completion.setLearningOutcome(req.learningOutcome().trim());
         completion.setDurationMinutesSpent(req.durationMinutesSpent());
         completion.setCompletedAt(now);
-        completion.setClientSyncId(req.clientSyncId());
+        completion.setClientSyncId(effectiveSyncId);
         MissionCompletion savedCompletion = completionRepository.save(completion);
-
-        mission.setStatus(Enums.MissionStatus.COMPLETED);
-        mission.setCompletionTimestamp(now);
-        mission.setUpdatedAt(now);
-        Mission savedMission = missionRepository.save(mission);
 
         var unlockedAchievements = achievementService.evaluateAndUnlock(userId);
         auditLogService.record(userId, "MISSION_COMPLETE", "missions", mission.getId(),

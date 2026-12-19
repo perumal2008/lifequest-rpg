@@ -1,0 +1,71 @@
+package com.perumal.lifequest.controller;
+
+import com.perumal.lifequest.common.ApiResponse;
+import com.perumal.lifequest.model.TrainingSession;
+import com.perumal.lifequest.service.AuditLogService;
+import com.perumal.lifequest.service.TrainingEngineService;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.Map;
+
+@RestController
+@RequestMapping("/api/training")
+public class TrainingController {
+
+    private final TrainingEngineService trainingEngineService;
+    private final AuditLogService auditLogService;
+
+    public TrainingController(TrainingEngineService trainingEngineService, AuditLogService auditLogService) {
+        this.trainingEngineService = trainingEngineService;
+        this.auditLogService = auditLogService;
+    }
+
+    @GetMapping("/dashboard")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> dashboard() {
+        return ResponseEntity.ok(ApiResponse.ok(trainingEngineService.getDashboard(auditLogService.currentUserId())));
+    }
+
+    @PostMapping("/assessment")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> saveAssessment(@RequestBody Map<String, Object> req) {
+        return ResponseEntity.ok(ApiResponse.ok("Baseline assessment saved",
+                trainingEngineService.saveAssessment(auditLogService.currentUserId(), req)));
+    }
+
+    @PostMapping("/sessions/{id}/warmup")
+    public ResponseEntity<ApiResponse<TrainingSession>> completeWarmup(@PathVariable String id) {
+        return ResponseEntity.ok(ApiResponse.ok("Warm-up completed (+5 XP)",
+                trainingEngineService.completeWarmup(auditLogService.currentUserId(), id)));
+    }
+
+    @PostMapping("/sessions/{id}/exercises/{code}/set")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> logSet(@PathVariable String id,
+                                                                   @PathVariable String code,
+                                                                   @RequestBody Map<String, Object> req) {
+        int val = req.get("value") != null ? Integer.parseInt(req.get("value").toString()) : 0;
+        return ResponseEntity.ok(ApiResponse.ok("Set logged",
+                trainingEngineService.logExerciseSet(auditLogService.currentUserId(), id, code, val)));
+    }
+
+    @PostMapping("/sessions/{id}/exercises/{code}/skip")
+    public ResponseEntity<ApiResponse<TrainingSession>> skip(@PathVariable String id, @PathVariable String code) {
+        return ResponseEntity.ok(ApiResponse.ok("Exercise skipped",
+                trainingEngineService.skipExercise(auditLogService.currentUserId(), id, code)));
+    }
+
+    @PostMapping("/sessions/{id}/complete")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> complete(@PathVariable String id,
+                                                                     @RequestBody(required = false) Map<String, Object> req) {
+        Integer rpe = req != null && req.get("perceivedEffort") != null
+                ? Integer.parseInt(req.get("perceivedEffort").toString()) : 6;
+        String notes = req != null && req.get("notes") != null ? req.get("notes").toString() : null;
+        return ResponseEntity.ok(ApiResponse.ok("WORKOUT COMPLETED!",
+                trainingEngineService.completeSession(auditLogService.currentUserId(), id, rpe, notes)));
+    }
+
+    @GetMapping("/history")
+    public ResponseEntity<ApiResponse<List<TrainingSession>>> history() {
+        return ResponseEntity.ok(ApiResponse.ok(trainingEngineService.getHistory(auditLogService.currentUserId())));
+    }
+}

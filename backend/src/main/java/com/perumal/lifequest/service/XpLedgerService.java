@@ -8,8 +8,14 @@ import com.perumal.lifequest.model.XpTransaction;
 import com.perumal.lifequest.repository.DailyLogRepository;
 import com.perumal.lifequest.repository.PlayerProfileRepository;
 import com.perumal.lifequest.repository.XpTransactionRepository;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.mongodb.core.FindAndModifyOptions;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
@@ -31,19 +37,22 @@ public class XpLedgerService {
     private final LevelAndClassService levelAndClassService;
     private final NotificationService notificationService;
     private final AuditLogService auditLogService;
+    private final MongoTemplate mongoTemplate;
 
     public XpLedgerService(XpTransactionRepository xpRepository,
                            PlayerProfileRepository profileRepository,
                            DailyLogRepository dailyLogRepository,
                            LevelAndClassService levelAndClassService,
                            NotificationService notificationService,
-                           AuditLogService auditLogService) {
+                           AuditLogService auditLogService,
+                           MongoTemplate mongoTemplate) {
         this.xpRepository = xpRepository;
         this.profileRepository = profileRepository;
         this.dailyLogRepository = dailyLogRepository;
         this.levelAndClassService = levelAndClassService;
         this.notificationService = notificationService;
         this.auditLogService = auditLogService;
+        this.mongoTemplate = mongoTemplate;
     }
 
     public XpTransaction awardVerifiedXp(String userId,
@@ -69,6 +78,11 @@ public class XpLedgerService {
             }
         }
 
+        PlayerProfile profileBefore = profileRepository.findByUserId(userId)
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "Player profile not found"));
+        long prevTotal = profileBefore.getTotalXp();
+        long newTotal = Math.max(0L, prevTotal + xpAmount);
+
         Instant now = Instant.now();
         XpTransaction tx = new XpTransaction();
         tx.setUserId(userId);
@@ -76,6 +90,8 @@ public class XpLedgerService {
         tx.setActivityId(activityId);
         tx.setActivityCategory(category);
         tx.setXpAmount(xpAmount);
+        tx.setPreviousTotalXp(prevTotal);
+        tx.setNewTotalXp(newTotal);
         tx.setCompletionEvidence(evidence.trim());
         tx.setCompletionTimestamp(now);
         tx.setVerificationStatus(Enums.VerificationStatus.VERIFIED);
@@ -85,8 +101,24 @@ public class XpLedgerService {
         }
         tx.setNote(note);
 
-        XpTransaction saved = xpRepository.save(tx);
-        applyXpToProfileAndStreak(userId, xpAmount, now, missionId);
+        XpTransaction saved;
+        try {
+            saved = xpRepository.save(tx);
+        } catch (DuplicateKeyException dup) {
+            if (clientSyncId != null && !clientSyncId.isBlank()) {
+                return xpRepository.findByUserIdAndClientSyncId(userId, clientSyncId.trim()).orElseThrow(() -> dup);
+            }
+            throw dup;
+        }
+
+        long atomicNewTotal = applyXpToProfileAndStreak(userId, xpAmount, now, missionId);
+        long atomicPrevTotal = Math.max(0L, atomicNewTotal - xpAmount);
+        if (saved.getNewTotalXp() == null || saved.getNewTotalXp() != atomicNewTotal
+                || saved.getPreviousTotalXp() == null || saved.getPreviousTotalXp() != atomicPrevTotal) {
+            saved.setPreviousTotalXp(atomicPrevTotal);
+            saved.setNewTotalXp(atomicNewTotal);
+            saved = xpRepository.save(saved);
+        }
         auditLogService.record(userId, "XP_AWARDED", "xp_transactions", saved.getId(),
                 "+" + xpAmount + " XP (" + category + ")");
         return saved;
@@ -99,13 +131,16 @@ public class XpLedgerService {
         PlayerProfile profile = profileRepository.findByUserId(userId)
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "Player profile not found"));
 
-        long newTotal = Math.max(0L, profile.getTotalXp() + deltaXp);
-        long appliedDelta = newTotal - profile.getTotalXp();
+        long prevTotal = profile.getTotalXp();
+        long newTotal = Math.max(0L, prevTotal + deltaXp);
+        long appliedDelta = newTotal - prevTotal;
 
         XpTransaction tx = new XpTransaction();
         tx.setUserId(userId);
         tx.setActivityCategory(Enums.ActivityCategory.ADJUSTMENT);
         tx.setXpAmount(appliedDelta);
+        tx.setPreviousTotalXp(prevTotal);
+        tx.setNewTotalXp(newTotal);
         tx.setCompletionEvidence("Audited ledger adjustment: " + reason.trim());
         tx.setCompletionTimestamp(Instant.now());
         tx.setVerificationStatus(Enums.VerificationStatus.AUDITED_ADJUSTMENT);
@@ -123,27 +158,53 @@ public class XpLedgerService {
         return saved;
     }
 
-    private void applyXpToProfileAndStreak(String userId, long deltaXp, Instant eventTime, String missionId) {
-        PlayerProfile profile = profileRepository.findByUserId(userId)
+    private long applyXpToProfileAndStreak(String userId, long deltaXp, Instant eventTime, String missionId) {
+        PlayerProfile existing = profileRepository.findByUserId(userId)
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "Player profile not found"));
 
-        int previousLevel = profile.getLevel();
-        profile.setTotalXp(Math.max(0L, profile.getTotalXp() + deltaXp));
-        levelAndClassService.recalculateLevel(profile);
-
+        int previousLevel = existing.getLevel();
         LocalDate today = eventTime.atZone(ZoneOffset.UTC).toLocalDate();
-        LocalDate lastActive = profile.getLastActiveDate();
-        if (lastActive == null) {
-            profile.setCurrentStreak(1);
-        } else if (lastActive.equals(today.minusDays(1))) {
-            profile.setCurrentStreak(profile.getCurrentStreak() + 1);
-        } else if (!lastActive.equals(today)) {
-            profile.setCurrentStreak(1);
+
+        // Atomic $inc prevents lost XP updates when multiple sources award XP concurrently
+        PlayerProfile incProfile = mongoTemplate.findAndModify(
+                new Query(Criteria.where("userId").is(userId)),
+                new Update().inc("totalXp", deltaXp).set("updatedAt", eventTime),
+                FindAndModifyOptions.options().returnNew(true),
+                PlayerProfile.class
+        );
+        if (incProfile == null) {
+            throw new BusinessException(HttpStatus.NOT_FOUND, "Player profile not found");
         }
-        profile.setBestStreak(Math.max(profile.getBestStreak(), profile.getCurrentStreak()));
-        profile.setLastActiveDate(today);
-        profile.setUpdatedAt(eventTime);
-        profileRepository.save(profile);
+        if (incProfile.getTotalXp() < 0L) {
+            incProfile.setTotalXp(0L);
+        }
+
+        levelAndClassService.recalculateLevel(incProfile);
+
+        LocalDate lastActive = incProfile.getLastActiveDate();
+        int newStreak = incProfile.getCurrentStreak();
+        if (lastActive == null) {
+            newStreak = 1;
+        } else if (lastActive.equals(today.minusDays(1))) {
+            newStreak = newStreak + 1;
+        } else if (!lastActive.equals(today)) {
+            newStreak = 1;
+        }
+        int bestStreak = Math.max(incProfile.getBestStreak(), newStreak);
+
+        mongoTemplate.updateFirst(
+                new Query(Criteria.where("userId").is(userId).and("totalXp").is(incProfile.getTotalXp())),
+                new Update()
+                        .set("level", incProfile.getLevel())
+                        .set("rank", incProfile.getRank())
+                        .set("currentLevelXp", incProfile.getCurrentLevelXp())
+                        .set("xpForNextLevel", incProfile.getXpForNextLevel())
+                        .set("currentStreak", newStreak)
+                        .set("bestStreak", bestStreak)
+                        .set("lastActiveDate", today)
+                        .set("updatedAt", eventTime),
+                PlayerProfile.class
+        );
 
         DailyLog log = dailyLogRepository.findByUserIdAndLogDate(userId, today)
                 .orElseGet(() -> {
@@ -151,23 +212,28 @@ public class XpLedgerService {
                     d.setUserId(userId);
                     d.setLogDate(today);
                     d.setDayStartedAt(eventTime);
-                    return d;
+                    try {
+                        return dailyLogRepository.save(d);
+                    } catch (DuplicateKeyException ignored) {
+                        return dailyLogRepository.findByUserIdAndLogDate(userId, today).orElse(d);
+                    }
                 });
-        log.setXpEarned(log.getXpEarned() + deltaXp);
-        if (missionId != null && !log.getCompletedMissionIds().contains(missionId)) {
-            log.getCompletedMissionIds().add(missionId);
+        Update logUpdate = new Update().inc("xpEarned", deltaXp);
+        if (missionId != null) {
+            logUpdate.addToSet("completedMissionIds", missionId);
         }
-        dailyLogRepository.save(log);
+        mongoTemplate.updateFirst(new Query(Criteria.where("_id").is(log.getId())), logUpdate, DailyLog.class);
 
-        if (profile.getLevel() > previousLevel) {
+        if (incProfile.getLevel() > previousLevel) {
             notificationService.notifyIfEnabled(
                     userId,
                     Enums.NotificationType.LEVEL_UP,
-                    "Level Up! Reached Level " + profile.getLevel(),
-                    "Congratulations! You ascended to Level " + profile.getLevel() + " (" + profile.getRank() + ") through verified action.",
+                    "Level Up! Reached Level " + incProfile.getLevel(),
+                    "Congratulations! You ascended to Level " + incProfile.getLevel() + " (" + incProfile.getRank() + ") through verified action.",
                     "/profile"
             );
         }
+        return incProfile.getTotalXp();
     }
 
     public Page<XpTransaction> getHistory(String userId, int page, int size) {

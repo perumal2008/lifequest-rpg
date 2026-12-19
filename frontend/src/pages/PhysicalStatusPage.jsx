@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Activity, AlertTriangle, CheckCircle2, Dumbbell, HeartPulse, Plus, Save, ShieldCheck, Sparkles } from 'lucide-react';
 import AppShell from '../components/AppShell';
+import TodayTrainingSection from '../components/TodayTrainingSection';
 import { useGameUi } from '../context/GameUiContext';
 import { useToast } from '../context/ToastContext';
 import { apiClient, extractErrorMessage } from '../services/apiClient';
@@ -88,7 +89,11 @@ export default function PhysicalStatusPage() {
         apiClient.get('/workouts').catch(() => ({ data: { data: [] } })),
       ]);
       setAttributes(aRes.data?.data || []);
-      setPhysical(pRes.data?.data || {});
+      const fetchedPhys = pRes.data?.data || {};
+      setPhysical((prev) => ({
+        ...fetchedPhys,
+        trainingLevel: fetchedPhys.trainingLevel || prev.trainingLevel || 'BEGINNER',
+      }));
       setResources(rRes.data?.data || {});
       setWorkouts(Array.isArray(wRes.data?.data) ? wRes.data.data : []);
     } catch (err) {
@@ -212,13 +217,16 @@ export default function PhysicalStatusPage() {
   };
 
   return (
-    <AppShell title="Physical Status & Readiness Arena">
+    <AppShell title="Physical Training & Progression Arena">
       <div className="alert alert-info" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         <AlertTriangle size={18} />
         <span>
           <strong>Safety & Non-Medical Notice:</strong> RPG scores (STR–CON) and HP/MP/Stamina indicators are gamified self-tracked metrics, not medical diagnoses. Stop immediately if you feel sharp pain, chest pain, or dizziness.
         </span>
       </div>
+
+      {/* Complete Daily Home Workout, Exercise Instructions & Progressive Overload System */}
+      <TodayTrainingSection />
 
       {/* Primary Physical Attributes Radial Grid */}
       <section>

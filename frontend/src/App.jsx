@@ -26,6 +26,7 @@ import PhysicalStatusPage from './pages/PhysicalStatusPage';
 import PlayerProfilePage from './pages/PlayerProfilePage';
 import PrivacyExportPage from './pages/PrivacyExportPage';
 import QuestDetailPage from './pages/QuestDetailPage';
+import ReadingQuestsPage from './pages/ReadingQuestsPage';
 import RegisterPage from './pages/RegisterPage';
 import SettingsPage from './pages/SettingsPage';
 import SkillTreesPage from './pages/SkillTreesPage';
@@ -80,10 +81,12 @@ export default function App() {
                 <Route path="/inventory" element={<ProtectedRoute><InventoryPage /></ProtectedRoute>} />
                 <Route path="/workouts" element={<ProtectedRoute><WorkoutsPage /></ProtectedRoute>} />
                 <Route path="/physical" element={<ProtectedRoute><PhysicalStatusPage /></ProtectedRoute>} />
+                <Route path="/training" element={<ProtectedRoute><PhysicalStatusPage /></ProtectedRoute>} />
                 <Route path="/ai" element={<ProtectedRoute><AiGameMasterPage /></ProtectedRoute>} />
                 <Route path="/ai/modes" element={<ProtectedRoute><AiLearningModesPage /></ProtectedRoute>} />
                 <Route path="/analytics" element={<ProtectedRoute><AnalyticsPage /></ProtectedRoute>} />
                 <Route path="/career" element={<ProtectedRoute><CareerPage /></ProtectedRoute>} />
+                <Route path="/reading-quests" element={<ProtectedRoute><ReadingQuestsPage /></ProtectedRoute>} />
                 <Route path="/notifications" element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
                 <Route path="/settings" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
                 <Route path="/privacy" element={<ProtectedRoute><PrivacyExportPage /></ProtectedRoute>} />

@@ -136,7 +136,7 @@ export default function HomeDashboardPage() {
   const handleStartDay = async () => {
     setBusy(true);
     try {
-      await apiClient.post('/missions/start-day', {});
+      await apiClient.post('/reports/day/start', {});
       addToast('Daily quests initialized. Complete with real evidence to earn XP.', 'success');
       await loadDashboard();
     } catch (err) {
@@ -149,7 +149,7 @@ export default function HomeDashboardPage() {
   const handleEndDay = async () => {
     setBusy(true);
     try {
-      const res = await apiClient.post('/reports/end-day', {});
+      const res = await apiClient.post('/reports/day/end', {});
       setDailyReportModal(res.data.data);
       addToast('Daily END DAY report persisted.', 'info');
     } catch (err) {
@@ -161,7 +161,7 @@ export default function HomeDashboardPage() {
 
   const handleActivate = async (missionId) => {
     try {
-      await apiClient.patch(`/missions/${missionId}/status`, { status: 'ACTIVE' });
+      await apiClient.post(`/missions/${missionId}/activate`);
       addToast('Quest activated and tracked in your HUD.', 'success');
       loadDashboard();
     } catch (err) {
@@ -513,7 +513,10 @@ export default function HomeDashboardPage() {
                 <div className="lq-ref-panel">
                   <div className="lq-ref-panel-head" style={{ marginBottom: 8 }}>
                     <h3 className="lq-ref-panel-title" style={{ fontSize: 15 }}>Government Job Tracker – Tamil Nadu</h3>
-                    <Link to="/career" className="lq-ref-panel-link">View All <ChevronRight size={13} /></Link>
+                    <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+                      <Link to="/reading-quests" className="lq-ref-panel-link" style={{ color: '#24CEFF' }}>Reading Quests</Link>
+                      <Link to="/career" className="lq-ref-panel-link">View All <ChevronRight size={13} /></Link>
+                    </div>
                   </div>
                   {tnJobs.length === 0 ? (
                     <p style={{ fontSize: 12.5, color: '#9FC0E3', margin: 0 }}>
@@ -705,11 +708,16 @@ export default function HomeDashboardPage() {
               <button className="btn btn-sm" onClick={() => setDailyReportModal(null)}>Close</button>
             </div>
             <div style={{ display: 'grid', gap: 8, fontSize: 13.5 }}>
-              <div><strong>XP Earned Today:</strong> <span className="mono" style={{ color: 'var(--emerald)' }}>+{dailyReportModal.xpEarned} XP</span></div>
-              <div><strong>Completed Missions:</strong> {dailyReportModal.completedMissionCount}</div>
-              <div><strong>Missed / Remaining Missions:</strong> {dailyReportModal.missedMissionCount}</div>
-              <div><strong>Productivity Rating:</strong> {dailyReportModal.productivityRating}/100</div>
-              <div><strong>Suggestions:</strong> {dailyReportModal.improvementSuggestions}</div>
+              <div><strong>XP Earned Today:</strong> <span className="mono" style={{ color: 'var(--emerald)' }}>+{dailyReportModal.xpEarned ?? 0} XP</span></div>
+              <div><strong>Completed Missions:</strong> {dailyReportModal.completedMissionIds?.length ?? 0}</div>
+              <div><strong>Missed / Remaining Missions:</strong> {dailyReportModal.missedMissionIds?.length ?? 0}</div>
+              <div><strong>Productivity Rating:</strong> {dailyReportModal.productivityRating ?? 0}/100</div>
+              <div>
+                <strong>Suggestions:</strong>{' '}
+                {Array.isArray(dailyReportModal.improvementSuggestions) && dailyReportModal.improvementSuggestions.length > 0
+                  ? dailyReportModal.improvementSuggestions.join(' · ')
+                  : (dailyReportModal.summaryNotes || 'Keep maintaining consistent verified progress.')}
+              </div>
             </div>
           </div>
         </div>

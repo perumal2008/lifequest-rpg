@@ -97,6 +97,7 @@ public final class Enums {
         FITNESS(30),
         WEEKLY_GOAL(50),
         CAREER(100),
+        GOV_READING_QUEST(15),
         SKILL_ASSESSMENT(35),
         ADJUSTMENT(0);
 

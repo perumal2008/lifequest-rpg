@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Award, BookOpen, Briefcase, GraduationCap, MessageSquare, Plus, ShieldCheck, Target, Trash2 } from 'lucide-react';
 import AppShell from '../components/AppShell';
+import ReadingQuestsSection from '../components/ReadingQuestsSection';
 import { useToast } from '../context/ToastContext';
 import { apiClient, extractErrorMessage } from '../services/apiClient';
 
@@ -213,6 +214,9 @@ export default function CareerPage() {
         <button className={`tab-btn ${tab === 'EXAMS' ? 'active' : ''}`} onClick={() => setTab('EXAMS')}>
           <BookOpen size={14} /> Gov Exam Prep
         </button>
+        <button className={`tab-btn ${tab === 'READING' ? 'active' : ''}`} onClick={() => setTab('READING')}>
+          <Award size={14} /> Reading Quests (+XP)
+        </button>
         <button className={`tab-btn ${tab === 'ACADEMIC' ? 'active' : ''}`} onClick={() => setTab('ACADEMIC')}>
           <GraduationCap size={14} /> Anna University B.E.
         </button>
@@ -220,6 +224,8 @@ export default function CareerPage() {
           <MessageSquare size={14} /> AI Career Mentor
         </button>
       </div>
+
+      {tab === 'READING' && <ReadingQuestsSection />}
 
       {tab === 'JOBS' && (
         <div className="grid-2">

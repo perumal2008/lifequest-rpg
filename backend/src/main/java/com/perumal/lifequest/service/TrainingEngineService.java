@@ -1,0 +1,923 @@
+package com.perumal.lifequest.service;
+
+import com.perumal.lifequest.common.BusinessException;
+import com.perumal.lifequest.model.Enums;
+import com.perumal.lifequest.model.PersonalRecord;
+import com.perumal.lifequest.model.PhysicalProgressState;
+import com.perumal.lifequest.model.PlayerResourceStatus;
+import com.perumal.lifequest.model.TrainingSession;
+import com.perumal.lifequest.model.XpTransaction;
+import com.perumal.lifequest.repository.PersonalRecordRepository;
+import com.perumal.lifequest.repository.PhysicalProgressStateRepository;
+import com.perumal.lifequest.repository.PlayerResourceStatusRepository;
+import com.perumal.lifequest.repository.TrainingSessionRepository;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.data.mongodb.core.FindAndModifyOptions;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+
+import java.time.DayOfWeek;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+@Service
+public class TrainingEngineService {
+
+    public static final List<String> PUSH_LADDER = List.of(
+            "Wall Push-Ups",
+            "High Incline Push-Ups",
+            "Low Incline Push-Ups",
+            "Knee Push-Ups",
+            "Standard Push-Ups",
+            "Decline Push-Ups",
+            "Diamond / Archer Push-Ups"
+    );
+
+    public static final List<String> SQUAT_LADDER = List.of(
+            "Supported Squats",
+            "Bodyweight Squats",
+            "Slow-Tempo Squats (3s down)",
+            "Reverse Lunges",
+            "Split Squats",
+            "Bulgarian Split Squats (stable support)",
+            "Single-Leg Squat Progression"
+    );
+
+    public static final List<String> PULL_LADDER_BAR = List.of(
+            "Scapular Control Hangs / Slides",
+            "Assisted Pull-Ups",
+            "Controlled Pull-Up Negatives",
+            "Standard Pull-Ups",
+            "Pull-Ups (Added Volume)",
+            "Slow-Tempo / L-Sit Pull-Up Progression"
+    );
+
+    private static final List<String> WEEKLY_TEMPLATE = List.of(
+            "MONDAY:PUSH:Chest, Shoulders, Triceps & Core",
+            "TUESDAY:LOWER_BODY:Quadriceps, Hamstrings, Glutes & Calves",
+            "WEDNESDAY:PULL_BACK:Back, Rear Shoulders, Biceps, Grip & Posture",
+            "THURSDAY:ACTIVE_RECOVERY:Walking, Mobility & Light Stretching",
+            "FRIDAY:FULL_BODY:Push, Lower Body, Core & Conditioning",
+            "SATURDAY:CARDIO_CORE:Cardio, Core Stability, Balance & Mobility",
+            "SUNDAY:REST:Rest, Gentle Walk & Weekly Recovery Review"
+    );
+
+    private final PhysicalProgressStateRepository stateRepository;
+    private final TrainingSessionRepository sessionRepository;
+    private final PersonalRecordRepository prRepository;
+    private final PlayerResourceStatusRepository resourceRepository;
+    private final XpLedgerService xpLedgerService;
+    private final PlayerProfileService playerProfileService;
+    private final AchievementService achievementService;
+    private final AuditLogService auditLogService;
+    private final MongoTemplate mongoTemplate;
+
+    public TrainingEngineService(PhysicalProgressStateRepository stateRepository,
+                                 TrainingSessionRepository sessionRepository,
+                                 PersonalRecordRepository prRepository,
+                                 PlayerResourceStatusRepository resourceRepository,
+                                 XpLedgerService xpLedgerService,
+                                 PlayerProfileService playerProfileService,
+                                 AchievementService achievementService,
+                                 AuditLogService auditLogService,
+                                 MongoTemplate mongoTemplate) {
+        this.stateRepository = stateRepository;
+        this.sessionRepository = sessionRepository;
+        this.prRepository = prRepository;
+        this.resourceRepository = resourceRepository;
+        this.xpLedgerService = xpLedgerService;
+        this.playerProfileService = playerProfileService;
+        this.achievementService = achievementService;
+        this.auditLogService = auditLogService;
+        this.mongoTemplate = mongoTemplate;
+    }
+
+    public PhysicalProgressState getOrCreateState(String userId) {
+        return stateRepository.findByUserId(userId).orElseGet(() -> {
+            PhysicalProgressState s = new PhysicalProgressState();
+            s.setUserId(userId);
+            s.setUpdatedAt(Instant.now());
+            try {
+                return stateRepository.save(s);
+            } catch (DuplicateKeyException ignored) {
+                return stateRepository.findByUserId(userId).orElse(s);
+            }
+        });
+    }
+
+    public Map<String, Object> getDashboard(String userId) {
+        PhysicalProgressState state = getOrCreateState(userId);
+        TrainingSession today = getOrGenerateTodaySession(userId, state, LocalDate.now(ZoneOffset.UTC));
+        List<TrainingSession> history = sessionRepository.findByUserIdOrderBySessionDateDesc(userId);
+        List<PersonalRecord> prs = prRepository.findByUserIdOrderByAchievedAtDesc(userId);
+        long totalWorkoutXp = history.stream().mapToLong(TrainingSession::getTotalXpEarned).sum();
+
+        List<Map<String, String>> calendar = new ArrayList<>();
+        for (String row : WEEKLY_TEMPLATE) {
+            String[] parts = row.split(":");
+            calendar.add(Map.of(
+                    "day", parts[0],
+                    "focusType", parts[1],
+                    "muscles", parts[2],
+                    "isToday", String.valueOf(parts[0].equals(today.getDayOfWeek()))
+            ));
+        }
+
+        Map<String, Object> ladders = new LinkedHashMap<>();
+        ladders.put("push", Map.of("currentStage", state.getPushStage(), "steps", PUSH_LADDER));
+        ladders.put("squat", Map.of("currentStage", state.getSquatStage(), "steps", SQUAT_LADDER));
+        ladders.put("pull", Map.of(
+                "currentStage", state.getPullStage(),
+                "hasSafePullupBar", state.isHasSafePullupBar(),
+                "steps", PULL_LADDER_BAR
+        ));
+
+        Map<String, Object> res = new LinkedHashMap<>();
+        res.put("todaySession", today);
+        res.put("progressState", state);
+        res.put("weeklyCalendar", calendar);
+        res.put("ladders", ladders);
+        res.put("personalRecords", prs);
+        res.put("historyCount", history.size());
+        res.put("completedSessionsCount", history.stream().filter(s -> "COMPLETED".equals(s.getStatus())).count());
+        res.put("totalWorkoutXp", totalWorkoutXp);
+        res.put("stats", playerProfileService.getStats(userId));
+        return res;
+    }
+
+    public Map<String, Object> saveAssessment(String userId, Map<String, Object> req) {
+        PhysicalProgressState state = getOrCreateState(userId);
+        state.setHasSafePullupBar(Boolean.TRUE.equals(req.get("hasSafePullupBar")));
+        state.setHasStableChair(Boolean.TRUE.equals(req.get("hasStableChair")));
+        state.setHasMat(Boolean.TRUE.equals(req.get("hasMat")));
+        if (req.get("availableDaysPerWeek") != null) {
+            state.setAvailableDaysPerWeek(Math.max(1, Math.min(7, parseInt(req.get("availableDaysPerWeek"), 4))));
+        }
+        if (req.get("availableMinutesPerDay") != null) {
+            state.setAvailableMinutesPerDay(Math.max(10, Math.min(120, parseInt(req.get("availableMinutesPerDay"), 30))));
+        }
+        if (req.get("trainingGoals") != null) {
+            state.setTrainingGoals(req.get("trainingGoals").toString().trim());
+        }
+        state.setLimitations(req.get("limitations") != null && !req.get("limitations").toString().isBlank()
+                ? req.get("limitations").toString().trim() : "None reported");
+
+        Integer pushups = parseIntOrNull(req.get("baselinePushups"));
+        Integer squats = parseIntOrNull(req.get("baselineSquats"));
+        Integer plank = parseIntOrNull(req.get("baselinePlankSeconds"));
+        Integer walk = parseIntOrNull(req.get("baselineWalkMinutes"));
+        state.setBaselinePushups(pushups);
+        state.setBaselineSquats(squats);
+        state.setBaselinePlankSeconds(plank);
+        state.setBaselineWalkMinutes(walk);
+
+        // Determine safe starting stage from honest submaximal baseline (never auto-jump to ADVANCED)
+        String requestedStage = req.get("trainingStage") != null
+                ? req.get("trainingStage").toString().trim().toUpperCase(Locale.ROOT) : "FOUNDATION";
+        int pushStage = 1;
+        int squatStage = 1;
+        int coreStage = 1;
+        String stage = "FOUNDATION";
+
+        if (pushups != null) {
+            if (pushups >= 20) { pushStage = 5; stage = "INTERMEDIATE"; }
+            else if (pushups >= 10) { pushStage = 5; stage = "BEGINNER"; }
+            else if (pushups >= 5) { pushStage = 4; stage = "BEGINNER"; }
+            else if (pushups >= 1) { pushStage = 2; stage = "FOUNDATION"; }
+        } else if ("BEGINNER".equals(requestedStage)) {
+            pushStage = 2; stage = "BEGINNER";
+        } else if ("INTERMEDIATE".equals(requestedStage)) {
+            pushStage = 4; stage = "INTERMEDIATE";
+        }
+
+        if (squats != null) {
+            if (squats >= 25) squatStage = 4;
+            else if (squats >= 15) squatStage = 2;
+            else squatStage = 1;
+        }
+        if (plank != null) {
+            if (plank >= 60) coreStage = 3;
+            else if (plank >= 30) coreStage = 2;
+            else coreStage = 1;
+        }
+
+        boolean hasLimits = !state.getLimitations().equalsIgnoreCase("None reported")
+                && !state.getLimitations().equalsIgnoreCase("None");
+        if (hasLimits && "INTERMEDIATE".equals(stage)) {
+            stage = "BEGINNER";
+            pushStage = Math.min(pushStage, 3);
+            squatStage = Math.min(squatStage, 2);
+        }
+
+        boolean firstTime = !state.isBaselineCompleted();
+        state.setTrainingStage(stage);
+        state.setPushStage(pushStage);
+        state.setSquatStage(squatStage);
+        state.setCoreStage(coreStage);
+        state.setBaselineCompleted(true);
+        state.setUpdatedAt(Instant.now());
+        state.getProgressionLog().add(0, LocalDate.now(ZoneOffset.UTC) + ": Calibrated to " + stage + " (Push S" + pushStage + ", Squat S" + squatStage + ")");
+        PhysicalProgressState saved = stateRepository.save(state);
+
+        // Award one-time +15 XP for completing honest baseline assessment
+        XpTransaction tx = null;
+        if (firstTime) {
+            tx = xpLedgerService.awardVerifiedXp(
+                    userId, null, saved.getId(), Enums.ActivityCategory.FITNESS, 15L,
+                    "Completed baseline home fitness assessment (" + stage + ")",
+                    "FA:" + userId,
+                    "Fitness Baseline Assessment Completed"
+            );
+        }
+
+        // Regenerate today's session ONLY if NOT_STARTED so user immediately gets tailored plan
+        LocalDate todayDate = LocalDate.now(ZoneOffset.UTC);
+        sessionRepository.findByUserIdAndSessionDate(userId, todayDate).ifPresent(existing -> {
+            if ("NOT_STARTED".equals(existing.getStatus())) {
+                sessionRepository.delete(existing);
+            }
+        });
+        TrainingSession refreshedToday = getOrGenerateTodaySession(userId, saved, todayDate);
+
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("progressState", saved);
+        out.put("todaySession", refreshedToday);
+        out.put("xpAwarded", tx != null ? tx.getXpAmount() : 0L);
+        out.put("stats", playerProfileService.getStats(userId));
+        return out;
+    }
+
+    public TrainingSession getOrGenerateTodaySession(String userId, PhysicalProgressState state, LocalDate date) {
+        return sessionRepository.findByUserIdAndSessionDate(userId, date).orElseGet(() -> {
+            DayOfWeek dow = date.getDayOfWeek();
+            String focusType = switch (dow) {
+                case MONDAY -> "PUSH";
+                case TUESDAY -> "LOWER_BODY";
+                case WEDNESDAY -> "PULL_BACK";
+                case THURSDAY -> "ACTIVE_RECOVERY";
+                case FRIDAY -> "FULL_BODY";
+                case SATURDAY -> "CARDIO_CORE";
+                case SUNDAY -> "REST";
+            };
+
+            // Recovery-aware adaptation from player check-in resources
+            PlayerResourceStatus res = resourceRepository.findByUserId(userId).orElse(null);
+            String recoveryNote = null;
+            if (res != null && ((res.getPhysicalFatigue() != null && res.getPhysicalFatigue() >= 75)
+                    || (res.getRecoveryFeeling() != null && res.getRecoveryFeeling() <= 30))) {
+                focusType = "ACTIVE_RECOVERY";
+                recoveryNote = "Adapted to Active Recovery today because fatigue is high or recovery check-in is low. Listen to your body.";
+            }
+
+            TrainingSession session = buildSessionForFocus(userId, state, date, dow.name(), focusType, recoveryNote);
+            try {
+                return sessionRepository.save(session);
+            } catch (DuplicateKeyException ignored) {
+                return sessionRepository.findByUserIdAndSessionDate(userId, date).orElse(session);
+            }
+        });
+    }
+
+    public TrainingSession completeWarmup(String userId, String sessionId) {
+        TrainingSession session = sessionRepository.findByIdAndUserId(sessionId, userId)
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "Training session not found"));
+        if (session.isWarmupCompleted()) {
+            return session;
+        }
+        Query q = new Query(Criteria.where("_id").is(sessionId).and("userId").is(userId).and("warmupCompleted").ne(true));
+        Update u = new Update().set("warmupCompleted", true).set("status", "COMPLETED".equals(session.getStatus()) ? "COMPLETED" : "IN_PROGRESS");
+        TrainingSession updated = mongoTemplate.findAndModify(q, u, FindAndModifyOptions.options().returnNew(true), TrainingSession.class);
+        if (updated == null) return session;
+
+        xpLedgerService.awardVerifiedXp(
+                userId, null, sessionId, Enums.ActivityCategory.FITNESS, 5L,
+                "Completed warm-up for " + updated.getSessionTitle(),
+                "WU:" + sessionId,
+                "Warm-Up Completed: " + updated.getSessionTitle()
+        );
+        updated.setTotalXpEarned(updated.getTotalXpEarned() + 5L);
+        return sessionRepository.save(updated);
+    }
+
+    public Map<String, Object> logExerciseSet(String userId, String sessionId, String exerciseCode, int actualValue) {
+        if (actualValue <= 0 || actualValue > 3600) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "Recorded reps/duration must be between 1 and 3600.");
+        }
+        TrainingSession session = sessionRepository.findByIdAndUserId(sessionId, userId)
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "Training session not found"));
+        TrainingSession.SessionExercise target = session.getExercises().stream()
+                .filter(e -> exerciseCode.equals(e.getExerciseCode()))
+                .findFirst()
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "Exercise not found in session"));
+
+        TrainingSession.LoggedSet set = new TrainingSession.LoggedSet();
+        set.setSetNumber(target.getCompletedSets().size() + 1);
+        set.setValue(actualValue);
+        set.setUnit(target.getUnit());
+        set.setRecordedAt(Instant.now());
+        target.getCompletedSets().add(set);
+        if ("NOT_STARTED".equals(session.getStatus())) {
+            session.setStatus("IN_PROGRESS");
+        }
+
+        long xpDelta = 0L;
+        // Award +5 XP once when all prescribed sets for this exercise are actually logged
+        if (target.getCompletedSets().size() >= target.getSets() && !target.isExerciseXpAwarded()) {
+            target.setCompleted(true);
+            target.setExerciseXpAwarded(true);
+            xpLedgerService.awardVerifiedXp(
+                    userId, null, sessionId + ":" + exerciseCode, Enums.ActivityCategory.FITNESS, 5L,
+                    "Completed " + target.getCompletedSets().size() + " sets of " + target.getName(),
+                    "EX:" + sessionId + ":" + exerciseCode,
+                    "Exercise Completed: " + target.getName()
+            );
+            xpDelta += 5L;
+        }
+
+        // Verified Personal Record check (only strictly greater than previous verified PR!)
+        boolean newPr = false;
+        PersonalRecord existingPr = prRepository.findByUserIdAndExerciseKey(userId, target.getExerciseCode()).orElse(null);
+        if (existingPr == null || actualValue > existingPr.getBestValue()) {
+            boolean beatenExisting = existingPr != null;
+            PersonalRecord pr = existingPr != null ? existingPr : new PersonalRecord();
+            pr.setUserId(userId);
+            pr.setExerciseKey(target.getExerciseCode());
+            pr.setExerciseName(target.getName());
+            pr.setUnit(target.getUnit());
+            if (beatenExisting) pr.setPreviousValue(existingPr.getBestValue());
+            pr.setBestValue(actualValue);
+            pr.setAchievedAt(Instant.now());
+            prRepository.save(pr);
+
+            if (beatenExisting) {
+                newPr = true;
+                xpLedgerService.awardVerifiedXp(
+                        userId, null, pr.getId(), Enums.ActivityCategory.FITNESS, 20L,
+                        "New verified PR in " + target.getName() + ": " + actualValue + " " + target.getUnit() + " (prev " + pr.getPreviousValue() + ")",
+                        "PR:" + sessionId + ":" + target.getExerciseCode() + ":" + actualValue,
+                        "Personal Record: " + target.getName() + " (" + actualValue + " " + target.getUnit() + ")"
+                );
+                xpDelta += 20L;
+            }
+        }
+
+        session.setTotalXpEarned(session.getTotalXpEarned() + xpDelta);
+        TrainingSession saved = sessionRepository.save(session);
+
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("session", saved);
+        out.put("xpAwarded", xpDelta);
+        out.put("newPersonalRecord", newPr);
+        out.put("stats", playerProfileService.getStats(userId));
+        return out;
+    }
+
+    public TrainingSession skipExercise(String userId, String sessionId, String exerciseCode) {
+        TrainingSession session = sessionRepository.findByIdAndUserId(sessionId, userId)
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "Training session not found"));
+        session.getExercises().stream()
+                .filter(e -> exerciseCode.equals(e.getExerciseCode()))
+                .findFirst()
+                .ifPresent(e -> e.setSkipped(true));
+        return sessionRepository.save(session);
+    }
+
+    public Map<String, Object> completeSession(String userId, String sessionId, Integer rpe, String notes) {
+        TrainingSession existing = sessionRepository.findByIdAndUserId(sessionId, userId)
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "Training session not found"));
+        if ("COMPLETED".equals(existing.getStatus())) {
+            throw new BusinessException(HttpStatus.CONFLICT, "Workout session already completed; duplicate XP blocked.");
+        }
+        int totalLoggedSets = existing.getExercises().stream().mapToInt(e -> e.getCompletedSets().size()).sum();
+        if (totalLoggedSets == 0 && !existing.isWarmupCompleted()) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST,
+                    "Record at least one completed set or warm-up before finishing this workout.");
+        }
+
+        Query q = new Query(Criteria.where("_id").is(sessionId).and("userId").is(userId).and("status").ne("COMPLETED"));
+        Update u = new Update()
+                .set("status", "COMPLETED")
+                .set("completedAt", Instant.now())
+                .set("perceivedEffort", rpe != null ? Math.max(1, Math.min(10, rpe)) : 6)
+                .set("notes", notes != null ? notes.trim() : "Completed home training session");
+        TrainingSession updated = mongoTemplate.findAndModify(q, u, FindAndModifyOptions.options().returnNew(true), TrainingSession.class);
+        if (updated == null) {
+            throw new BusinessException(HttpStatus.CONFLICT, "Workout session already completed; duplicate XP blocked.");
+        }
+
+        long sessionBonus = updated.getXpReward();
+        XpTransaction tx = xpLedgerService.awardVerifiedXp(
+                userId, null, sessionId, Enums.ActivityCategory.FITNESS, sessionBonus,
+                "Completed " + updated.getSessionTitle() + " (" + totalLoggedSets + " sets logged)",
+                "WK:" + sessionId,
+                "Workout Completed: " + updated.getSessionTitle()
+        );
+        updated.setRewardTransactionUid(tx.getTransactionUid());
+        updated.setTotalXpEarned(updated.getTotalXpEarned() + sessionBonus);
+        sessionRepository.save(updated);
+
+        // Update muscle-group history, streak, and conservative progressive overload
+        PhysicalProgressState state = getOrCreateState(userId);
+        LocalDate today = updated.getSessionDate() != null ? updated.getSessionDate() : LocalDate.now(ZoneOffset.UTC);
+        for (String mg : updated.getMuscleGroups()) {
+            state.getMuscleLastTrained().put(mg, today);
+        }
+        if (state.getLastCompletedDate() == null) {
+            state.setTrainingStreakDays(1);
+        } else if (state.getLastCompletedDate().equals(today.minusDays(1))) {
+            state.setTrainingStreakDays(state.getTrainingStreakDays() + 1);
+        } else if (!state.getLastCompletedDate().equals(today)) {
+            state.setTrainingStreakDays(1);
+        }
+        state.setLastCompletedDate(today);
+
+        // Controlled Progressive Overload: advance at most 1 stage only if controlled form (RPE <= 8) and target sets hit
+        List<String> advancements = new ArrayList<>();
+        boolean controlledRpe = rpe == null || rpe <= 8;
+        if (controlledRpe) {
+            for (TrainingSession.SessionExercise ex : updated.getExercises()) {
+                boolean metAllSets = ex.getCompletedSets().size() >= ex.getSets()
+                        && ex.getCompletedSets().stream().allMatch(ls -> ls.getValue() >= ex.getTargetMinReps());
+                if (metAllSets) {
+                    if ("PUSH".equals(ex.getLadderType()) && state.getPushStage() < PUSH_LADDER.size() && ex.getProgressionStage() == state.getPushStage()) {
+                        state.setPushStage(state.getPushStage() + 1);
+                        String msg = "Push progression unlocked Stage " + state.getPushStage() + ": " + PUSH_LADDER.get(state.getPushStage() - 1);
+                        advancements.add(msg);
+                        state.getProgressionLog().add(0, today + ": " + msg);
+                    } else if ("SQUAT".equals(ex.getLadderType()) && state.getSquatStage() < SQUAT_LADDER.size() && ex.getProgressionStage() == state.getSquatStage()) {
+                        state.setSquatStage(state.getSquatStage() + 1);
+                        String msg = "Squat progression unlocked Stage " + state.getSquatStage() + ": " + SQUAT_LADDER.get(state.getSquatStage() - 1);
+                        advancements.add(msg);
+                        state.getProgressionLog().add(0, today + ": " + msg);
+                    } else if ("PULL".equals(ex.getLadderType()) && state.isHasSafePullupBar() && state.getPullStage() < PULL_LADDER_BAR.size() && ex.getProgressionStage() == state.getPullStage()) {
+                        state.setPullStage(state.getPullStage() + 1);
+                        String msg = "Pull progression unlocked Stage " + state.getPullStage() + ": " + PULL_LADDER_BAR.get(state.getPullStage() - 1);
+                        advancements.add(msg);
+                        state.getProgressionLog().add(0, today + ": " + msg);
+                    }
+                }
+            }
+        }
+        state.setUpdatedAt(Instant.now());
+        stateRepository.save(state);
+
+        var unlocked = achievementService.evaluateAndUnlock(userId);
+        Map<String, Object> stats = playerProfileService.getStats(userId);
+        auditLogService.record(userId, "TRAINING_SESSION_COMPLETED", "training_sessions", sessionId,
+                "Completed " + updated.getSessionTitle() + " (+" + sessionBonus + " XP)");
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("session", updated);
+        result.put("progressState", state);
+        result.put("xpAwarded", sessionBonus);
+        result.put("advancements", advancements);
+        result.put("stats", stats);
+        result.put("newlyUnlockedAchievements", unlocked);
+        return result;
+    }
+
+    public List<TrainingSession> getHistory(String userId) {
+        return sessionRepository.findByUserIdOrderBySessionDateDesc(userId);
+    }
+
+    private TrainingSession buildSessionForFocus(String userId, PhysicalProgressState state, LocalDate date,
+                                                 String dayName, String focus, String recoveryNote) {
+        TrainingSession s = new TrainingSession();
+        s.setUserId(userId);
+        s.setSessionDate(date);
+        s.setDayOfWeek(dayName);
+        s.setFocusType(focus);
+        s.setTrainingStage(state.getTrainingStage());
+        s.setEstimatedMinutes(state.getAvailableMinutesPerDay());
+        s.setRecoveryAdjustment(recoveryNote);
+        s.setWarmupSteps(List.of(
+                "Easy marching in place — 60 seconds",
+                "Shoulder & arm circles (forward & backward) — 10 each",
+                "Cat-cow spine & hip rotations — 8 slow reps",
+                "Ankle circles & gentle bodyweight knee bends — 8 each"
+        ));
+        s.setCooldownSteps(List.of(
+                "Gentle walking to bring breathing down — 2 minutes",
+                "Slow nasal breathing (4s inhale / 6s exhale) — 6 rounds",
+                "Comfortable chest, hamstring, calf & hip-flexor stretches — 20–30s each (stop if painful)"
+        ));
+
+        int sets = "FOUNDATION".equals(state.getTrainingStage()) ? 2
+                : "BEGINNER".equals(state.getTrainingStage()) ? 3 : 3;
+
+        switch (focus) {
+            case "PUSH" -> {
+                s.setSessionTitle("Upper Body Push Strength");
+                s.setObjective("Build pushing strength, shoulder stability, and core alignment at home.");
+                s.setMuscleGroups(List.of("Chest", "Shoulders", "Triceps", "Core"));
+                s.setXpReward(20L);
+                s.getExercises().add(pushExercise(state.getPushStage(), sets));
+                s.getExercises().add(pikeOrShoulderExercise(state.getTrainingStage(), sets));
+                s.getExercises().add(coreExercise(state.getCoreStage(), 2));
+            }
+            case "LOWER_BODY" -> {
+                s.setSessionTitle("Lower Body Strength & Stability");
+                s.setObjective("Build quads, hamstrings, glutes, calves, and knee/ankle control.");
+                s.setMuscleGroups(List.of("Quadriceps", "Hamstrings", "Glutes", "Calves"));
+                s.setXpReward(20L);
+                s.getExercises().add(squatExercise(state.getSquatStage(), sets, state.isHasStableChair()));
+                s.getExercises().add(gluteBridgeExercise(sets));
+                s.getExercises().add(calfRaiseExercise(sets));
+            }
+            case "PULL_BACK" -> {
+                s.setSessionTitle("Pull, Back & Posture Control");
+                s.setObjective(state.isHasSafePullupBar()
+                        ? "Develop safe vertical pulling strength using a load-rated pull-up bar."
+                        : "Strengthen upper back, rear delts, and posture using equipment-free floor drills (note: floor drills do not replace exact vertical pull-up resistance).");
+                s.setMuscleGroups(List.of("Upper Back", "Mid-Back", "Rear Shoulders", "Biceps / Grip"));
+                s.setXpReward(20L);
+                s.getExercises().add(pullExercise(state.getPullStage(), sets, state.isHasSafePullupBar()));
+                s.getExercises().add(proneYtwExercise(sets));
+                s.getExercises().add(reverseSnowAngelExercise(2));
+            }
+            case "ACTIVE_RECOVERY" -> {
+                s.setSessionTitle("Active Recovery & Mobility");
+                s.setObjective("Restore circulation, joint mobility, and flexibility without heavy fatigue.");
+                s.setMuscleGroups(List.of("Hip Mobility", "Ankle Mobility", "Thoracic Spine"));
+                s.setEstimatedMinutes(20);
+                s.setXpReward(10L);
+                s.getExercises().add(walkExercise("Easy Restorative Walk", 15, "MOBILITY"));
+                s.getExercises().add(mobilityOpenBookExercise());
+            }
+            case "FULL_BODY" -> {
+                s.setSessionTitle("Full Body Bodyweight Conditioning");
+                s.setObjective("Balanced upper push, lower strength, back posture, and core stability.");
+                s.setMuscleGroups(List.of("Chest", "Back", "Quadriceps", "Glutes", "Core"));
+                s.setXpReward(20L);
+                s.getExercises().add(pushExercise(state.getPushStage(), sets));
+                s.getExercises().add(squatExercise(state.getSquatStage(), sets, state.isHasStableChair()));
+                s.getExercises().add(proneYtwExercise(2));
+                s.getExercises().add(coreExercise(state.getCoreStage(), 2));
+            }
+            case "CARDIO_CORE" -> {
+                s.setSessionTitle("Cardio Endurance, Core & Balance");
+                s.setObjective("Improve aerobic stamina, deep core endurance, and single-leg balance.");
+                s.setMuscleGroups(List.of("Cardio Endurance", "Core", "Obliques", "Balance"));
+                s.setXpReward(15L);
+                s.getExercises().add(walkExercise("Brisk Walk or Low-Impact March", 20, "CARDIO"));
+                s.getExercises().add(coreExercise(state.getCoreStage(), sets));
+                s.getExercises().add(birdDogExercise(2));
+            }
+            default -> {
+                s.setSessionTitle("Rest & Weekly Recovery Review");
+                s.setObjective("Prioritize sleep, hydration, light walking, and next-week readiness.");
+                s.setMuscleGroups(List.of("Recovery", "Mobility"));
+                s.setEstimatedMinutes(15);
+                s.setXpReward(10L);
+                s.getExercises().add(walkExercise("Optional Gentle Walk", 10, "MOBILITY"));
+            }
+        }
+        return s;
+    }
+
+    private TrainingSession.SessionExercise pushExercise(int stage, int sets) {
+        int clamped = Math.max(1, Math.min(PUSH_LADDER.size(), stage));
+        String name = PUSH_LADDER.get(clamped - 1);
+        TrainingSession.SessionExercise e = new TrainingSession.SessionExercise();
+        e.setExerciseCode("PUSH_S" + clamped);
+        e.setName(name);
+        e.setLadderType("PUSH");
+        e.setProgressionStage(clamped);
+        e.setPrimaryMuscles("Chest (pectoralis major), Front Shoulders, Triceps");
+        e.setSupportingMuscles("Deep Core, Serratus Anterior, Glutes");
+        e.setStartingPosition(clamped <= 3 ? "Hands securely placed on wall or sturdy elevated surface, body straight." : "Hands slightly wider than shoulder width on floor, core and glutes braced.");
+        e.setSteps(List.of(
+                "Brace abdomen and keep head, hips, and heels in a straight line.",
+                "Lower chest under controlled 2-second tempo with elbows roughly 45° from torso.",
+                "Pause briefly at a comfortable, pain-free depth.",
+                "Press smoothly back to start without locking out aggressively."
+        ));
+        e.setBreathing("Inhale while lowering; exhale steadily while pressing up.");
+        e.setSets(sets);
+        e.setTargetReps(clamped >= 6 ? "6-10 controlled reps" : "8-12 controlled reps");
+        e.setTargetMinReps(clamped >= 6 ? 6 : 8);
+        e.setUnit("reps");
+        e.setRestSeconds(90);
+        e.setBeginnerAlt(clamped > 1 ? PUSH_LADDER.get(clamped - 2) : "Shorter range wall push-ups");
+        e.setProgressionAlt(clamped < PUSH_LADDER.size() ? PUSH_LADDER.get(clamped) : "3-second eccentric tempo reps");
+        e.setCommonMistakes("Sagging hips, flaring elbows wide at 90°, rushing repetitions.");
+        e.setSafetyNotes("Stop immediately if you feel sharp wrist, shoulder, or chest pain.");
+        e.setEquipmentNote(clamped <= 3 ? "Use a solid wall or non-slip sturdy surface." : "No equipment required.");
+        return e;
+    }
+
+    private TrainingSession.SessionExercise pikeOrShoulderExercise(String stage, int sets) {
+        TrainingSession.SessionExercise e = new TrainingSession.SessionExercise();
+        boolean advanced = "INTERMEDIATE".equals(stage) || "ADVANCED".equals(stage);
+        e.setExerciseCode(advanced ? "PIKE_PUSHUP" : "WALL_SHOULDER_TAP");
+        e.setName(advanced ? "Pike Push-Ups (Controlled)" : "Incline Shoulder Taps");
+        e.setLadderType("PUSH_ACC");
+        e.setProgressionStage(advanced ? 3 : 1);
+        e.setPrimaryMuscles("Front & Side Shoulders, Triceps");
+        e.setSupportingMuscles("Upper Chest, Core Stability");
+        e.setStartingPosition(advanced ? "Hips raised in inverted-V on floor, hands shoulder-width." : "Steady incline plank with feet wider than shoulders.");
+        e.setSteps(List.of("Keep neck neutral and shoulders packed down.", "Perform each repetition slowly with zero torso twisting.", "Return smoothly to starting position."));
+        e.setBreathing("Steady controlled exhale on exertion.");
+        e.setSets(sets);
+        e.setTargetReps(advanced ? "6-8 reps" : "10 alternating taps");
+        e.setTargetMinReps(advanced ? 6 : 8);
+        e.setUnit("reps");
+        e.setRestSeconds(75);
+        e.setBeginnerAlt("Standing arm raises / shorter hold");
+        e.setProgressionAlt("Elevated pike push-ups");
+        e.setCommonMistakes("Holding breath, shrugging shoulders toward ears, swinging hips.");
+        e.setSafetyNotes("Avoid overhead load if you experience dizziness or shoulder pinching.");
+        e.setEquipmentNote("No equipment required.");
+        return e;
+    }
+
+    private TrainingSession.SessionExercise squatExercise(int stage, int sets, boolean hasChair) {
+        int clamped = Math.max(1, Math.min(SQUAT_LADDER.size(), stage));
+        String name = SQUAT_LADDER.get(clamped - 1);
+        if (clamped == 6 && !hasChair) name = "Split Squats (Slow Tempo)";
+        TrainingSession.SessionExercise e = new TrainingSession.SessionExercise();
+        e.setExerciseCode("SQUAT_S" + clamped);
+        e.setName(name);
+        e.setLadderType("SQUAT");
+        e.setProgressionStage(clamped);
+        e.setPrimaryMuscles("Quadriceps, Glutes");
+        e.setSupportingMuscles("Hamstrings, Calves, Adductors, Core");
+        e.setStartingPosition("Feet grounded evenly, torso upright, gaze forward.");
+        e.setSteps(List.of(
+                "Sit hips back and down under control while keeping heels planted.",
+                "Track knees gently in line with toes.",
+                "Drive smoothly back up through full foot to standing."
+        ));
+        e.setBreathing("Inhale on the way down; exhale as you stand up.");
+        e.setSets(sets);
+        e.setTargetReps(clamped >= 4 ? "8-12 reps per leg" : "10-15 controlled reps");
+        e.setTargetMinReps(clamped >= 4 ? 8 : 10);
+        e.setUnit("reps");
+        e.setRestSeconds(75);
+        e.setBeginnerAlt(clamped > 1 ? SQUAT_LADDER.get(clamped - 2) : "Sit-to-stand from sturdy chair");
+        e.setProgressionAlt(clamped < SQUAT_LADDER.size() ? SQUAT_LADDER.get(clamped) : "Paused single-leg squat");
+        e.setCommonMistakes("Heels lifting, knees collapsing inward, rounding lower back.");
+        e.setSafetyNotes("Use only a sturdy non-slip chair if assisting; stop on sharp knee pain.");
+        e.setEquipmentNote("No equipment required (optional sturdy chair for balance/split squat).");
+        return e;
+    }
+
+    private TrainingSession.SessionExercise gluteBridgeExercise(int sets) {
+        TrainingSession.SessionExercise e = new TrainingSession.SessionExercise();
+        e.setExerciseCode("GLUTE_BRIDGE");
+        e.setName("Glute Bridge");
+        e.setLadderType("LOWER_ACC");
+        e.setProgressionStage(1);
+        e.setPrimaryMuscles("Glutes, Hamstrings");
+        e.setSupportingMuscles("Lower Back Stability, Core");
+        e.setStartingPosition("Lie on back, knees bent, feet flat hip-width apart.");
+        e.setSteps(List.of("Brace core gently.", "Press through heels to lift hips until knees-hips-shoulders align.", "Hold 1 second squeezing glutes, then lower slowly."));
+        e.setBreathing("Exhale while lifting hips; inhale lowering.");
+        e.setSets(sets);
+        e.setTargetReps("12-15 reps");
+        e.setTargetMinReps(10);
+        e.setUnit("reps");
+        e.setRestSeconds(60);
+        e.setBeginnerAlt("Smaller comfortable hip lift");
+        e.setProgressionAlt("Single-leg glute bridge");
+        e.setCommonMistakes("Overarching lower back at top instead of squeezing glutes.");
+        e.setSafetyNotes("Stop on hamstring cramping or back discomfort.");
+        e.setEquipmentNote("Floor or optional mat.");
+        return e;
+    }
+
+    private TrainingSession.SessionExercise calfRaiseExercise(int sets) {
+        TrainingSession.SessionExercise e = new TrainingSession.SessionExercise();
+        e.setExerciseCode("CALF_RAISE");
+        e.setName("Standing Calf Raises");
+        e.setLadderType("LOWER_ACC");
+        e.setProgressionStage(1);
+        e.setPrimaryMuscles("Calves (Gastrocnemius & Soleus)");
+        e.setSupportingMuscles("Ankle Stabilizers, Foot Arch");
+        e.setStartingPosition("Stand tall near a wall for light balance.");
+        e.setSteps(List.of("Rise steadily onto balls of both feet.", "Pause 1 second at top.", "Lower heels slowly over 2 seconds."));
+        e.setBreathing("Breathe normally and rhythmically.");
+        e.setSets(sets);
+        e.setTargetReps("15-20 reps");
+        e.setTargetMinReps(12);
+        e.setUnit("reps");
+        e.setRestSeconds(45);
+        e.setBeginnerAlt("Hold wall for full balance support");
+        e.setProgressionAlt("Single-leg calf raises");
+        e.setCommonMistakes("Bouncing rapidly at the bottom.");
+        e.setSafetyNotes("Use flat non-slip flooring.");
+        e.setEquipmentNote("No equipment required.");
+        return e;
+    }
+
+    private TrainingSession.SessionExercise pullExercise(int stage, int sets, boolean hasSafeBar) {
+        TrainingSession.SessionExercise e = new TrainingSession.SessionExercise();
+        if (hasSafeBar) {
+            int clamped = Math.max(1, Math.min(PULL_LADDER_BAR.size(), stage));
+            e.setExerciseCode("PULL_BAR_S" + clamped);
+            e.setName(PULL_LADDER_BAR.get(clamped - 1));
+            e.setLadderType("PULL");
+            e.setProgressionStage(clamped);
+            e.setPrimaryMuscles("Lats, Upper Back, Biceps");
+            e.setSupportingMuscles("Forearms, Grip, Rear Shoulders, Core");
+            e.setStartingPosition("Grip your properly installed, load-rated pull-up bar with shoulders gently engaged.");
+            e.setSteps(List.of("Depress shoulder blades down and back.", "Perform controlled vertical pull/negative without swinging.", "Lower under full control."));
+            e.setBreathing("Exhale pulling up; inhale lowering.");
+            e.setSets(sets);
+            e.setTargetReps(clamped <= 2 ? "5-8 controlled reps" : "4-8 controlled reps");
+            e.setTargetMinReps(4);
+            e.setUnit("reps");
+            e.setRestSeconds(120);
+            e.setBeginnerAlt(clamped > 1 ? PULL_LADDER_BAR.get(clamped - 2) : "Dead hang / scapular shrugs");
+            e.setProgressionAlt(clamped < PULL_LADDER_BAR.size() ? PULL_LADDER_BAR.get(clamped) : "Slow-tempo weighted/L-sit progression");
+            e.setCommonMistakes("Swinging legs, shrugging shoulders, hanging from unsafe structures.");
+            e.setSafetyNotes("CRITICAL: Use ONLY a properly installed, load-rated pull-up bar. Never hang from pipes, unsupported slabs, weak doorframes, or unverified rods.");
+            e.setEquipmentNote("Verified load-rated pull-up bar required.");
+        } else {
+            e.setExerciseCode("SUPERMAN_PULL");
+            e.setName("Superman Floor Pulls (Equipment-Free Alternative)");
+            e.setLadderType("PULL_ALT");
+            e.setProgressionStage(1);
+            e.setPrimaryMuscles("Upper Back, Mid-Back, Rear Shoulders, Spinal Erectors");
+            e.setSupportingMuscles("Glutes, Neck Stabilizers");
+            e.setStartingPosition("Lie face down on floor/mat with arms extended overhead.");
+            e.setSteps(List.of("Lift chest slightly off the floor while keeping gaze down.", "Draw elbows back toward ribs squeezing shoulder blades together.", "Hold 2 seconds, return arms smoothly forward."));
+            e.setBreathing("Exhale as elbows pull back; inhale extending forward.");
+            e.setSets(sets);
+            e.setTargetReps("10-12 controlled reps");
+            e.setTargetMinReps(8);
+            e.setUnit("reps");
+            e.setRestSeconds(60);
+            e.setBeginnerAlt("Keep feet resting firmly on floor");
+            e.setProgressionAlt("3-second isometric squeeze per rep");
+            e.setCommonMistakes("Cranking neck upward or over-arching lower back.");
+            e.setSafetyNotes("NOTE: Floor pulling exercises strengthen posture & back endurance but do NOT provide the exact vertical resistance of pull-ups.");
+            e.setEquipmentNote("No pull-up bar required.");
+        }
+        return e;
+    }
+
+    private TrainingSession.SessionExercise proneYtwExercise(int sets) {
+        TrainingSession.SessionExercise e = new TrainingSession.SessionExercise();
+        e.setExerciseCode("PRONE_YTW");
+        e.setName("Prone Y-T-W Raises");
+        e.setLadderType("BACK_ALT");
+        e.setProgressionStage(1);
+        e.setPrimaryMuscles("Upper Back, Lower Traps, Rear Delts");
+        e.setSupportingMuscles("Rotator Cuff, Posture Stabilizers");
+        e.setStartingPosition("Lie face down, forehead hovering gently above mat.");
+        e.setSteps(List.of("Raise arms softly into a Y shape (thumbs up) for 2 seconds.", "Move into a T shape squeezing between shoulder blades.", "Pull elbows in to a W shape, then rest gently."));
+        e.setBreathing("Smooth continuous breathing; avoid holding breath.");
+        e.setSets(sets);
+        e.setTargetReps("6 full Y-T-W cycles");
+        e.setTargetMinReps(5);
+        e.setUnit("reps");
+        e.setRestSeconds(60);
+        e.setBeginnerAlt("Perform standing leaning slightly forward");
+        e.setProgressionAlt("Add 3-second isometric hold in each position");
+        e.setCommonMistakes("Rushing or shrugging shoulders up.");
+        e.setSafetyNotes("Stay within pain-free shoulder range.");
+        e.setEquipmentNote("No equipment required.");
+        return e;
+    }
+
+    private TrainingSession.SessionExercise reverseSnowAngelExercise(int sets) {
+        TrainingSession.SessionExercise e = new TrainingSession.SessionExercise();
+        e.setExerciseCode("REV_SNOW_ANGEL");
+        e.setName("Reverse Snow Angels");
+        e.setLadderType("BACK_ALT");
+        e.setProgressionStage(1);
+        e.setPrimaryMuscles("Mid-Back, Rear Delts, Trapezius");
+        e.setSupportingMuscles("Spinal Erectors");
+        e.setStartingPosition("Lie face down with arms beside hips, palms down.");
+        e.setSteps(List.of("Lift hands slightly above floor.", "Sweep arms smoothly overhead in a wide arc keeping elbows soft.", "Sweep back toward hips under slow control."));
+        e.setBreathing("Breathe calmly through entire arc.");
+        e.setSets(sets);
+        e.setTargetReps("8-10 slow arcs");
+        e.setTargetMinReps(6);
+        e.setUnit("reps");
+        e.setRestSeconds(60);
+        e.setBeginnerAlt("Keep feet grounded and sweep smaller arc");
+        e.setProgressionAlt("4-second slow arc per rep");
+        e.setCommonMistakes("Dragging hands on floor or straining neck.");
+        e.setSafetyNotes("Equipment-free alternative; does not substitute full pull-up load.");
+        e.setEquipmentNote("No equipment required.");
+        return e;
+    }
+
+    private TrainingSession.SessionExercise coreExercise(int stage, int sets) {
+        TrainingSession.SessionExercise e = new TrainingSession.SessionExercise();
+        boolean knee = stage <= 1;
+        e.setExerciseCode(knee ? "PLANK_KNEE" : "PLANK_FULL");
+        e.setName(knee ? "Knee / Elevated Plank" : "Forearm Plank");
+        e.setLadderType("CORE");
+        e.setProgressionStage(stage);
+        e.setPrimaryMuscles("Deep Core, Abdominals");
+        e.setSupportingMuscles("Obliques, Shoulders, Glutes, Lower Back Stability");
+        e.setStartingPosition(knee ? "Forearms under shoulders, knees or elevated hands supporting straight torso." : "Forearms under shoulders, toes grounded, straight line head-to-heels.");
+        e.setSteps(List.of("Tuck ribs gently toward hips.", "Squeeze glutes and push floor away through forearms.", "Hold steadily without sagging lower back."));
+        e.setBreathing("Short calm nasal breaths throughout hold.");
+        e.setSets(sets);
+        e.setTargetReps(knee ? "20-30 seconds" : "30-45 seconds");
+        e.setTargetMinReps(knee ? 20 : 30);
+        e.setUnit("seconds");
+        e.setRestSeconds(45);
+        e.setBeginnerAlt("Incline forearm plank against wall");
+        e.setProgressionAlt("Side plank or hollow body hold");
+        e.setCommonMistakes("Sagging hips, hiking hips high, holding breath.");
+        e.setSafetyNotes("End set early if lower back begins to sag or ache.");
+        e.setEquipmentNote("No equipment required (optional mat).");
+        return e;
+    }
+
+    private TrainingSession.SessionExercise birdDogExercise(int sets) {
+        TrainingSession.SessionExercise e = new TrainingSession.SessionExercise();
+        e.setExerciseCode("BIRD_DOG");
+        e.setName("Bird Dog Stability");
+        e.setLadderType("CORE");
+        e.setProgressionStage(1);
+        e.setPrimaryMuscles("Deep Core, Lower Back Stability, Glutes");
+        e.setSupportingMuscles("Shoulders, Balance");
+        e.setStartingPosition("All fours: hands under shoulders, knees under hips.");
+        e.setSteps(List.of("Extend opposite arm and leg straight without rotating hips.", "Pause 2 seconds with braced trunk.", "Return softly and switch sides."));
+        e.setBreathing("Exhale while extending; inhale returning.");
+        e.setSets(sets);
+        e.setTargetReps("8 slow reps per side");
+        e.setTargetMinReps(6);
+        e.setUnit("reps");
+        e.setRestSeconds(45);
+        e.setBeginnerAlt("Slide foot or hand along floor separately");
+        e.setProgressionAlt("3-second hold + slow knee-to-elbow touch");
+        e.setCommonMistakes("Arching lower back or tipping pelvis.");
+        e.setSafetyNotes("Pad knees on folded towel if sensitive.");
+        e.setEquipmentNote("No equipment required.");
+        return e;
+    }
+
+    private TrainingSession.SessionExercise walkExercise(String name, int minutes, String ladder) {
+        TrainingSession.SessionExercise e = new TrainingSession.SessionExercise();
+        e.setExerciseCode("WALK_" + ladder);
+        e.setName(name);
+        e.setLadderType(ladder);
+        e.setProgressionStage(1);
+        e.setPrimaryMuscles("Cardiorespiratory Endurance, Legs");
+        e.setSupportingMuscles("Calves, Hip Flexors, Posture");
+        e.setStartingPosition("Comfortable shoes, upright posture, relaxed shoulders.");
+        e.setSteps(List.of("Start at easy pace for first 3 minutes.", "Walk steadily while able to speak comfortably.", "Slow pace gradually for final 2 minutes."));
+        e.setBreathing("Steady rhythmic nasal/mouth breathing.");
+        e.setSets(1);
+        e.setTargetReps(minutes + " minutes");
+        e.setTargetMinReps(Math.max(5, minutes - 5));
+        e.setUnit("minutes");
+        e.setRestSeconds(0);
+        e.setBeginnerAlt("Split into two shorter 8–10 minute walks");
+        e.setProgressionAlt("Include brisk intervals once comfortable");
+        e.setCommonMistakes("Over-striding or hunching forward.");
+        e.setSafetyNotes("Stop immediately on chest discomfort, dizziness, or unusual breathlessness.");
+        e.setEquipmentNote("No equipment required.");
+        return e;
+    }
+
+    private TrainingSession.SessionExercise mobilityOpenBookExercise() {
+        TrainingSession.SessionExercise e = new TrainingSession.SessionExercise();
+        e.setExerciseCode("OPEN_BOOK");
+        e.setName("Thoracic Open-Book Rotation");
+        e.setLadderType("MOBILITY");
+        e.setProgressionStage(1);
+        e.setPrimaryMuscles("Thoracic Spine, Chest Opener");
+        e.setSupportingMuscles("Shoulders, Hip Mobility");
+        e.setStartingPosition("Lie on side, knees bent to 90°, arms stacked in front.");
+        e.setSteps(List.of("Rotate top arm slowly open across body.", "Follow hand gently with eyes.", "Exhale softly and return to start."));
+        e.setBreathing("Slow exhale as you open chest.");
+        e.setSets(2);
+        e.setTargetReps("6 slow reps per side");
+        e.setTargetMinReps(5);
+        e.setUnit("reps");
+        e.setRestSeconds(30);
+        e.setBeginnerAlt("Smaller pain-free rotation arc");
+        e.setProgressionAlt("Hold open position 3 calm breaths");
+        e.setCommonMistakes("Forcing knees off the floor or bouncing.");
+        e.setSafetyNotes("Never force painful stretches.");
+        e.setEquipmentNote("No equipment required (optional mat).");
+        return e;
+    }
+
+    private int parseInt(Object v, int fallback) {
+        try { return Integer.parseInt(v.toString()); } catch (Exception e) { return fallback; }
+    }
+
+    private Integer parseIntOrNull(Object v) {
+        if (v == null || v.toString().isBlank()) return null;
+        try { return Integer.parseInt(v.toString()); } catch (Exception e) { return null; }
+    }
+}
