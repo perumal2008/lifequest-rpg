@@ -73,8 +73,8 @@ export default function WorkoutsPage() {
 
   const generateWorkout = async () => {
     try {
-      await apiClient.post('/workouts/generate', { focusCategory });
-      addToast(`Generated safe ${focusCategory} workout mission.`, 'success');
+      await apiClient.post('/workouts/generate', { focusCategory, physicalLevel: form.fitnessExperience });
+      addToast(`Generated safe ${form.fitnessExperience} ${focusCategory} workout mission.`, 'success');
       load();
     } catch (err) {
       addToast(extractErrorMessage(err), 'error');
@@ -126,10 +126,10 @@ export default function WorkoutsPage() {
               <div className="form-field">
                 <label>Experience Level</label>
                 <select className="select" value={form.fitnessExperience} onChange={(e) => setForm({ ...form, fitnessExperience: e.target.value })}>
-                  <option value="NONE">None / Starting Fresh</option>
                   <option value="BEGINNER">Beginner</option>
                   <option value="INTERMEDIATE">Intermediate</option>
-                  <option value="EXPERIENCED">Experienced</option>
+                  <option value="ADVANCED">Advanced</option>
+                  <option value="EXPERT">Expert</option>
                 </select>
               </div>
               <div className="form-field"><label>Training Days / Week</label><input className="input" type="number" min={1} max={7} value={form.availableTrainingDaysPerWeek} onChange={(e) => setForm({ ...form, availableTrainingDaysPerWeek: e.target.value })} /></div>

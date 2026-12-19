@@ -151,7 +151,8 @@ public final class RpgDtos {
     ) {}
 
     public record GenerateWorkoutRequest(
-            Enums.WorkoutFocus focusCategory
+            Enums.WorkoutFocus focusCategory,
+            String physicalLevel
     ) {}
 
     public record CompleteWorkoutRequest(

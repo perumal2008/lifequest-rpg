@@ -1,8 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { Activity, AlertTriangle, Dumbbell, HeartPulse, Plus, Save, ShieldCheck } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Activity, AlertTriangle, CheckCircle2, Dumbbell, HeartPulse, Plus, Save, ShieldCheck, Sparkles } from 'lucide-react';
 import AppShell from '../components/AppShell';
+import { useGameUi } from '../context/GameUiContext';
 import { useToast } from '../context/ToastContext';
 import { apiClient, extractErrorMessage } from '../services/apiClient';
+
+const FOCUS_OPTIONS = ['STRENGTH', 'CARDIO', 'ENDURANCE', 'CORE', 'MOBILITY', 'FLEXIBILITY', 'RECOVERY'];
 
 const PHYSICAL_CODES = [
   { code: 'STR', key: 'STRENGTH', label: 'Strength', color: '#36C8FF' },
@@ -52,9 +56,15 @@ function RadialMeter({ code, label, score, color }) {
 
 export default function PhysicalStatusPage() {
   const { addToast } = useToast();
+  const { refreshGameHud, showReward } = useGameUi();
   const [attributes, setAttributes] = useState([]);
   const [physical, setPhysical] = useState({});
   const [resources, setResources] = useState({});
+  const [workouts, setWorkouts] = useState([]);
+  const [focusCategory, setFocusCategory] = useState('STRENGTH');
+  const [generatingWorkout, setGeneratingWorkout] = useState(false);
+  const [completeTarget, setCompleteTarget] = useState(null);
+  const [completeEvidence, setCompleteEvidence] = useState('');
   const [exerciseForm, setExerciseForm] = useState({
     exerciseName: 'Push-ups',
     category: 'STRENGTH',
@@ -71,14 +81,50 @@ export default function PhysicalStatusPage() {
 
   const load = async () => {
     try {
-      const [aRes, pRes, rRes] = await Promise.all([
+      const [aRes, pRes, rRes, wRes] = await Promise.all([
         apiClient.get('/player/attributes'),
         apiClient.get('/rpg-status/physical'),
         apiClient.get('/rpg-status/resources'),
+        apiClient.get('/workouts').catch(() => ({ data: { data: [] } })),
       ]);
       setAttributes(aRes.data?.data || []);
       setPhysical(pRes.data?.data || {});
       setResources(rRes.data?.data || {});
+      setWorkouts(Array.isArray(wRes.data?.data) ? wRes.data.data : []);
+    } catch (err) {
+      addToast(extractErrorMessage(err), 'error');
+    }
+  };
+
+  const generateLevelWorkout = async () => {
+    setGeneratingWorkout(true);
+    const level = physical.trainingLevel || 'BEGINNER';
+    try {
+      await apiClient.post('/workouts/generate', { focusCategory, physicalLevel: level });
+      addToast(`Generated ${level} ${focusCategory} workout tailored to your physical level!`, 'success');
+      await load();
+    } catch (err) {
+      addToast(extractErrorMessage(err), 'error');
+    } finally {
+      setGeneratingWorkout(false);
+    }
+  };
+
+  const completeWorkout = async (e) => {
+    e.preventDefault();
+    try {
+      const res = await apiClient.post(`/workouts/${completeTarget.id}/complete`, { completionEvidence: completeEvidence });
+      showReward({
+        badge: 'WORKOUT ARENA CLEARED',
+        title: res.data.data?.workout?.title || 'Workout Verified',
+        subtitle: 'Physical conditioning logged to immutable ledger.',
+        xp: res.data.data?.xpTransaction?.xpAmount || 0,
+        achievements: res.data.data?.newlyUnlockedAchievements || [],
+      });
+      setCompleteTarget(null);
+      setCompleteEvidence('');
+      await load();
+      refreshGameHud();
     } catch (err) {
       addToast(extractErrorMessage(err), 'error');
     }
@@ -277,6 +323,97 @@ export default function PhysicalStatusPage() {
         </form>
       </div>
 
+      {/* Level-Based Progressive Workout Generator */}
+      <section className="rpg-card blue-frame">
+        <div className="card-header">
+          <div>
+            <h3 className="rpg-title" style={{ fontSize: 17, color: 'var(--holo-highlight)', display: 'flex', alignItems: 'center', gap: 8 }}>
+              <Sparkles size={18} color="#24CEFF" /> Personalized Workout Generator (By Physical Level)
+            </h3>
+            <p style={{ fontSize: 12.5, color: 'var(--text-secondary)', margin: '4px 0 0' }}>
+              Generates progressive sets, reps, rest intervals, warm-up & cooldown tailored to your saved level: <strong style={{ color: '#38E5A9' }}>{physical.trainingLevel || 'BEGINNER'}</strong>.
+              {physical.limitationsOrInjuries ? ` Safely adjusted for: ${physical.limitationsOrInjuries}.` : ''}
+            </p>
+          </div>
+          <Link to="/workouts" className="btn btn-sm">Full Readiness</Link>
+        </div>
+
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'end', marginBottom: 14 }}>
+          <div className="form-field" style={{ marginBottom: 0, minWidth: 180 }}>
+            <label>Physical Level</label>
+            <select
+              className="input"
+              value={physical.trainingLevel || 'BEGINNER'}
+              onChange={(e) => setPhysical({ ...physical, trainingLevel: e.target.value })}
+            >
+              <option value="BEGINNER">Beginner (2 sets, gentle)</option>
+              <option value="INTERMEDIATE">Intermediate (3 sets, standard)</option>
+              <option value="ADVANCED">Advanced (4 sets, tempo)</option>
+              <option value="EXPERT">Expert (4 sets, high-control)</option>
+            </select>
+          </div>
+          <div className="form-field" style={{ marginBottom: 0, minWidth: 170 }}>
+            <label>Workout Focus</label>
+            <select className="input" value={focusCategory} onChange={(e) => setFocusCategory(e.target.value)}>
+              {FOCUS_OPTIONS.map((f) => (
+                <option key={f} value={f}>{f}</option>
+              ))}
+            </select>
+          </div>
+          <button type="button" className="btn btn-primary" onClick={generateLevelWorkout} disabled={generatingWorkout}>
+            <Dumbbell size={15} /> {generatingWorkout ? 'Generating...' : 'Generate Level Workout'}
+          </button>
+        </div>
+
+        {workouts.length === 0 ? (
+          <p style={{ fontSize: 13, color: 'var(--text-secondary)', margin: 0 }}>
+            No generated workout missions yet. Select your physical level & focus above and click <strong>Generate Level Workout</strong>.
+          </p>
+        ) : (
+          <div className="grid-2" style={{ gap: 12 }}>
+            {workouts.slice(0, 6).map((w) => (
+              <div key={w.id} className="rpg-card" style={{ padding: 14, display: 'grid', gap: 8 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', gap: 8 }}>
+                  <div>
+                    <strong style={{ fontSize: 14.5, color: '#EAF6FF' }}>{w.title}</strong>
+                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 4 }}>
+                      <span className="badge badge-cyan">{w.difficulty}</span>
+                      <span className="badge badge-arcane">{w.focusCategory}</span>
+                      <span className="badge badge-gold">+{w.xpReward} XP</span>
+                      <span className={`badge ${w.status === 'COMPLETED' ? 'badge-emerald' : ''}`}>{w.status}</span>
+                    </div>
+                  </div>
+                </div>
+                <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+                  <strong>Warm-up:</strong> {w.warmup}
+                </div>
+                <div style={{ display: 'grid', gap: 6 }}>
+                  {(w.exercises || []).map((ex, idx) => (
+                    <div key={idx} style={{ padding: '7px 10px', borderRadius: 8, background: 'rgba(0, 14, 36, 0.72)', border: '1px solid rgba(36, 206, 255, 0.18)', fontSize: 12 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}>
+                        <strong style={{ color: '#D5F8FF' }}>{ex.name}</strong>
+                        <span className="mono" style={{ color: '#38E5A9' }}>{ex.sets} × {ex.repsOrDuration}</span>
+                      </div>
+                      <div style={{ color: 'var(--text-muted)', marginTop: 2 }}>
+                        Rest {ex.restSeconds}s · {ex.techniqueInstructions}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
+                  <strong>Cooldown:</strong> {w.cooldownAndRecovery}
+                </div>
+                {w.status !== 'COMPLETED' && (
+                  <button type="button" className="btn btn-sm btn-emerald" onClick={() => setCompleteTarget(w)}>
+                    <CheckCircle2 size={14} /> Complete & Claim +{w.xpReward} XP
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
       {/* Physical Performance Logger */}
       <div className="grid-2">
         <form className="rpg-card" onSubmit={logExercise}>
@@ -332,6 +469,33 @@ export default function PhysicalStatusPage() {
           )}
         </div>
       </div>
+
+      {completeTarget && (
+        <div className="modal-backdrop" onClick={() => setCompleteTarget(null)}>
+          <div className="modal-panel" onClick={(e) => e.stopPropagation()}>
+            <h3 className="rpg-title" style={{ color: 'var(--gold-bright)', marginBottom: 8 }}>
+              Log Verified Completion — {completeTarget.title}
+            </h3>
+            <form onSubmit={completeWorkout}>
+              <div className="form-field">
+                <label>Completion Evidence (sets, effort, how you felt — min 8 chars)</label>
+                <textarea
+                  className="textarea"
+                  required
+                  minLength={8}
+                  value={completeEvidence}
+                  onChange={(e) => setCompleteEvidence(e.target.value)}
+                  placeholder="e.g. Completed warm-up, 3x12 standard push-ups, squats, and 5 min stretch with controlled form."
+                />
+              </div>
+              <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+                <button type="button" className="btn" onClick={() => setCompleteTarget(null)}>Cancel</button>
+                <button type="submit" className="btn btn-emerald">Verify & Claim +{completeTarget.xpReward} XP</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </AppShell>
   );
 }
