@@ -89,6 +89,31 @@ button:active:not(:disabled) {
   100% { background-position: 200% 50%; }
 }
 
+@keyframes particleDrift {
+  0% { transform: translateY(0px); opacity: 0.35; }
+  50% { transform: translateY(-14px); opacity: 0.65; }
+  100% { transform: translateY(0px); opacity: 0.35; }
+}
+
+.hunter-ambient-particles {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image:
+    radial-gradient(2px 2px at 16% 24%, rgba(40, 200, 255, 0.55), transparent),
+    radial-gradient(2px 2px at 34% 72%, rgba(154, 80, 255, 0.5), transparent),
+    radial-gradient(1.5px 1.5px at 56% 18%, rgba(184, 231, 255, 0.5), transparent),
+    radial-gradient(2px 2px at 78% 42%, rgba(40, 200, 255, 0.45), transparent),
+    radial-gradient(1.5px 1.5px at 88% 78%, rgba(154, 80, 255, 0.45), transparent),
+    radial-gradient(2px 2px at 46% 54%, rgba(40, 200, 255, 0.4), transparent);
+  animation: particleDrift 9s ease-in-out infinite;
+}
+
+[data-reduced-motion="true"] .hunter-ambient-particles {
+  animation: none;
+}
+
 @keyframes floatSubtle {
   0%, 100% { transform: translateY(0px); }
   50% { transform: translateY(-4px); }

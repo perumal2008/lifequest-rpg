@@ -1,16 +1,16 @@
 import React from 'react';
-import { Bell, Bot, RefreshCw, Terminal, WifiOff } from 'lucide-react';
+import { Award, Bell, BookOpen, Bot, Briefcase, GitBranch, HeartPulse, Home, RefreshCw, Target, Terminal, WifiOff } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
 import LevelBadge from './LevelBadge';
 
 const TOP_NAV = [
-  { to: '/dashboard', label: 'Home' },
-  { to: '/career', label: 'Government Jobs' },
-  { to: '/ai/modes', label: 'Exam Prep' },
-  { to: '/missions', label: 'Quests' },
-  { to: '/physical', label: 'Physical' },
-  { to: '/skills', label: 'Skills' },
-  { to: '/achievements', label: 'Achievements' },
+  { to: '/dashboard', label: 'Home', icon: Home },
+  { to: '/career', label: 'Government Jobs', icon: Briefcase },
+  { to: '/ai/modes', label: 'Exam Prep', icon: BookOpen },
+  { to: '/missions', label: 'Quests', icon: Target },
+  { to: '/physical', label: 'Physical', icon: HeartPulse },
+  { to: '/skills', label: 'Skills', icon: GitBranch },
+  { to: '/achievements', label: 'Achievements', icon: Award },
 ];
 
 export default function PlayerHUD({
@@ -33,11 +33,15 @@ export default function PlayerHUD({
           {title === 'Character Status Window' ? 'STATUS' : (title || 'LIFEQUEST')}
         </div>
         <nav className="top-holo-nav" aria-label="Quick sections" style={{ overflowX: 'auto', scrollbarWidth: 'none' }}>
-          {TOP_NAV.map((item) => (
-            <NavLink key={item.to} to={item.to} className={({ isActive }) => `top-holo-link ${isActive ? 'active' : ''}`} style={{ padding: '5px 8px', fontSize: 11.5 }}>
-              {item.label}
-            </NavLink>
-          ))}
+          {TOP_NAV.map((item) => {
+            const Icon = item.icon;
+            return (
+              <NavLink key={item.to} to={item.to} className={({ isActive }) => `top-holo-link ${isActive ? 'active' : ''}`} style={{ padding: '5px 8px', fontSize: 11.5, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                <Icon size={13} />
+                <span>{item.label}</span>
+              </NavLink>
+            );
+          })}
         </nav>
       </div>
 

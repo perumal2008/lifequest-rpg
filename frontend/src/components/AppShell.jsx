@@ -96,6 +96,7 @@ export default function AppShell({ children, title, hideRightPanel = false }) {
 
   return (
     <div className="game-shell">
+      <div className="hunter-ambient-particles" aria-hidden="true" />
       <DesktopSidebar
         collapsed={sidebarCollapsed}
         onToggleCollapse={() => setSidebarCollapsed(!sidebarCollapsed)}

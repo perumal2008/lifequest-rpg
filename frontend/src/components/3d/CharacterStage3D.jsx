@@ -59,10 +59,10 @@ export default function CharacterStage3D({
           camera={{ position: [0, 0.55, 3.35], fov: 40 }}
           gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
         >
-          <ambientLight intensity={0.65} />
-          <directionalLight position={[3.2, 4.5, 3.5]} intensity={1.75} color="#FFE5A3" />
-          <directionalLight position={[-3.2, 2.5, -2.5]} intensity={1.1} color="#49B8FF" />
-          <pointLight position={[0, -0.7, 0.8]} intensity={1.35} color={gender === 'female' ? '#A77BFF' : '#49B8FF'} distance={5} />
+          <ambientLight intensity={0.7} />
+          <directionalLight position={[3.2, 4.5, 3.5]} intensity={1.7} color="#B8E7FF" />
+          <directionalLight position={[-3.2, 2.5, -2.5]} intensity={1.25} color="#28C8FF" />
+          <pointLight position={[0, -0.7, 0.8]} intensity={1.55} color={gender === 'female' ? '#9A50FF' : '#28C8FF'} distance={5} />
 
           <CharacterModelRig
             gender={gender}
@@ -77,7 +77,7 @@ export default function CharacterStage3D({
               scale={[2.6, 2.4, 2.6]}
               size={2.2}
               speed={action === 'levelUp' ? 0.9 : 0.3}
-              color={gender === 'female' ? '#A77BFF' : '#F5C451'}
+              color={gender === 'female' ? '#9A50FF' : '#28C8FF'}
             />
           )}
 

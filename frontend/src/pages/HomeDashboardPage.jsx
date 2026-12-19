@@ -231,13 +231,13 @@ export default function HomeDashboardPage() {
               )}
             </section>
 
-            {/* CENTER STAGE: 3D Character + Level/Rank/XP + Counters */}
+            {/* CENTER STAGE: Full-Bleed 3D Character + Level/Rank/XP + Counters */}
             <section className="hunter-center-stage">
-              <div style={{ display: 'grid', gap: 10, zIndex: 2 }}>
+              <div className="hunter-stage-hud-overlay">
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                     <Crown size={18} color="#FFCA65" />
-                    <h2 className="rpg-title" style={{ fontSize: 22, color: '#F3F7FF' }}>
+                    <h2 className="rpg-title" style={{ fontSize: 21, color: '#F3F7FF', textShadow: '0 2px 10px rgba(3,8,23,0.9)' }}>
                       {stats?.playerName || profile?.playerName || 'Hunter'}
                     </h2>
                   </div>
@@ -257,14 +257,14 @@ export default function HomeDashboardPage() {
                   </div>
                 </div>
 
-                <Link to="/achievements" className="rpg-card" style={{ padding: 10, textDecoration: 'none' }}>
+                <Link to="/achievements" className="rpg-card" style={{ padding: 10, textDecoration: 'none', background: 'rgba(5, 20, 43, 0.72)' }}>
                   <div style={{ fontSize: 11.5, color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 6 }}>
                     <Award size={14} color="#FFCA65" /> Achievements
                   </div>
                   <div className="stat-value mono" style={{ fontSize: 20, marginTop: 2 }}>{unlockedAchievements.length}</div>
                 </Link>
 
-                <Link to="/missions" className="rpg-card" style={{ padding: 10, textDecoration: 'none' }}>
+                <Link to="/missions" className="rpg-card" style={{ padding: 10, textDecoration: 'none', background: 'rgba(5, 20, 43, 0.72)' }}>
                   <div style={{ fontSize: 11.5, color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 6 }}>
                     <ScrollText size={14} color="#36C8FF" /> Active Quests
                   </div>
@@ -272,8 +272,8 @@ export default function HomeDashboardPage() {
                 </Link>
               </div>
 
-              <div style={{ display: 'grid', gap: 8 }}>
-                <div className="mmorpg-stage-viewport">
+              <div className="hunter-stage-backdrop-wrap">
+                <div className="mmorpg-stage-viewport" style={{ width: '100%', border: 'none', background: 'transparent' }}>
                   <CharacterStage3DWrapper
                     gender={characterGender}
                     playerName={stats?.playerName || profile?.playerName || 'Player'}
@@ -282,34 +282,34 @@ export default function HomeDashboardPage() {
                     action={characterAction}
                     performanceMode={performanceMode}
                     reducedMotion={reducedMotion}
-                    height={340}
+                    height={435}
                   />
-                    <div className="mmorpg-stage-hint" style={{ maxWidth: 'calc(100% - 14px)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                      {performanceMode === 'high' ? 'Drag · Scroll Zoom' : 'Hunter Stage'}
-                    </div>
+                  <div className="mmorpg-stage-hint" style={{ maxWidth: 'calc(100% - 14px)', whiteSpace: 'nowrap' }}>
+                    {performanceMode === 'high' ? 'Drag to Rotate' : 'Hunter Stage'}
                   </div>
+                </div>
+              </div>
 
-                  <div style={{ display: 'flex', justifyContent: 'center', gap: 8, flexWrap: 'wrap' }}>
-                    <div className="mmorpg-char-switch" aria-label="Character selection">
-                      <button type="button" className={characterGender === 'male' ? 'active' : ''} onClick={() => setCharacterGender('male', true)}>
-                        Male
-                      </button>
-                      <button type="button" className={characterGender === 'female' ? 'active' : ''} onClick={() => setCharacterGender('female', true)}>
-                        Female
-                      </button>
-                    </div>
-                    <select
-                      className="input"
-                      aria-label="3D quality"
-                      style={{ width: 'auto', minWidth: 132, padding: '5px 8px', fontSize: 11.5 }}
-                      value={performanceMode}
-                      onChange={(e) => setPerformanceMode(e.target.value)}
-                    >
-                      <option value="balanced">Hunter Art + Portal</option>
-                      <option value="high">3D Orbit Rig</option>
-                      <option value="static">2D Crest</option>
-                    </select>
-                  </div>
+              <div className="hunter-stage-controls-bar">
+                <div className="mmorpg-char-switch" aria-label="Character selection">
+                  <button type="button" className={characterGender === 'male' ? 'active' : ''} onClick={() => setCharacterGender('male', true)}>
+                    Male
+                  </button>
+                  <button type="button" className={characterGender === 'female' ? 'active' : ''} onClick={() => setCharacterGender('female', true)}>
+                    Female
+                  </button>
+                </div>
+                <select
+                  className="input"
+                  aria-label="3D quality"
+                  style={{ width: 'auto', minWidth: 132, padding: '5px 8px', fontSize: 11.5 }}
+                  value={performanceMode}
+                  onChange={(e) => setPerformanceMode(e.target.value)}
+                >
+                  <option value="balanced">Hunter Art + Portal</option>
+                  <option value="high">3D Orbit Rig</option>
+                  <option value="static">2D Crest</option>
+                </select>
               </div>
             </section>
 

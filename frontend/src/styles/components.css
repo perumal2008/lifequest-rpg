@@ -634,18 +634,51 @@ table.rpg-table th {
 .hunter-center-stage {
   position: relative;
   border-radius: var(--radius-md);
-  border: 1px solid rgba(40, 200, 255, 0.28);
+  border: 1px solid rgba(40, 200, 255, 0.34);
   background:
-    radial-gradient(ellipse at 58% 28%, rgba(40, 200, 255, 0.16), transparent 56%),
-    radial-gradient(ellipse at 58% 86%, rgba(121, 44, 255, 0.22), transparent 58%),
-    linear-gradient(180deg, rgba(7, 21, 43, 0.35), rgba(3, 8, 23, 0.72));
-  box-shadow: var(--shadow-card), 0 0 32px rgba(40, 200, 255, 0.12);
+    radial-gradient(ellipse at 56% 24%, rgba(40, 200, 255, 0.18), transparent 56%),
+    radial-gradient(ellipse at 56% 86%, rgba(121, 44, 255, 0.24), transparent 58%),
+    linear-gradient(180deg, rgba(7, 21, 43, 0.28), rgba(3, 8, 23, 0.72));
+  box-shadow: var(--shadow-card), 0 0 34px rgba(40, 200, 255, 0.14);
   padding: 14px;
-  display: grid;
-  grid-template-columns: 160px minmax(0, 1fr);
-  gap: 10px;
-  align-items: center;
+  min-height: 500px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
   overflow: hidden;
+}
+
+.hunter-stage-backdrop-wrap {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-left: 110px;
+  padding-bottom: 34px;
+  pointer-events: auto;
+}
+
+.hunter-stage-hud-overlay {
+  position: relative;
+  z-index: 3;
+  max-width: 192px;
+  display: grid;
+  gap: 10px;
+  pointer-events: auto;
+}
+
+.hunter-stage-controls-bar {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: auto;
+  padding-top: 8px;
 }
 
 .hunter-bar-row {
@@ -686,8 +719,18 @@ table.rpg-table th {
 
 @media (max-width: 720px) {
   .hunter-center-stage {
-    grid-template-columns: 1fr;
+    min-height: auto;
     padding: 12px;
+    gap: 12px;
+  }
+  .hunter-stage-backdrop-wrap {
+    position: relative;
+    padding-left: 0;
+    padding-bottom: 0;
+    justify-content: center;
+  }
+  .hunter-stage-hud-overlay {
+    max-width: 100%;
   }
 }
 
