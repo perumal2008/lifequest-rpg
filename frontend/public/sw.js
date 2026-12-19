@@ -1,14 +1,14 @@
 /* LIFEQUEST PWA Service Worker — static shell only, NEVER caches API/auth data */
-const CACHE_VERSION = 'v1';
+const CACHE_VERSION = 'v3';
 const STATIC_CACHE = `lifequest-static-${CACHE_VERSION}`;
 const PRECACHE_URLS = [
   '/offline.html',
   '/manifest.webmanifest',
-  '/icons/icon-192.png',
-  '/icons/icon-512.png',
-  '/icons/maskable-192.png',
-  '/icons/maskable-512.png',
-  '/icons/apple-touch-icon.png',
+  '/icons/icon-192.png?v=3',
+  '/icons/icon-512.png?v=3',
+  '/icons/maskable-192.png?v=3',
+  '/icons/maskable-512.png?v=3',
+  '/icons/apple-touch-icon.png?v=3',
 ];
 
 self.addEventListener('install', (event) => {
