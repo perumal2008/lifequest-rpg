@@ -183,6 +183,7 @@ export default function MissionsPage({ fixedCategory = null, pageTitle = 'Quest 
       achievements: res.data.data?.newlyUnlockedAchievements || [],
     });
     loadMissions();
+    loadPreferences();
   };
 
   return (
