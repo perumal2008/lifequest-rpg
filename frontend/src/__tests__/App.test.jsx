@@ -4,6 +4,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import App from '../App';
 import MissionCard from '../components/MissionCard';
+import QuestDetailPanel from '../components/QuestDetailPanel';
 import { enqueueOfflineAction, getOfflineQueue } from '../services/offlineQueue';
 
 describe('LIFEQUEST Frontend Core & Security Checks', () => {
@@ -93,5 +94,35 @@ describe('LIFEQUEST Frontend Core & Security Checks', () => {
     expect(screen.getByText(/APT_ARITHMETIC/i)).toBeInTheDocument();
     expect(screen.queryByText(/CONTINUE QUEST/i)).not.toBeInTheDocument();
     expect(screen.getByText(/START QUEST/i)).toBeInTheDocument();
+  });
+
+  it('keeps quest completion evidence behind an active quest state', () => {
+    render(
+      <MemoryRouter>
+        <QuestDetailPanel
+          mission={{
+            id: 'available-detail',
+            title: 'Daily: General Studies',
+            category: 'DAILY',
+            difficulty: 'EASY',
+            status: 'AVAILABLE',
+            xpReward: 25,
+            description: 'Study one General Studies unit.',
+            objective: 'Summarize the unit',
+            completionCriteria: 'Written self-test notes',
+            evidenceRequirements: 'Submit notes and score',
+            skillTreeCategory: 'KNOWLEDGE',
+            skillCode: 'KN_GS_FOUNDATION',
+            requiredTasks: ['NCERT Foundation'],
+          }}
+          onActivate={vi.fn()}
+          onComplete={vi.fn()}
+        />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByText(/KN_GS_FOUNDATION/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Submit Completion Evidence/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/Accept.*Start Quest/i)).toBeInTheDocument();
   });
 });

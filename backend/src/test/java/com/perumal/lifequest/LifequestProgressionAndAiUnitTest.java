@@ -190,6 +190,12 @@ class LifequestProgressionAndAiUnitTest {
         JsonNode missions = objectMapper.readTree(generated.getResponse().getContentAsString()).get("data");
         String missionId = missions.get(0).get("id").asText();
 
+        mockMvc.perform(post("/api/missions/" + missionId + "/complete")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"evidence\":\"Planning notes are not completion evidence\",\"learningOutcome\":\"No verified deliverable yet\",\"durationMinutesSpent\":30,\"clientSyncId\":\"quest-before-start\"}"))
+                .andExpect(status().isConflict());
+
         mockMvc.perform(post("/api/missions/" + missionId + "/activate")
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())

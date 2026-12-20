@@ -76,6 +76,7 @@ export default function QuestDetailPage() {
           mission={mission}
           onActivate={(mId) => handleAction(mId, 'activate')}
           onPostpone={(mId) => handleAction(mId, 'postpone')}
+          onResume={(mId) => handleAction(mId, 'resume')}
           onCancel={(mId) => handleAction(mId, 'cancel')}
           onComplete={handleComplete}
         />

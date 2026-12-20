@@ -142,6 +142,48 @@ public class ScheduleService {
         return schedule;
     }
 
+    public int getLargestFreeQuestWindowMinutes(String userId, String dayGroup) {
+        List<ScheduleActivity> activities =
+                activityRepository.findByUserIdAndDayGroupOrderByStartTimeAsc(userId, dayGroup);
+        if (activities == null || activities.isEmpty()) return 45;
+
+        Set<String> occupiedCategories = Set.of(
+                "COLLEGE", "PHARMACY_WORK", "SLEEP", "WAKE_UP", "TRANSITION",
+                "BREAK", "REST", "MEAL_HYDRATION"
+        );
+        List<int[]> occupied = new ArrayList<>();
+        for (ScheduleActivity activity : activities) {
+            if (!activity.isEnabled() || !occupiedCategories.contains(activity.getCategory())) continue;
+            int start = toMinutes(activity.getStartTime());
+            int end = toMinutes(activity.getEndTime());
+            if (end <= start) {
+                occupied.add(new int[]{start, 1440});
+                occupied.add(new int[]{0, end});
+            } else {
+                occupied.add(new int[]{start, end});
+            }
+        }
+        occupied.sort(Comparator.comparingInt(interval -> interval[0]));
+        List<int[]> merged = new ArrayList<>();
+        for (int[] interval : occupied) {
+            if (merged.isEmpty() || interval[0] > merged.get(merged.size() - 1)[1]) {
+                merged.add(new int[]{interval[0], interval[1]});
+            } else {
+                int[] last = merged.get(merged.size() - 1);
+                last[1] = Math.max(last[1], interval[1]);
+            }
+        }
+
+        int largest = 0;
+        int cursor = 0;
+        for (int[] interval : merged) {
+            largest = Math.max(largest, interval[0] - cursor);
+            cursor = Math.max(cursor, interval[1]);
+        }
+        largest = Math.max(largest, 1440 - cursor);
+        return Math.max(30, Math.min(120, largest));
+    }
+
     public NotificationPreference getOrCreateNotifPref(String userId) {
         return notifPrefRepository.findByUserId(userId).orElseGet(() -> {
             NotificationPreference p = new NotificationPreference();

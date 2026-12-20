@@ -160,7 +160,7 @@ export default function MissionCard({
               </button>
             )}
             <Link to={`/missions/${mission.id}`} className="btn btn-sm">Details</Link>
-            {onPostpone && mission.status !== 'POSTPONED' && (
+            {onPostpone && mission.status === 'ACTIVE' && (
               <button className="btn btn-sm" onClick={() => onPostpone(mission.id)}>PAUSE</button>
             )}
             {onCancel && mission.status !== 'ACTIVE' && mission.status !== 'POSTPONED' && (
