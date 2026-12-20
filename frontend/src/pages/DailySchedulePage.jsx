@@ -695,8 +695,8 @@ export default function DailySchedulePage() {
               </div>
               <input
                 type="date"
-                className="form-control"
-                style={{ width: 160 }}
+                aria-label="Select schedule date"
+                className="input schedule-date-input"
                 value={selectedDate}
                 onChange={(e) => loadSchedule(e.target.value, null)}
               />
