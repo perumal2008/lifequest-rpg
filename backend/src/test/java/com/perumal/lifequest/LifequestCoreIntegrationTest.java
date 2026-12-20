@@ -76,6 +76,13 @@ class LifequestCoreIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON).content(m2Body))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("data").get("id").asText();
 
+        mockMvc.perform(post("/api/missions/" + id1 + "/activate")
+                        .header("Authorization", "Bearer " + tok))
+                .andExpect(status().isOk());
+        mockMvc.perform(post("/api/missions/" + id2 + "/activate")
+                        .header("Authorization", "Bearer " + tok))
+                .andExpect(status().isOk());
+
         String completeNoSync = "{\"evidence\":\"Completed first session notes thoroughly\",\"learningOutcome\":\"Verified core concept\"}";
         mockMvc.perform(post("/api/missions/" + id1 + "/complete")
                         .header("Authorization", "Bearer " + tok)
@@ -175,6 +182,10 @@ class LifequestCoreIntegrationTest {
         // User B must not be able to read or complete User A's mission
         mockMvc.perform(get("/api/missions/" + missionId).header("Authorization", "Bearer " + tokenB))
                 .andExpect(status().isNotFound());
+
+        mockMvc.perform(post("/api/missions/" + missionId + "/activate")
+                        .header("Authorization", "Bearer " + tokenA))
+                .andExpect(status().isOk());
 
         // Reject trivial/too-short completion evidence
         mockMvc.perform(post("/api/missions/" + missionId + "/complete")

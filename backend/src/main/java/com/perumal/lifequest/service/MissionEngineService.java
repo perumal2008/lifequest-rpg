@@ -48,6 +48,7 @@ public class MissionEngineService {
     private final UserAccountRepository userAccountRepository;
     private final SkillCatalogRepository skillCatalogRepository;
     private final UserSkillRepository userSkillRepository;
+    private final ScheduleService scheduleService;
 
     public MissionEngineService(MissionRepository missionRepository,
                                 MissionCompletionRepository completionRepository,
@@ -57,7 +58,8 @@ public class MissionEngineService {
                                 MongoTemplate mongoTemplate,
                                 UserAccountRepository userAccountRepository,
                                 SkillCatalogRepository skillCatalogRepository,
-                                UserSkillRepository userSkillRepository) {
+                                UserSkillRepository userSkillRepository,
+                                ScheduleService scheduleService) {
         this.missionRepository = missionRepository;
         this.completionRepository = completionRepository;
         this.xpLedgerService = xpLedgerService;
@@ -67,6 +69,7 @@ public class MissionEngineService {
         this.userAccountRepository = userAccountRepository;
         this.skillCatalogRepository = skillCatalogRepository;
         this.userSkillRepository = userSkillRepository;
+        this.scheduleService = scheduleService;
     }
 
     public Page<Mission> listMissions(String userId, Enums.MissionCategory category, Enums.MissionStatus status, int page, int size) {
@@ -189,6 +192,8 @@ public class MissionEngineService {
         }
         List<Mission> generated = new ArrayList<>();
         int limit = 6;
+        int freeMinutes = scheduleService.getLargestFreeQuestWindowMinutes(
+                userId, ScheduleService.dayGroupForDate(today));
         for (Enums.SkillTreeCategory tree : prefs.getSelectedSkillTrees()) {
             if (generated.size() >= limit) break;
             int generatedForTree = 0;
@@ -231,7 +236,10 @@ public class MissionEngineService {
                         : Enums.MissionDifficulty.HARD);
                 mission.setObjective(skill.getPracticalChallenge());
                 mission.setRequiredTasks(skill.getLearningMilestones());
-                mission.setExpectedDurationMinutes(weekly ? 90 : (tree == Enums.SkillTreeCategory.PHYSICAL ? 35 : 45));
+                int estimatedMinutes = weekly
+                        ? Math.min(90, Math.max(30, freeMinutes * 2))
+                        : Math.min(tree == Enums.SkillTreeCategory.PHYSICAL ? 35 : 45, freeMinutes);
+                mission.setExpectedDurationMinutes(Math.max(30, estimatedMinutes));
                 mission.setXpReward(Math.min(80L, Math.max(15L, skill.getXpReward())));
                 mission.setActivityCategory(activityCategoryFor(tree));
                 mission.setTargetAttribute(skill.getTargetAttribute());
@@ -388,6 +396,9 @@ public class MissionEngineService {
 
         if (mission.getStatus() == Enums.MissionStatus.COMPLETED || mission.getStatus() == Enums.MissionStatus.CANCELLED) {
             throw new BusinessException(HttpStatus.CONFLICT, "Mission cannot be completed in status " + mission.getStatus());
+        }
+        if (mission.getStatus() != Enums.MissionStatus.ACTIVE) {
+            throw new BusinessException(HttpStatus.CONFLICT, "Accept/start the mission before submitting completion evidence");
         }
 
         // Prevent empty or trivial planning-only evidence before locking mission status

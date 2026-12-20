@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { CalendarClock, CheckCircle2, Clock, Play, ShieldAlert, Swords, XCircle } from 'lucide-react';
 
-export default function QuestDetailPanel({ mission, onActivate, onComplete, onPostpone, onCancel }) {
+export default function QuestDetailPanel({ mission, onActivate, onComplete, onPostpone, onResume, onCancel }) {
   const [evidence, setEvidence] = useState('');
   const [learningOutcome, setLearningOutcome] = useState('');
   const [durationMinutesSpent, setDurationMinutesSpent] = useState(mission?.expectedDurationMinutes || 30);
@@ -48,6 +48,13 @@ export default function QuestDetailPanel({ mission, onActivate, onComplete, onPo
           <span className="badge badge-gold">+{mission.xpReward} XP</span>
         </div>
 
+        {(mission.skillTreeCategory || mission.skillCode) && (
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 10 }}>
+            {mission.skillTreeCategory && <span className="badge badge-cyan">Skill Tree: {mission.skillTreeCategory.replaceAll('_', ' ')}</span>}
+            {mission.skillCode && <span className="badge">Skill: {mission.skillCode}</span>}
+          </div>
+        )}
+
         <h2 className="rpg-title" style={{ fontSize: 22, color: 'var(--gold-bright)', marginBottom: 8, display: 'flex', alignItems: 'center', gap: 8 }}>
           {mission.category === 'BOSS_BATTLE' && <Swords size={20} color="var(--red)" />}
           {mission.title}
@@ -90,19 +97,24 @@ export default function QuestDetailPanel({ mission, onActivate, onComplete, onPo
                 <Play size={14} /> Accept / Start Quest
               </button>
             )}
-            {onPostpone && mission.status !== 'POSTPONED' && (
-              <button className="btn btn-sm" onClick={() => onPostpone(mission.id)}>Postpone</button>
+            {mission.status === 'ACTIVE' && onPostpone && (
+              <button className="btn btn-sm" onClick={() => onPostpone(mission.id)}>Pause Quest</button>
             )}
-            {onCancel && (
+            {mission.status === 'POSTPONED' && onResume && (
+              <button className="btn btn-cyan btn-sm" onClick={() => onResume(mission.id)}>
+                <Play size={14} /> Resume Quest
+              </button>
+            )}
+            {onCancel && mission.status === 'AVAILABLE' && (
               <button className="btn btn-danger btn-sm" onClick={() => onCancel(mission.id)}>
-                <XCircle size={14} /> Abandon Quest
+                <XCircle size={14} /> Dismiss Quest
               </button>
             )}
           </div>
         )}
       </div>
 
-      {!isCompleted && mission.status !== 'CANCELLED' && onComplete && (
+      {!isCompleted && mission.status === 'ACTIVE' && onComplete && (
         <div className="rpg-card arcane-frame">
           <h3 className="rpg-title" style={{ fontSize: 16, color: 'var(--arcane-400)', marginBottom: 8, display: 'flex', alignItems: 'center', gap: 8 }}>
             <CheckCircle2 size={17} /> Submit Completion Evidence

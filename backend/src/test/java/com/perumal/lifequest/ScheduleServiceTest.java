@@ -67,6 +67,8 @@ class ScheduleServiceTest {
         assertEquals("04:00", acts.get(0).getStartTime());
         assertEquals("04:30", acts.get(0).getEndTime());
         assertEquals("Wake up and fresh up", acts.get(0).getTitle());
+        int freeQuestMinutes = scheduleService.getLargestFreeQuestWindowMinutes(ownerId, "WEEKDAY");
+        assertTrue(freeQuestMinutes >= 30 && freeQuestMinutes <= 120);
 
         ScheduleActivity med = acts.stream().filter(a -> "MEDITATION".equals(a.getCategory())).findFirst().orElseThrow();
         ScheduleActivity learn = acts.stream().filter(a -> "LEARNING".equals(a.getCategory())).findFirst().orElseThrow();
