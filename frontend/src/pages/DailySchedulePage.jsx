@@ -693,13 +693,16 @@ export default function DailySchedulePage() {
                   </button>
                 ))}
               </div>
-              <input
-                type="date"
-                aria-label="Select schedule date"
-                className="input schedule-date-input"
-                value={selectedDate}
-                onChange={(e) => loadSchedule(e.target.value, null)}
-              />
+              <div className="schedule-date-wrap">
+                <input
+                  type="date"
+                  aria-label="Select schedule date"
+                  className="input schedule-date-input"
+                  value={selectedDate}
+                  onChange={(e) => loadSchedule(e.target.value, null)}
+                />
+                <CalendarClock size={15} className="schedule-date-icon" aria-hidden="true" />
+              </div>
             </div>
 
             {loading && <div className="rpg-card">Loading schedule...</div>}

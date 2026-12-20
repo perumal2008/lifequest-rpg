@@ -315,11 +315,33 @@
   box-shadow: 0 0 0 2px rgba(232, 184, 74, 0.14);
 }
 
-.schedule-date-input {
-  width: 170px;
-  min-width: 152px;
+.schedule-date-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 176px;
+  min-width: 156px;
   max-width: 100%;
-  padding: 8px 11px;
+}
+
+.schedule-date-icon {
+  position: absolute;
+  right: 11px;
+  color: #24CEFF;
+  pointer-events: none;
+  opacity: 0.92;
+  transition: opacity 0.16s ease, transform 0.16s ease;
+}
+
+.schedule-date-wrap:hover .schedule-date-icon,
+.schedule-date-wrap:focus-within .schedule-date-icon {
+  opacity: 1;
+  transform: scale(1.06);
+}
+
+.schedule-date-input {
+  width: 100%;
+  padding: 8px 34px 8px 11px;
   color-scheme: dark;
   background: rgba(0, 18, 46, 0.88);
   border: 1px solid rgba(36, 206, 255, 0.42);
@@ -339,21 +361,20 @@
   box-shadow: 0 0 0 2px rgba(36, 206, 255, 0.24), 0 0 12px rgba(36, 206, 255, 0.22);
 }
 
-.schedule-date-input::-webkit-calendar-picker-indicator,
+.schedule-date-input::-webkit-calendar-picker-indicator {
+  position: absolute;
+  right: 0;
+  width: 34px;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
 input[type="date"].form-control::-webkit-calendar-picker-indicator,
 input[type="time"].form-control::-webkit-calendar-picker-indicator {
   cursor: pointer;
   opacity: 0.9;
-  border-radius: 4px;
-  padding: 2px;
-  transition: opacity 0.16s ease, background-color 0.16s ease;
-}
-
-.schedule-date-input::-webkit-calendar-picker-indicator:hover,
-input[type="date"].form-control::-webkit-calendar-picker-indicator:hover,
-input[type="time"].form-control::-webkit-calendar-picker-indicator:hover {
-  opacity: 1;
-  background: rgba(36, 206, 255, 0.16);
+  filter: invert(0.85) sepia(0.25) saturate(2.4) hue-rotate(165deg);
 }
 
 .textarea {
