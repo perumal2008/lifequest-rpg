@@ -10,8 +10,12 @@ export default function AnalyticsPage() {
   const [weekly, setWeekly] = useState(null);
   const [monthly, setMonthly] = useState(null);
   const [xpHistory, setXpHistory] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
-  useEffect(() => {
+  const load = () => {
+    setLoading(true);
+    setError('');
     Promise.all([
       apiClient.get('/reports/analytics'),
       apiClient.get('/reports/weekly'),
@@ -24,14 +28,30 @@ export default function AnalyticsPage() {
         setMonthly(mRes.data.data);
         setXpHistory(xRes.data.data.content || []);
       })
-      .catch((err) => addToast(extractErrorMessage(err), 'error'));
-  }, []);
+      .catch((err) => {
+        const msg = extractErrorMessage(err);
+        setError(msg);
+        addToast(msg, 'error');
+      })
+      .finally(() => setLoading(false));
+  };
+
+  useEffect(() => { load(); }, []);
 
   const trend = analytics?.xpTrend14Days || [];
   const maxDayXp = Math.max(50, ...trend.map((t) => t.xp || 0));
 
   return (
     <AppShell title="Analytics & Reports">
+      {error && (
+        <div className="alert alert-danger" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+          <span>{error}</span>
+          <button type="button" className="btn btn-sm" onClick={load}>Retry</button>
+        </div>
+      )}
+      {loading && !analytics ? (
+        <div className="rpg-card" style={{ height: 220, marginBottom: 18, opacity: 0.6 }} />
+      ) : null}
       <div className="rpg-card gold-frame" style={{ marginBottom: 18 }}>
         <div className="card-header">
           <h3 style={{ fontSize: 16, display: 'flex', alignItems: 'center', gap: 8 }}>

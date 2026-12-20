@@ -29,6 +29,7 @@ import CharacterStage3DWrapper from '../components/3d/CharacterStage3DWrapper';
 import AppShell from '../components/AppShell';
 import DailyProgressWidget from '../components/DailyProgressWidget';
 import MissionCard from '../components/MissionCard';
+import TodayTimetableWidget from '../components/TodayTimetableWidget';
 import { useGameUi } from '../context/GameUiContext';
 import { useOffline } from '../context/OfflineContext';
 import { useToast } from '../context/ToastContext';
@@ -58,6 +59,8 @@ export default function HomeDashboardPage() {
   const { addToast } = useToast();
   const {
     refreshGameHud,
+    setHudStats,
+    setHudProfile,
     showReward,
     characterGender,
     setCharacterGender,
@@ -74,45 +77,71 @@ export default function HomeDashboardPage() {
   const [govJobs, setGovJobs] = useState([]);
   const [missions, setMissions] = useState([]);
   const [achievements, setAchievements] = useState([]);
+  const [todaySchedule, setTodaySchedule] = useState(null);
+  const [topThree, setTopThree] = useState(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [dailyReportModal, setDailyReportModal] = useState(null);
 
   const loadDashboard = async () => {
-    setLoading(true);
+    const toList = (val) => (Array.isArray(val) ? val : Array.isArray(val?.content) ? val.content : []);
     try {
-      const [sRes, pRes, aRes, rRes, gjRes, mRes, achRes] = await Promise.all([
-        apiClient.get('/player/stats'),
-        apiClient.get('/player/profile'),
-        apiClient.get('/player/attributes'),
-        apiClient.get('/rpg-status/resources').catch(() => ({ data: { data: {} } })),
-        apiClient.get('/rpg-status/gov-jobs').catch(() => ({ data: { data: [] } })),
+      // STAGE 1 (Critical): Single round-trip bootstrap for identity, level, XP, and today's timetable
+      const bootRes = await apiClient.get('/player/dashboard-bootstrap');
+      const boot = bootRes.data?.data;
+      if (boot?.stats) {
+        setStats(boot.stats);
+        setProfileView(boot.profileView || null);
+        setHudStats(boot.stats);
+        if (boot.profileView) setHudProfile(boot.profileView);
+        if (boot.schedule) {
+          setTodaySchedule(boot.schedule);
+          setTopThree(boot.schedule.todayReview?.topThree || null);
+        }
+        setLoading(false); // Interactive immediately — do not block on secondary widgets!
+      } else {
+        const [sRes, pRes] = await Promise.all([apiClient.get('/player/stats'), apiClient.get('/player/profile')]);
+        setStats(sRes.data?.data || null);
+        setProfileView(pRes.data?.data || null);
+        setLoading(false);
+      }
+
+      // STAGE 2 (Parallel core gameplay panels)
+      const [mRes, aRes, rRes] = await Promise.allSettled([
         apiClient.get('/missions?size=80'),
+        apiClient.get('/player/attributes'),
+        apiClient.get('/rpg-status/resources'),
+      ]);
+      const nextMissions = mRes.status === 'fulfilled' ? toList(mRes.value.data?.data) : [];
+      const nextAttrs = aRes.status === 'fulfilled' ? toList(aRes.value.data?.data) : [];
+      const nextRes = rRes.status === 'fulfilled' ? (rRes.value.data?.data || {}) : {};
+      setMissions(nextMissions);
+      setAttributes(nextAttrs);
+      setResources(nextRes);
+
+      // STAGE 3 (Non-blocking secondary feeds)
+      const [gjRes, achRes] = await Promise.allSettled([
+        apiClient.get('/rpg-status/gov-jobs'),
         apiClient.get('/achievements'),
       ]);
-      const toList = (val) => (Array.isArray(val) ? val : Array.isArray(val?.content) ? val.content : []);
-      const data = {
-        stats: sRes.data.data,
-        profileView: pRes.data.data,
-        attributes: toList(aRes.data?.data),
-        resources: rRes.data?.data || {},
-        govJobs: toList(gjRes.data?.data),
-        missions: toList(mRes.data?.data),
-        achievements: toList(achRes.data?.data),
-      };
-      setStats(data.stats);
-      setProfileView(data.profileView);
-      setAttributes(data.attributes);
-      setResources(data.resources);
-      setGovJobs(data.govJobs);
-      setMissions(data.missions);
-      setAchievements(data.achievements);
-      await storage.setJson('cached_dashboard', data);
-      refreshGameHud();
+      const nextJobs = gjRes.status === 'fulfilled' ? toList(gjRes.value.data?.data) : [];
+      const nextAch = achRes.status === 'fulfilled' ? toList(achRes.value.data?.data) : [];
+      setGovJobs(nextJobs);
+      setAchievements(nextAch);
+
+      await storage.setJson('cached_dashboard', {
+        stats: boot?.stats || null,
+        profileView: boot?.profileView || null,
+        attributes: nextAttrs,
+        resources: nextRes,
+        govJobs: nextJobs,
+        missions: nextMissions,
+        achievements: nextAch,
+        schedule: boot?.schedule || null,
+      });
     } catch (err) {
       const cached = await storage.getJson('cached_dashboard', null);
       if (cached) {
-        const toList = (val) => (Array.isArray(val) ? val : Array.isArray(val?.content) ? val.content : []);
         setStats(cached.stats);
         setProfileView(cached.profileView);
         setAttributes(toList(cached.attributes));
@@ -120,10 +149,10 @@ export default function HomeDashboardPage() {
         setGovJobs(toList(cached.govJobs));
         setMissions(toList(cached.missions));
         setAchievements(toList(cached.achievements));
+        if (cached.schedule) setTodaySchedule(cached.schedule);
       } else {
         addToast(extractErrorMessage(err), 'error');
       }
-    } finally {
       setLoading(false);
     }
   };
@@ -597,8 +626,18 @@ export default function HomeDashboardPage() {
                 <div className="lq-ref-panel">
                   <div className="lq-ref-panel-head" style={{ marginBottom: 8 }}>
                     <h3 className="lq-ref-panel-title" style={{ fontSize: 15 }}>Upcoming Missions</h3>
-                    <Link to="/missions" className="lq-ref-panel-link">View All <ChevronRight size={13} /></Link>
+                    <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+                      <Link to="/schedule" className="lq-ref-panel-link" style={{ color: '#24CEFF' }}>Schedule</Link>
+                      <Link to="/missions" className="lq-ref-panel-link">View All <ChevronRight size={13} /></Link>
+                    </div>
                   </div>
+                  {(topThree?.govExamTask || topThree?.academicOrTechTask || topThree?.personalDevTask) && (
+                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 6, fontSize: 11 }}>
+                      {topThree.govExamTask && <span className={`badge ${topThree.govDone ? 'badge-emerald' : 'badge-cyan'}`}>Gov: {topThree.govExamTask}</span>}
+                      {topThree.academicOrTechTask && <span className={`badge ${topThree.academicDone ? 'badge-emerald' : ''}`}>Acad: {topThree.academicOrTechTask}</span>}
+                      {topThree.personalDevTask && <span className={`badge ${topThree.personalDone ? 'badge-emerald' : 'badge-gold'}`}>Self: {topThree.personalDevTask}</span>}
+                    </div>
+                  )}
                   {activeOrPending.length === 0 ? (
                     <p style={{ fontSize: 12.5, color: '#9FC0E3', margin: 0 }}>
                       No active quests. Click <strong>Start Day</strong> to generate daily missions.
@@ -680,6 +719,8 @@ export default function HomeDashboardPage() {
               onRefresh={loadDashboard}
               busy={busy}
             />
+
+            <TodayTimetableWidget initialSchedule={todaySchedule} />
 
             {activeOrPending.length > 0 && (
               <section>

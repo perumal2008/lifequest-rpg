@@ -98,6 +98,7 @@ public final class Enums {
         WEEKLY_GOAL(50),
         CAREER(100),
         GOV_READING_QUEST(15),
+        SCHEDULE_QUEST(5),
         SKILL_ASSESSMENT(35),
         ADJUSTMENT(0);
 
@@ -158,7 +159,7 @@ public final class Enums {
 
     public enum NotificationType {
         DAILY_REMINDER, MISSION_DEADLINE, STREAK_REMINDER, WEEKLY_REPORT,
-        LEVEL_UP, ACHIEVEMENT_UNLOCK, WORKOUT_REMINDER
+        LEVEL_UP, ACHIEVEMENT_UNLOCK, WORKOUT_REMINDER, SCHEDULE_REMINDER
     }
 
     public enum ClaimVerificationState {

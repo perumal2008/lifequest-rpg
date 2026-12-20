@@ -1,10 +1,11 @@
 import React from 'react';
-import { Award, Bell, BookOpen, Briefcase, GitBranch, HeartPulse, Home, RefreshCw, Shield, Target, WifiOff } from 'lucide-react';
+import { Award, Bell, BookOpen, Briefcase, CalendarDays, GitBranch, HeartPulse, Home, RefreshCw, Shield, Target, WifiOff } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
 import CharacterAvatar from './CharacterAvatar';
 
 const TOP_NAV = [
   { to: '/dashboard', label: 'Home', icon: Home },
+  { to: '/schedule', label: 'Schedule', icon: CalendarDays },
   { to: '/career', label: 'Government Jobs', icon: Briefcase },
   { to: '/ai/modes', label: 'Exam Prep', icon: BookOpen },
   { to: '/missions', label: 'Quests', icon: Target },

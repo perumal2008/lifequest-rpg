@@ -71,29 +71,34 @@ export function GameUiProvider({ children }) {
   const refreshGameHud = useCallback(async () => {
     if (!isAuthenticated) return;
     try {
-      const [sRes, pRes, aRes, skRes, achRes, nRes] = await Promise.all([
-        apiClient.get('/player/stats'),
-        apiClient.get('/player/profile'),
+      const [bootRes, aRes, skRes, achRes, nRes] = await Promise.allSettled([
+        apiClient.get('/player/dashboard-bootstrap'),
         apiClient.get('/player/attributes'),
         apiClient.get('/skills/progress'),
         apiClient.get('/achievements'),
         apiClient.get('/notifications'),
       ]);
+      const boot = bootRes.status === 'fulfilled' ? bootRes.value.data?.data : null;
+      if (!boot && aRes.status !== 'fulfilled' && skRes.status !== 'fulfilled') {
+        throw new Error('HUD unavailable');
+      }
       const snap = {
-        stats: sRes.data?.data || null,
-        profileView: pRes.data?.data || null,
-        attributes: Array.isArray(aRes.data?.data) ? aRes.data.data : [],
-        skillsProgress: skRes.data?.data || null,
-        achievements: Array.isArray(achRes.data?.data) ? achRes.data.data : [],
-        unreadCount: nRes.data?.data?.unreadCount || 0,
+        stats: boot?.stats || null,
+        profileView: boot?.profileView || null,
+        attributes: aRes.status === 'fulfilled' && Array.isArray(aRes.value.data?.data) ? aRes.value.data.data : [],
+        skillsProgress: skRes.status === 'fulfilled' ? (skRes.value.data?.data || null) : null,
+        achievements: achRes.status === 'fulfilled' && Array.isArray(achRes.value.data?.data) ? achRes.value.data.data : [],
+        unreadCount: nRes.status === 'fulfilled' ? (nRes.value.data?.data?.unreadCount || 0) : 0,
       };
-      setHudStats(snap.stats);
-      setHudProfile(snap.profileView);
-      const savedAvatar = snap.profileView?.profile?.avatarUrl;
-      if (savedAvatar === 'avatar3d:female') {
-        setCharacterGenderState('female');
-      } else if (savedAvatar === 'avatar3d:male') {
-        setCharacterGenderState('male');
+      if (snap.stats) setHudStats(snap.stats);
+      if (snap.profileView) {
+        setHudProfile(snap.profileView);
+        const savedAvatar = snap.profileView?.profile?.avatarUrl;
+        if (savedAvatar === 'avatar3d:female') {
+          setCharacterGenderState('female');
+        } else if (savedAvatar === 'avatar3d:male') {
+          setCharacterGenderState('male');
+        }
       }
       setHudAttributes(snap.attributes);
       setHudSkillsProgress(snap.skillsProgress);
@@ -178,6 +183,7 @@ export function GameUiProvider({ children }) {
         hudStats,
         setHudStats,
         hudProfile,
+        setHudProfile,
         hudAttributes,
         hudSkillsProgress,
         hudAchievements,

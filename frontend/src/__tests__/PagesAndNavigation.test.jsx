@@ -24,16 +24,17 @@ describe('LIFEQUEST RPG Game UI, Navigation, and Integrity Checks', () => {
     expect(screen.getByText(/Recover Access/i)).toBeInTheDocument();
   });
 
-  it('renders BottomNavigation with exact 5 mobile game tabs', () => {
+  it('renders BottomNavigation with 6 mobile game tabs including SCHEDULE', () => {
     render(
       <MemoryRouter>
         <BottomNavigation />
       </MemoryRouter>
     );
     expect(screen.getByText('HOME')).toBeInTheDocument();
+    expect(screen.getByText('SCHEDULE')).toBeInTheDocument();
     expect(screen.getByText('QUESTS')).toBeInTheDocument();
     expect(screen.getByText('SKILLS')).toBeInTheDocument();
-    expect(screen.getByText('AI SYSTEM')).toBeInTheDocument();
+    expect(screen.getByText('AI')).toBeInTheDocument();
     expect(screen.getByText('PROFILE')).toBeInTheDocument();
   });
 

@@ -1,13 +1,14 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import { Bot, GitBranch, Home, Swords, User } from 'lucide-react';
+import { Bot, CalendarDays, GitBranch, Home, Swords, User } from 'lucide-react';
 
 export default function BottomNavigation({ onTap }) {
   const tabs = [
     { to: '/dashboard', label: 'HOME', icon: Home },
+    { to: '/schedule', label: 'SCHEDULE', icon: CalendarDays },
     { to: '/missions', label: 'QUESTS', icon: Swords },
     { to: '/skills', label: 'SKILLS', icon: GitBranch },
-    { to: '/ai', label: 'AI SYSTEM', icon: Bot, isAi: true },
+    { to: '/ai', label: 'AI', icon: Bot, isAi: true },
     { to: '/profile', label: 'PROFILE', icon: User },
   ];
 

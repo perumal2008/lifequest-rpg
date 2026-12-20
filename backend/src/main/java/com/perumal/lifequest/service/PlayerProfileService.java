@@ -217,12 +217,12 @@ public class PlayerProfileService {
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "Player profile not found"));
         levelAndClassService.recalculateLevel(profile);
 
-        Map<String, Object> xpSummary = xpLedgerService.getSummary(userId);
+        Map<String, Object> xpSummary = xpLedgerService.getWindowSummary(userId, profile.getTotalXp());
         List<Mission> activeMissions = missionRepository.findByUserIdAndStatus(userId, Enums.MissionStatus.ACTIVE);
         List<Mission> availableMissions = missionRepository.findByUserIdAndStatus(userId, Enums.MissionStatus.AVAILABLE);
-        long completedCount = completionRepository.findByUserIdOrderByCompletedAtDesc(userId).size();
+        long completedCount = completionRepository.countByUserId(userId);
         long skillsUnlocked = userSkillRepository.countByUserIdAndStatus(userId, Enums.SkillStatus.UNLOCKED);
-        long achievementsUnlocked = userAchievementRepository.findByUserIdOrderByUnlockedAtDesc(userId).size();
+        long achievementsUnlocked = userAchievementRepository.countByUserId(userId);
 
         Map<String, Object> stats = new LinkedHashMap<>();
         stats.put("playerName", profile.getPlayerName());

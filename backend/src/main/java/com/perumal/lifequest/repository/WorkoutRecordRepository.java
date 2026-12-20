@@ -11,6 +11,7 @@ import java.util.Optional;
 public interface WorkoutRecordRepository extends MongoRepository<WorkoutRecord, String> {
     Optional<WorkoutRecord> findFirstByUserIdAndRecordTypeOrderByCreatedAtDesc(String userId, String recordType);
     List<WorkoutRecord> findByUserIdAndRecordTypeOrderByCreatedAtDesc(String userId, String recordType);
+    long countByUserIdAndRecordTypeAndStatus(String userId, String recordType, Enums.WorkoutStatus status);
     Optional<WorkoutRecord> findByIdAndUserId(String id, String userId);
     List<WorkoutRecord> findByUserIdAndRecordTypeAndStatusAndCompletedAtBetween(
             String userId, String recordType, Enums.WorkoutStatus status, Instant start, Instant end);

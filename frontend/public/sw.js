@@ -1,5 +1,5 @@
 /* LIFEQUEST PWA Service Worker — static shell only, NEVER caches API/auth data */
-const CACHE_VERSION = 'v3';
+const CACHE_VERSION = 'v4';
 const STATIC_CACHE = `lifequest-static-${CACHE_VERSION}`;
 const PRECACHE_URLS = [
   '/offline.html',

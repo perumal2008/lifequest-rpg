@@ -59,32 +59,64 @@ public class AchievementService {
         this.notificationService = notificationService;
     }
 
+    private static final long CATALOG_TTL_MS = 300_000L;
+    private volatile List<AchievementCatalog> cachedCatalog = List.of();
+    private volatile long catalogCachedAt = 0L;
+    private volatile List<SkillCatalog> cachedSkills = List.of();
+    private volatile long skillsCachedAt = 0L;
+
+    private List<AchievementCatalog> getCatalog() {
+        long now = System.currentTimeMillis();
+        List<AchievementCatalog> snap = cachedCatalog;
+        if (snap.isEmpty() || (now - catalogCachedAt) > CATALOG_TTL_MS) {
+            snap = catalogRepository.findAll();
+            cachedCatalog = snap;
+            catalogCachedAt = now;
+        }
+        return snap;
+    }
+
+    private List<SkillCatalog> getSkillsCatalog() {
+        long now = System.currentTimeMillis();
+        List<SkillCatalog> snap = cachedSkills;
+        if (snap.isEmpty() || (now - skillsCachedAt) > CATALOG_TTL_MS) {
+            snap = skillCatalogRepository.findAll();
+            cachedSkills = snap;
+            skillsCachedAt = now;
+        }
+        return snap;
+    }
+
     public List<UserAchievement> evaluateAndUnlock(String userId) {
-        List<AchievementCatalog> catalog = catalogRepository.findAll();
+        List<AchievementCatalog> catalog = getCatalog();
         PlayerProfile profile = profileRepository.findByUserId(userId).orElse(null);
         if (profile == null) return List.of();
 
-        long missionsDone = missionCompletionRepository.findByUserIdOrderByCompletedAtDesc(userId).size();
+        long missionsDone = missionCompletionRepository.countByUserId(userId);
         List<XpTransaction> txs = xpTransactionRepository.findByUserIdOrderByCompletionTimestampDesc(userId);
         List<UserSkill> unlockedSkills = userSkillRepository.findByUserId(userId).stream()
                 .filter(s -> s.getStatus() == Enums.SkillStatus.UNLOCKED)
                 .toList();
-        Set<String> aiSkillCodes = skillCatalogRepository.findAll().stream()
+        List<SkillCatalog> allSkills = getSkillsCatalog();
+        Set<String> aiSkillCodes = allSkills.stream()
                 .filter(s -> s.getTreeCategory() == Enums.SkillTreeCategory.AI_ML_LLMS)
                 .map(SkillCatalog::getCode)
                 .collect(Collectors.toSet());
-        Set<String> commSkillCodes = skillCatalogRepository.findAll().stream()
+        Set<String> commSkillCodes = allSkills.stream()
                 .filter(s -> s.getTreeCategory() == Enums.SkillTreeCategory.COMMUNICATION)
                 .map(SkillCatalog::getCode)
                 .collect(Collectors.toSet());
-        long workoutsDone = workoutRepository.findByUserIdAndRecordTypeOrderByCreatedAtDesc(userId, "WORKOUT_MISSION")
+        long workoutsDone = workoutRepository.countByUserIdAndRecordTypeAndStatus(
+                userId, "WORKOUT_MISSION", Enums.WorkoutStatus.COMPLETED);
+
+        Set<String> alreadyUnlocked = userAchievementRepository.findByUserIdOrderByUnlockedAtDesc(userId)
                 .stream()
-                .filter(w -> w.getStatus() == Enums.WorkoutStatus.COMPLETED)
-                .count();
+                .map(UserAchievement::getAchievementCode)
+                .collect(Collectors.toSet());
 
         List<UserAchievement> newlyUnlocked = new ArrayList<>();
         for (AchievementCatalog item : catalog) {
-            if (userAchievementRepository.existsByUserIdAndAchievementCode(userId, item.getCode())) {
+            if (alreadyUnlocked.contains(item.getCode())) {
                 continue;
             }
             String evidence = checkCondition(item, profile, missionsDone, txs, unlockedSkills, aiSkillCodes, commSkillCodes, workoutsDone);
@@ -100,6 +132,7 @@ public class AchievementService {
                 ua.setEvidence(evidence);
                 ua.setUnlockedAt(Instant.now());
                 userAchievementRepository.save(ua);
+                alreadyUnlocked.add(item.getCode());
                 newlyUnlocked.add(ua);
 
                 notificationService.notifyIfEnabled(
@@ -171,7 +204,7 @@ public class AchievementService {
     }
 
     public List<Map<String, Object>> getAllForUser(String userId) {
-        List<AchievementCatalog> catalog = catalogRepository.findAll();
+        List<AchievementCatalog> catalog = getCatalog();
         Map<String, UserAchievement> unlockedMap = userAchievementRepository.findByUserIdOrderByUnlockedAtDesc(userId)
                 .stream()
                 .collect(Collectors.toMap(UserAchievement::getAchievementCode, u -> u, (a, b) -> a));

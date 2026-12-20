@@ -241,21 +241,38 @@ public class XpLedgerService {
     }
 
     public Map<String, Object> getSummary(String userId) {
+        PlayerProfile profile = profileRepository.findByUserId(userId).orElse(null);
+        return getWindowSummary(userId, profile != null ? profile.getTotalXp() : 0L, true);
+    }
+
+    /** Fast indexed window summary for dashboard/stats (avoids scanning full XP history into RAM). */
+    public Map<String, Object> getWindowSummary(String userId, long authoritativeTotalXp) {
+        return getWindowSummary(userId, authoritativeTotalXp, false);
+    }
+
+    private Map<String, Object> getWindowSummary(String userId, long authoritativeTotalXp, boolean includeAllCategoryBreakdown) {
         Instant now = Instant.now();
         LocalDate today = now.atZone(ZoneOffset.UTC).toLocalDate();
         Instant startOfDay = today.atStartOfDay(ZoneOffset.UTC).toInstant();
         Instant startOfWeek = today.minusDays(6).atStartOfDay(ZoneOffset.UTC).toInstant();
         Instant startOfMonth = today.withDayOfMonth(1).atStartOfDay(ZoneOffset.UTC).toInstant();
+        Instant earliest = startOfWeek.isBefore(startOfMonth) ? startOfWeek : startOfMonth;
 
-        List<XpTransaction> all = xpRepository.findByUserIdOrderByCompletionTimestampDesc(userId);
+        Query q = new Query(Criteria.where("userId").is(userId));
+        if (!includeAllCategoryBreakdown) {
+            q.addCriteria(Criteria.where("completionTimestamp").gte(earliest));
+        }
+        q.fields().include("xpAmount").include("activityCategory").include("completionTimestamp");
+        List<XpTransaction> rows = mongoTemplate.find(q, XpTransaction.class);
+
         long dailyXp = 0L;
         long weeklyXp = 0L;
         long monthlyXp = 0L;
-        long totalXp = 0L;
+        long scannedTotal = 0L;
         Map<String, Long> byCategory = new LinkedHashMap<>();
 
-        for (XpTransaction tx : all) {
-            totalXp += tx.getXpAmount();
+        for (XpTransaction tx : rows) {
+            scannedTotal += tx.getXpAmount();
             Instant ts = tx.getCompletionTimestamp();
             if (ts != null) {
                 if (!ts.isBefore(startOfDay)) dailyXp += tx.getXpAmount();
@@ -266,12 +283,16 @@ public class XpLedgerService {
             byCategory.merge(cat, tx.getXpAmount(), Long::sum);
         }
 
+        long txCount = includeAllCategoryBreakdown
+                ? rows.size()
+                : mongoTemplate.count(new Query(Criteria.where("userId").is(userId)), XpTransaction.class);
+
         Map<String, Object> summary = new LinkedHashMap<>();
         summary.put("dailyXp", dailyXp);
         summary.put("weeklyXp", weeklyXp);
         summary.put("monthlyXp", monthlyXp);
-        summary.put("totalXp", totalXp);
-        summary.put("transactionCount", all.size());
+        summary.put("totalXp", includeAllCategoryBreakdown ? scannedTotal : authoritativeTotalXp);
+        summary.put("transactionCount", (int) txCount);
         summary.put("categoryBreakdown", byCategory);
         return summary;
     }

@@ -40,8 +40,23 @@ public class SkillTreeService {
         this.auditLogService = auditLogService;
     }
 
+    private static final long CATALOG_TTL_MS = 300_000L;
+    private volatile List<SkillCatalog> cachedCatalog = List.of();
+    private volatile long catalogCachedAt = 0L;
+
+    private List<SkillCatalog> getCatalog() {
+        long now = System.currentTimeMillis();
+        List<SkillCatalog> snap = cachedCatalog;
+        if (snap.isEmpty() || (now - catalogCachedAt) > CATALOG_TTL_MS) {
+            snap = skillCatalogRepository.findAllByOrderByTreeCategoryAscTierAsc();
+            cachedCatalog = snap;
+            catalogCachedAt = now;
+        }
+        return snap;
+    }
+
     public List<Map<String, Object>> getAllSkillsForUser(String userId) {
-        List<SkillCatalog> catalog = skillCatalogRepository.findAllByOrderByTreeCategoryAscTierAsc();
+        List<SkillCatalog> catalog = getCatalog();
         Map<String, UserSkill> userMap = userSkillRepository.findByUserId(userId)
                 .stream()
                 .collect(Collectors.toMap(UserSkill::getSkillCode, s -> s, (a, b) -> a));
@@ -81,7 +96,7 @@ public class SkillTreeService {
     }
 
     public Map<String, Object> getProgressSummary(String userId) {
-        List<SkillCatalog> catalog = skillCatalogRepository.findAllByOrderByTreeCategoryAscTierAsc();
+        List<SkillCatalog> catalog = getCatalog();
         Set<String> unlockedCodes = userSkillRepository.findByUserId(userId).stream()
                 .filter(s -> s.getStatus() == Enums.SkillStatus.UNLOCKED)
                 .map(UserSkill::getSkillCode)

@@ -116,14 +116,26 @@ public class ReadingQuestService {
         this.mongoTemplate = mongoTemplate;
     }
 
+    private static final long REWARD_CACHE_TTL_MS = 300_000L;
+    private volatile Map<String, Long> cachedRewards = null;
+    private volatile long rewardsCachedAt = 0L;
+
     public Map<String, Long> getRewardTable() {
-        return configRepository.findById("global")
+        long now = System.currentTimeMillis();
+        Map<String, Long> snap = cachedRewards;
+        if (snap != null && (now - rewardsCachedAt) <= REWARD_CACHE_TTL_MS) {
+            return new LinkedHashMap<>(snap);
+        }
+        Map<String, Long> loaded = configRepository.findById("global")
                 .map(cfg -> {
                     Map<String, Long> merged = new LinkedHashMap<>(DEFAULT_REWARDS);
                     if (cfg.getRewardTable() != null) merged.putAll(cfg.getRewardTable());
                     return merged;
                 })
                 .orElseGet(() -> new LinkedHashMap<>(DEFAULT_REWARDS));
+        cachedRewards = loaded;
+        rewardsCachedAt = now;
+        return new LinkedHashMap<>(loaded);
     }
 
     public Map<String, Long> updateRewardTable(String userId, Map<String, Long> updates) {
@@ -145,14 +157,20 @@ public class ReadingQuestService {
         cfg.setRewardTable(merged);
         cfg.setUpdatedAt(Instant.now());
         configRepository.save(cfg);
+        cachedRewards = new LinkedHashMap<>(merged);
+        rewardsCachedAt = System.currentTimeMillis();
 
         // Apply updated rewards to this user's NOT_STARTED / IN_PROGRESS quests (never alter completed history)
         List<ReadingQuest> quests = questRepository.findByUserIdOrderByCreatedAtAsc(userId);
+        List<ReadingQuest> toSave = new ArrayList<>();
         for (ReadingQuest q : quests) {
             if (!"COMPLETED".equals(q.getStatus()) && merged.containsKey(q.getCategory())) {
                 q.setXpReward(merged.get(q.getCategory()));
-                questRepository.save(q);
+                toSave.add(q);
             }
+        }
+        if (!toSave.isEmpty()) {
+            questRepository.saveAll(toSave);
         }
         auditLogService.record(userId, "READING_REWARD_CONFIG_UPDATED", "reading_quest_configs", "global",
                 "Updated configurable Government Reading Quest XP rewards");
@@ -161,10 +179,16 @@ public class ReadingQuestService {
 
     public List<ReadingQuest> listForUser(String userId) {
         List<ReadingQuest> existing = questRepository.findByUserIdOrderByCreatedAtAsc(userId);
-        Map<String, Long> rewards = getRewardTable();
         if (existing.size() < SEED_QUESTS.size()) {
+            Map<String, Long> rewards = getRewardTable();
+            java.util.Set<String> presentCodes = new java.util.HashSet<>();
+            for (ReadingQuest q : existing) {
+                if (q.getQuestCode() != null) presentCodes.add(q.getQuestCode());
+            }
+            List<ReadingQuest> missing = new ArrayList<>();
+            Instant now = Instant.now();
             for (QuestSeed s : SEED_QUESTS) {
-                if (questRepository.findByUserIdAndQuestCode(userId, s.code()).isEmpty()) {
+                if (!presentCodes.contains(s.code())) {
                     ReadingQuest q = new ReadingQuest();
                     q.setUserId(userId);
                     q.setQuestCode(s.code());
@@ -178,15 +202,18 @@ public class ReadingQuestService {
                     q.setProgressPercent(0);
                     q.setStatus("NOT_STARTED");
                     q.setRepeatable(false);
-                    q.setCreatedAt(Instant.now());
-                    try {
-                        questRepository.save(q);
-                    } catch (DuplicateKeyException ignored) {
-                        // Safe under concurrent page loads
-                    }
+                    q.setCreatedAt(now);
+                    missing.add(q);
                 }
             }
-            existing = questRepository.findByUserIdOrderByCreatedAtAsc(userId);
+            if (!missing.isEmpty()) {
+                try {
+                    questRepository.saveAll(missing);
+                } catch (DuplicateKeyException ignored) {
+                    // Safe under concurrent page loads
+                }
+                existing = questRepository.findByUserIdOrderByCreatedAtAsc(userId);
+            }
         }
         return existing;
     }

@@ -12,15 +12,23 @@ export default function NotificationsPage() {
   const { refreshGameHud } = useGameUi();
   const [items, setItems] = useState([]);
   const [prefs, setPrefs] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   const load = async () => {
+    setLoading(true);
+    setError('');
     try {
       const res = await apiClient.get('/notifications');
       setItems(res.data.data.items || []);
       setPrefs(res.data.data.preferences || {});
       refreshGameHud();
     } catch (err) {
-      addToast(extractErrorMessage(err), 'error');
+      const msg = extractErrorMessage(err);
+      setError(msg);
+      addToast(msg, 'error');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -52,6 +60,15 @@ export default function NotificationsPage() {
 
   return (
     <AppShell title="Notification Centre">
+      {error && (
+        <div className="alert alert-danger" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+          <span>{error}</span>
+          <button type="button" className="btn btn-sm" onClick={load}>Retry</button>
+        </div>
+      )}
+      {loading && items.length === 0 && !prefs ? (
+        <div className="rpg-card" style={{ height: 140, marginBottom: 14, opacity: 0.6 }} />
+      ) : null}
       <div className="grid-2">
         <NotificationPanel
           items={items}

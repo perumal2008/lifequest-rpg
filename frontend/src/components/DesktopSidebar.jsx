@@ -6,6 +6,7 @@ import {
   BookOpen,
   Bot,
   Briefcase,
+  CalendarDays,
   ChevronLeft,
   ChevronRight,
   Compass,
@@ -31,6 +32,7 @@ export default function DesktopSidebar({
 }) {
   const navItems = [
     { to: '/dashboard', label: 'Character', icon: User },
+    { to: '/schedule', label: 'Schedule', icon: CalendarDays },
     { to: '/career', label: 'Government Jobs', icon: Briefcase },
     { to: '/ai/modes', label: 'Exam Preparation', icon: Compass },
     { to: '/syllabus', label: 'Syllabus', icon: BookOpen },

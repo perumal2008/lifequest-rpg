@@ -9,6 +9,7 @@ import java.util.Optional;
 
 public interface MissionCompletionRepository extends MongoRepository<MissionCompletion, String> {
     boolean existsByUserIdAndMissionId(String userId, String missionId);
+    long countByUserId(String userId);
     Optional<MissionCompletion> findByUserIdAndMissionId(String userId, String missionId);
     List<MissionCompletion> findByUserIdOrderByCompletedAtDesc(String userId);
     List<MissionCompletion> findByUserIdAndCompletedAtBetween(String userId, Instant start, Instant end);

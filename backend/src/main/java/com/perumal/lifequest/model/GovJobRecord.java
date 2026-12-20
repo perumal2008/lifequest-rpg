@@ -1,18 +1,18 @@
 package com.perumal.lifequest.model;
 
 import org.springframework.data.annotation.Id;
-import org.springframework.data.mongodb.core.index.Indexed;
+import org.springframework.data.mongodb.core.index.CompoundIndex;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.Instant;
 
 @Document(collection = "gov_jobs")
+@CompoundIndex(name = "gov_job_user_updated", def = "{'userId': 1, 'updatedAt': -1}")
 public class GovJobRecord {
 
     @Id
     private String id;
 
-    @Indexed
     private String userId;
 
     private String recruitmentName;

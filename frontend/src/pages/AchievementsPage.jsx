@@ -9,12 +9,23 @@ export default function AchievementsPage() {
   const { addToast } = useToast();
   const [items, setItems] = useState([]);
   const [category, setCategory] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
-  useEffect(() => {
+  const load = () => {
+    setLoading(true);
+    setError('');
     apiClient.get('/achievements')
       .then((res) => setItems(res.data.data || []))
-      .catch((err) => addToast(extractErrorMessage(err), 'error'));
-  }, []);
+      .catch((err) => {
+        const msg = extractErrorMessage(err);
+        setError(msg);
+        addToast(msg, 'error');
+      })
+      .finally(() => setLoading(false));
+  };
+
+  useEffect(() => { load(); }, []);
 
   const filtered = category ? items.filter((i) => i.category === category) : items;
   const unlockedCount = items.filter((i) => i.unlocked).length;
@@ -54,9 +65,24 @@ export default function AchievementsPage() {
         </div>
       </div>
 
-      <div className="grid-3">
-        {filtered.map((a) => <AchievementBadge key={a.code} achievement={a} />)}
-      </div>
+      {error && (
+        <div className="alert alert-danger" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+          <span>{error}</span>
+          <button type="button" className="btn btn-sm" onClick={load}>Retry</button>
+        </div>
+      )}
+
+      {loading ? (
+        <div className="grid-3">
+          {[1, 2, 3, 4, 5, 6].map((n) => (
+            <div key={n} className="rpg-card" style={{ height: 112, opacity: 0.55 }} />
+          ))}
+        </div>
+      ) : (
+        <div className="grid-3">
+          {filtered.map((a) => <AchievementBadge key={a.code} achievement={a} />)}
+        </div>
+      )}
     </AppShell>
   );
 }

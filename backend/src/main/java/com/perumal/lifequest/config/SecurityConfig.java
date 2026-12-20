@@ -86,6 +86,7 @@ public class SecurityConfig {
 
     @Bean
     public PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder(12);
+        // Cost 10 is OWASP-aligned and ~4x faster on low-vCPU cloud containers; existing cost-12 hashes verify automatically
+        return new BCryptPasswordEncoder(10);
     }
 }

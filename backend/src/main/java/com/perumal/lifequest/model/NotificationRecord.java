@@ -2,12 +2,16 @@ package com.perumal.lifequest.model;
 
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.index.CompoundIndex;
+import org.springframework.data.mongodb.core.index.CompoundIndexes;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.Instant;
 
 @Document(collection = "notifications")
-@CompoundIndex(name = "user_notif_idx", def = "{'userId': 1, 'read': 1, 'createdAt': -1}")
+@CompoundIndexes({
+    @CompoundIndex(name = "user_notif_idx", def = "{'userId': 1, 'read': 1, 'createdAt': -1}"),
+    @CompoundIndex(name = "user_created_idx", def = "{'userId': 1, 'createdAt': -1}")
+})
 public class NotificationRecord {
     @Id
     private String id;

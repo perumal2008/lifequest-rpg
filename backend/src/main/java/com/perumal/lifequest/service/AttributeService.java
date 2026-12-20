@@ -37,7 +37,7 @@ public class AttributeService {
         for (CharacterAttribute attr : existing) {
             present.add(attr.getAttributeKey());
         }
-        boolean added = false;
+        java.util.List<CharacterAttribute> toCreate = new java.util.ArrayList<>();
         for (Enums.AttributeKey key : Enums.AttributeKey.values()) {
             if (!present.contains(key)) {
                 CharacterAttribute attr = new CharacterAttribute();
@@ -46,11 +46,14 @@ public class AttributeService {
                 attr.setDisplayName(key.getDisplayName());
                 attr.setCurrentScore(null);
                 attr.setStatus(Enums.AttributeStatus.UNKNOWN);
-                attributeRepository.save(attr);
-                added = true;
+                toCreate.add(attr);
             }
         }
-        return added ? attributeRepository.findByUserIdOrderByAttributeKeyAsc(userId) : existing;
+        if (!toCreate.isEmpty()) {
+            attributeRepository.saveAll(toCreate);
+            return attributeRepository.findByUserIdOrderByAttributeKeyAsc(userId);
+        }
+        return existing;
     }
 
     public CharacterAttribute assessAttribute(String userId, Enums.AttributeKey key, RpgDtos.AttributeAssessmentRequest req) {

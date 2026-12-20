@@ -7,10 +7,12 @@ import com.perumal.lifequest.model.Enums;
 import com.perumal.lifequest.service.AttributeService;
 import com.perumal.lifequest.service.AuditLogService;
 import com.perumal.lifequest.service.PlayerProfileService;
+import com.perumal.lifequest.service.ScheduleService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -20,14 +22,32 @@ public class PlayerController {
 
     private final PlayerProfileService playerProfileService;
     private final AttributeService attributeService;
+    private final ScheduleService scheduleService;
     private final AuditLogService auditLogService;
 
     public PlayerController(PlayerProfileService playerProfileService,
                             AttributeService attributeService,
+                            ScheduleService scheduleService,
                             AuditLogService auditLogService) {
         this.playerProfileService = playerProfileService;
         this.attributeService = attributeService;
+        this.scheduleService = scheduleService;
         this.auditLogService = auditLogService;
+    }
+
+    /** Single-round-trip critical dashboard bootstrap (Stage 1 + today's timetable). */
+    @GetMapping("/dashboard-bootstrap")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> getDashboardBootstrap() {
+        String userId = auditLogService.currentUserId();
+        Map<String, Object> stats = playerProfileService.getStats(userId);
+        Map<String, Object> profileView = playerProfileService.getProfileView(userId);
+        Map<String, Object> schedule = scheduleService.getScheduleView(userId, null, null, stats);
+
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("stats", stats);
+        payload.put("profileView", profileView);
+        payload.put("schedule", schedule);
+        return ResponseEntity.ok(ApiResponse.ok(payload));
     }
 
     @GetMapping("/profile")

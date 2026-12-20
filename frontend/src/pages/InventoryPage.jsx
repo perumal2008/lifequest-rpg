@@ -12,8 +12,12 @@ export default function InventoryPage() {
   const [profile, setProfile] = useState(null);
   const [skills, setSkills] = useState([]);
   const [achievements, setAchievements] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   const load = async () => {
+    setLoading(true);
+    setError('');
     try {
       const [pRes, sRes, aRes] = await Promise.all([
         apiClient.get('/player/profile'),
@@ -24,7 +28,11 @@ export default function InventoryPage() {
       setSkills((sRes.data.data || []).filter((s) => s.status === 'UNLOCKED'));
       setAchievements((aRes.data.data || []).filter((a) => a.unlocked));
     } catch (err) {
-      addToast(extractErrorMessage(err), 'error');
+      const msg = extractErrorMessage(err);
+      setError(msg);
+      addToast(msg, 'error');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -46,6 +54,15 @@ export default function InventoryPage() {
       <div className="alert alert-info">
         Honest Inventory: Only genuinely earned trophies, unlocked skill seals, rank titles, and selectable character crests appear here—never fabricated RPG loot.
       </div>
+      {error && (
+        <div className="alert alert-danger" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <span>{error}</span>
+          <button type="button" className="btn btn-sm" onClick={load}>Retry</button>
+        </div>
+      )}
+      {loading && !profile ? (
+        <div className="rpg-card" style={{ height: 140, opacity: 0.6 }} />
+      ) : null}
 
       {/* Equipment-Style Crest Slots */}
       <div className="rpg-card gold-frame">

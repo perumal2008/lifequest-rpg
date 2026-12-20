@@ -6,6 +6,10 @@ import com.perumal.lifequest.model.NotificationRecord;
 import com.perumal.lifequest.model.UserAccount;
 import com.perumal.lifequest.repository.NotificationRepository;
 import com.perumal.lifequest.repository.UserAccountRepository;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
@@ -19,11 +23,14 @@ public class NotificationService {
 
     private final NotificationRepository notificationRepository;
     private final UserAccountRepository userAccountRepository;
+    private final MongoTemplate mongoTemplate;
 
     public NotificationService(NotificationRepository notificationRepository,
-                               UserAccountRepository userAccountRepository) {
+                               UserAccountRepository userAccountRepository,
+                               MongoTemplate mongoTemplate) {
         this.notificationRepository = notificationRepository;
         this.userAccountRepository = userAccountRepository;
+        this.mongoTemplate = mongoTemplate;
     }
 
     public void notifyIfEnabled(String userId, Enums.NotificationType type, String title, String message, String actionRoute) {
@@ -54,14 +61,22 @@ public class NotificationService {
             case LEVEL_UP -> prefs.isLevelUpEvents();
             case ACHIEVEMENT_UNLOCK -> prefs.isAchievementUnlocks();
             case WORKOUT_REMINDER -> prefs.isWorkoutReminders();
+            case SCHEDULE_REMINDER -> prefs.isDailyReminders();
         };
     }
 
     public Map<String, Object> listForUser(String userId) {
-        List<NotificationRecord> items = notificationRepository.findByUserIdOrderByCreatedAtDesc(userId);
+        Query q = new Query(Criteria.where("userId").is(userId))
+                .with(Sort.by(Sort.Direction.DESC, "createdAt"))
+                .limit(50);
+        List<NotificationRecord> items = mongoTemplate.find(q, NotificationRecord.class);
         long unread = notificationRepository.countByUserIdAndReadFalse(userId);
-        UserAccount user = userAccountRepository.findById(userId)
-                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "User not found"));
+        Query uq = new Query(Criteria.where("_id").is(userId));
+        uq.fields().include("notificationPreferences");
+        UserAccount user = mongoTemplate.findOne(uq, UserAccount.class);
+        if (user == null) {
+            throw new BusinessException(HttpStatus.NOT_FOUND, "User not found");
+        }
         Map<String, Object> res = new LinkedHashMap<>();
         res.put("items", items);
         res.put("unreadCount", unread);

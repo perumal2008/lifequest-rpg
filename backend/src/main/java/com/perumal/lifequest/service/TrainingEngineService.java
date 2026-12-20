@@ -118,7 +118,9 @@ public class TrainingEngineService {
     public Map<String, Object> getDashboard(String userId) {
         PhysicalProgressState state = getOrCreateState(userId);
         TrainingSession today = getOrGenerateTodaySession(userId, state, LocalDate.now(ZoneOffset.UTC));
-        List<TrainingSession> history = sessionRepository.findByUserIdOrderBySessionDateDesc(userId);
+        Query historySummaryQ = new Query(Criteria.where("userId").is(userId));
+        historySummaryQ.fields().include("status").include("totalXpEarned");
+        List<TrainingSession> history = mongoTemplate.find(historySummaryQ, TrainingSession.class);
         List<PersonalRecord> prs = prRepository.findByUserIdOrderByAchievedAtDesc(userId);
         long totalWorkoutXp = history.stream().mapToLong(TrainingSession::getTotalXpEarned).sum();
 
