@@ -1,0 +1,143 @@
+.boss-raid-hero {
+  position: relative;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid rgba(150, 87, 255, 0.55);
+  background: linear-gradient(135deg, rgba(6, 17, 42, 0.94), rgba(20, 10, 44, 0.94));
+  box-shadow: 0 0 28px rgba(150, 87, 255, 0.22), inset 0 0 36px rgba(36, 206, 255, 0.12);
+}
+
+.boss-raid-hero.hit-shake {
+  animation: bossHitShake 0.42s ease;
+  box-shadow: 0 0 42px rgba(255, 82, 119, 0.55), inset 0 0 40px rgba(255, 82, 119, 0.28);
+}
+
+@keyframes bossHitShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-7px) scale(1.006); }
+  40% { transform: translateX(7px) scale(1.006); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+
+.boss-raid-art-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 310px;
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid rgba(36, 206, 255, 0.4);
+  background: #04091a;
+}
+
+.boss-raid-art-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.35s ease, filter 0.22s ease;
+}
+
+.boss-raid-hero:hover .boss-raid-art-wrap img {
+  transform: scale(1.03);
+}
+
+.boss-raid-art-wrap.flash img {
+  filter: brightness(1.8) saturate(1.4) hue-rotate(-25deg);
+}
+
+.boss-damage-float {
+  position: absolute;
+  top: 34%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-family: var(--font-display);
+  font-size: clamp(28px, 4vw, 44px);
+  font-weight: 900;
+  color: #FFCA65;
+  text-shadow: 0 0 18px rgba(255, 82, 119, 0.9), 0 3px 12px rgba(0, 0, 0, 0.95);
+  pointer-events: none;
+  z-index: 5;
+  animation: damageFloatUp 1.15s ease-out forwards;
+}
+
+@keyframes damageFloatUp {
+  0% { opacity: 0; transform: translate(-50%, -20%) scale(0.75); }
+  20% { opacity: 1; transform: translate(-50%, -50%) scale(1.18); }
+  100% { opacity: 0; transform: translate(-50%, -140%) scale(0.95); }
+}
+
+.boss-hp-track {
+  position: relative;
+  width: 100%;
+  height: 18px;
+  border-radius: 999px;
+  background: rgba(5, 10, 26, 0.92);
+  border: 1px solid rgba(255, 82, 119, 0.45);
+  overflow: hidden;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.7);
+}
+
+.boss-hp-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #FF3B6B 0%, #9657FF 55%, #24CEFF 100%);
+  box-shadow: 0 0 16px rgba(255, 82, 119, 0.65);
+  transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.boss-hp-fill.defeated {
+  background: linear-gradient(90deg, #1EA87A, #39E6AD);
+  box-shadow: 0 0 14px rgba(57, 230, 173, 0.5);
+}
+
+.boss-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px;
+}
+
+.boss-raid-card {
+  position: relative;
+  border-radius: 14px;
+  overflow: hidden;
+  background: rgba(4, 15, 38, 0.88);
+  border: 1px solid rgba(36, 206, 255, 0.28);
+  cursor: pointer;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  text-align: left;
+  padding: 0;
+  color: inherit;
+  width: 100%;
+}
+
+.boss-raid-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(150, 87, 255, 0.72);
+  box-shadow: 0 8px 24px rgba(150, 87, 255, 0.22);
+}
+
+.boss-raid-card.selected {
+  border-color: #24CEFF;
+  box-shadow: 0 0 0 1px #24CEFF, 0 0 22px rgba(36, 206, 255, 0.3);
+}
+
+.boss-raid-card-thumb {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  display: block;
+  background: #030816;
+}
+
+@media (max-width: 900px) {
+  .boss-hero-split {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+[data-reduced-motion="true"] .boss-raid-hero.hit-shake,
+[data-reduced-motion="true"] .boss-damage-float {
+  animation: none !important;
+}

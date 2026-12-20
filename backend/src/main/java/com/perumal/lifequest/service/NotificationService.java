@@ -62,6 +62,8 @@ public class NotificationService {
             case ACHIEVEMENT_UNLOCK -> prefs.isAchievementUnlocks();
             case WORKOUT_REMINDER -> prefs.isWorkoutReminders();
             case SCHEDULE_REMINDER -> prefs.isDailyReminders();
+            case BOSS_DEFEATED -> prefs.isAchievementUnlocks();
+            case WEEKLY_CHALLENGE -> prefs.isWeeklyReports();
         };
     }
 

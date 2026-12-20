@@ -20,6 +20,7 @@ const AiLearningModesPage = lazy(() => import('./pages/AiLearningModesPage'));
 const AnalyticsPage = lazy(() => import('./pages/AnalyticsPage'));
 const AttributesPage = lazy(() => import('./pages/AttributesPage'));
 const BossBattlesPage = lazy(() => import('./pages/BossBattlesPage'));
+const BossRaidsPage = lazy(() => import('./pages/BossRaidsPage'));
 const CareerPage = lazy(() => import('./pages/CareerPage'));
 const DailyMissionsPage = lazy(() => import('./pages/DailyMissionsPage'));
 const DailySchedulePage = lazy(() => import('./pages/DailySchedulePage'));
@@ -88,6 +89,7 @@ export default function App() {
                   <Route path="/missions/monthly" element={<ProtectedRoute><MonthlyMissionsPage /></ProtectedRoute>} />
                   <Route path="/missions/boss" element={<ProtectedRoute><BossBattlesPage /></ProtectedRoute>} />
                   <Route path="/missions/bosses" element={<ProtectedRoute><BossBattlesPage /></ProtectedRoute>} />
+                  <Route path="/boss-raids" element={<ProtectedRoute><BossRaidsPage /></ProtectedRoute>} />
                   <Route path="/missions/:id" element={<ProtectedRoute><QuestDetailPage /></ProtectedRoute>} />
                   <Route path="/skills" element={<ProtectedRoute><SkillTreesPage /></ProtectedRoute>} />
                   <Route path="/syllabus" element={<ProtectedRoute><SkillTreesPage /></ProtectedRoute>} />
