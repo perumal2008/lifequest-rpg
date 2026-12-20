@@ -25,6 +25,8 @@ public class Mission {
     private long xpReward;
     private Enums.ActivityCategory activityCategory;
     private Enums.AttributeKey targetAttribute;
+    private Enums.SkillTreeCategory skillTreeCategory;
+    private String skillCode;
     private String completionCriteria;
     private String evidenceRequirements;
     private Instant dueDate;
@@ -60,6 +62,10 @@ public class Mission {
     public void setActivityCategory(Enums.ActivityCategory activityCategory) { this.activityCategory = activityCategory; }
     public Enums.AttributeKey getTargetAttribute() { return targetAttribute; }
     public void setTargetAttribute(Enums.AttributeKey targetAttribute) { this.targetAttribute = targetAttribute; }
+    public Enums.SkillTreeCategory getSkillTreeCategory() { return skillTreeCategory; }
+    public void setSkillTreeCategory(Enums.SkillTreeCategory skillTreeCategory) { this.skillTreeCategory = skillTreeCategory; }
+    public String getSkillCode() { return skillCode; }
+    public void setSkillCode(String skillCode) { this.skillCode = skillCode; }
     public String getCompletionCriteria() { return completionCriteria; }
     public void setCompletionCriteria(String completionCriteria) { this.completionCriteria = completionCriteria; }
     public String getEvidenceRequirements() { return evidenceRequirements; }

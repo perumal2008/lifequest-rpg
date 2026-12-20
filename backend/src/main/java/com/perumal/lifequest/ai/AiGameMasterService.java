@@ -152,45 +152,16 @@ public class AiGameMasterService {
     }
 
     public Map<String, Object> generateMissions(String userId, RpgDtos.AiGenerateMissionsRequest req) {
-        PlayerProfile profile = (PlayerProfile) playerProfileService.getProfileView(userId).get("profile");
-        List<CharacterAttribute> attrs = attributeService.getAllForUser(userId);
-        int count = req.count() != null ? Math.min(5, Math.max(1, req.count())) : 3;
-        Enums.AiLearningMode mode = req.learningMode() != null ? req.learningMode() : Enums.AiLearningMode.GENERAL_GM;
-
-        CharacterAttribute targetAttr = attrs.stream()
-                .filter(a -> a.getCurrentScore() == null)
-                .findFirst()
-                .orElse(attrs.get(0));
-
-        String topic = req.focusTopic() != null && !req.focusTopic().isBlank()
-                ? req.focusTopic().trim()
-                : (!profile.getTechnicalInterests().isEmpty() ? profile.getTechnicalInterests().get(0) : "Core Technical Mastery");
-
-        List<RpgDtos.CreateMissionRequest> drafts = new ArrayList<>();
-        for (int i = 0; i < count; i++) {
-            drafts.add(buildTailoredDraft(mode, topic, targetAttr.getAttributeKey(), i));
-        }
-
-        List<Mission> savedMissions = new ArrayList<>();
-        if (req.saveToBoard()) {
-            for (RpgDtos.CreateMissionRequest draft : drafts) {
-                savedMissions.add(missionEngineService.createMission(
-                        userId,
-                        draft,
-                        true,
-                        "Recommended for " + mode.name() + " to strengthen " + targetAttr.getDisplayName()
-                                + " (status: " + targetAttr.getStatus() + ")",
-                        null
-                ));
-            }
-        }
-
+        List<Mission> savedMissions = req.saveToBoard()
+                ? missionEngineService.generateSelectedQuests(userId)
+                : List.of();
         auditLogService.record(userId, "AI_MISSIONS_GENERATED", "missions", userId,
-                "Generated " + drafts.size() + " mission(s), savedToBoard=" + req.saveToBoard());
+                "Generated " + savedMissions.size() + " skill-linked mission(s), savedToBoard="
+                        + req.saveToBoard());
 
         Map<String, Object> res = new LinkedHashMap<>();
-        res.put("rationale", "Missions calibrated using actual stored interests (" + topic + ") and attribute gap (" + targetAttr.getDisplayName() + ").");
-        res.put("drafts", drafts);
+        res.put("rationale", "Missions are derived only from the user's saved Skill Tree preferences and existing skill catalog.");
+        res.put("drafts", List.of());
         res.put("savedMissions", savedMissions);
         return res;
     }

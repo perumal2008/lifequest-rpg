@@ -104,7 +104,14 @@ class LifequestProgressionAndAiUnitTest {
                 .andExpect(jsonPath("$.data.currentScore").value(62))
                 .andExpect(jsonPath("$.data.status").value("VERIFIED"));
 
-        // AI generate missions saves validated AVAILABLE missions
+        mockMvc.perform(put("/api/missions/preferences")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"selectedSkillTrees\":[\"CYBERSECURITY\"]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.saved").value(true));
+
+        // AI generate missions saves validated skill-linked AVAILABLE missions
         mockMvc.perform(post("/api/ai/generate-missions")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -125,5 +132,82 @@ class LifequestProgressionAndAiUnitTest {
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.fallbackUsed").value(true));
+    }
+
+    @Test
+    void skillQuestPreferencesGenerateOnlyFromExistingTreesAndPreventDuplicates() throws Exception {
+        mockMvc.perform(put("/api/missions/preferences")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"selectedSkillTrees\":[\"CYBERSECURITY\",\"APTITUDE\"]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.saved").value(true));
+
+        MvcResult first = mockMvc.perform(post("/api/missions/generate-selected")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andReturn();
+        JsonNode firstData = objectMapper.readTree(first.getResponse().getContentAsString()).get("data");
+        assertThat(firstData.size()).isGreaterThan(0);
+        assertThat(firstData.size()).isLessThanOrEqualTo(6);
+        for (JsonNode mission : firstData) {
+            assertThat(mission.get("skillTreeCategory").asText()).isIn("CYBERSECURITY", "APTITUDE");
+            assertThat(mission.get("skillCode").asText()).isNotBlank();
+        }
+
+        MvcResult second = mockMvc.perform(post("/api/missions/generate-selected")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andReturn();
+        JsonNode secondData = objectMapper.readTree(second.getResponse().getContentAsString()).get("data");
+        assertThat(secondData.size()).isEqualTo(0);
+
+        mockMvc.perform(put("/api/missions/preferences")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"selectedSkillTrees\":[]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.saved").value(true));
+
+        mockMvc.perform(get("/api/missions")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.content").isEmpty());
+    }
+
+    @Test
+    void verifiedSkillQuestCompletionAwardsXpOnlyOnce() throws Exception {
+        mockMvc.perform(put("/api/missions/preferences")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"selectedSkillTrees\":[\"APTITUDE\"]}"))
+                .andExpect(status().isOk());
+
+        MvcResult generated = mockMvc.perform(post("/api/missions/generate-selected")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andReturn();
+        JsonNode missions = objectMapper.readTree(generated.getResponse().getContentAsString()).get("data");
+        String missionId = missions.get(0).get("id").asText();
+
+        mockMvc.perform(post("/api/missions/" + missionId + "/activate")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("ACTIVE"));
+
+        String completion = "{\"evidence\":\"Solved 25 timed quantitative problems with 80 percent accuracy\",\"learningOutcome\":\"Improved percentage and ratio shortcut accuracy\",\"durationMinutesSpent\":45,\"clientSyncId\":\"quest-complete-1\"}";
+        mockMvc.perform(post("/api/missions/" + missionId + "/complete")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(completion))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.xpTransaction.xpAmount").isNumber());
+
+        mockMvc.perform(post("/api/missions/" + missionId + "/complete")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(completion))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.duplicateSynced").value(true));
     }
 }

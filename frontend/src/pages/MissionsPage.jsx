@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Bot, Dumbbell, Plus, Search, Swords } from 'lucide-react';
+import { Check, Dumbbell, RefreshCw, Save, Search, Swords } from 'lucide-react';
 import AppShell from '../components/AppShell';
 import EmptyState from '../components/EmptyState';
 import MissionCard from '../components/MissionCard';
@@ -30,24 +30,16 @@ export default function MissionsPage({ fixedCategory = null, pageTitle = 'Quest 
   const [statusFilter, setStatusFilter] = useState('');
   const [difficultySort, setDifficultySort] = useState('NONE');
   const [searchQuery, setSearchQuery] = useState('');
-  const [showCreate, setShowCreate] = useState(false);
   const [loading, setLoading] = useState(true);
-
-  const [form, setForm] = useState({
-    title: '',
-    category: fixedCategory || 'DAILY',
-    description: '',
-    difficulty: 'MEDIUM',
-    objective: '',
-    activityCategory: 'STUDY',
-    expectedDurationMinutes: 45,
-    completionCriteria: '',
-    evidenceRequirements: '',
-  });
+  const [skillData, setSkillData] = useState([]);
+  const [preferences, setPreferences] = useState({ configured: false, selectedSkillTrees: [], availableSkillTrees: [] });
+  const [selectedSkillTrees, setSelectedSkillTrees] = useState([]);
+  const [savingPreferences, setSavingPreferences] = useState(false);
+  const [generating, setGenerating] = useState(false);
+  const [completedMissions, setCompletedMissions] = useState([]);
 
   useEffect(() => {
     setCategoryFilter(fixedCategory || '');
-    setForm((f) => ({ ...f, category: fixedCategory || 'DAILY' }));
   }, [fixedCategory]);
 
   const loadMissions = async () => {
@@ -67,9 +59,30 @@ export default function MissionsPage({ fixedCategory = null, pageTitle = 'Quest 
     }
   };
 
+  const loadPreferences = async () => {
+    try {
+      const [preferenceRes, skillsRes, historyRes] = await Promise.all([
+        apiClient.get('/missions/preferences'),
+        apiClient.get('/skills'),
+        apiClient.get('/missions?status=COMPLETED&size=80'),
+      ]);
+      const preferenceData = preferenceRes.data.data || {};
+      setPreferences(preferenceData);
+      setSelectedSkillTrees(preferenceData.selectedSkillTrees || []);
+      setSkillData(skillsRes.data.data || []);
+      setCompletedMissions(historyRes.data.data.content || []);
+    } catch (err) {
+      addToast(extractErrorMessage(err), 'error');
+    }
+  };
+
   useEffect(() => {
     loadMissions();
   }, [fixedCategory, categoryFilter, statusFilter]);
+
+  useEffect(() => {
+    loadPreferences();
+  }, []);
 
   const displayedMissions = useMemo(() => {
     const rankOrder = { EASY: 1, MEDIUM: 2, ADAPTIVE: 2, HARD: 3, BOSS: 4 };
@@ -86,16 +99,60 @@ export default function MissionsPage({ fixedCategory = null, pageTitle = 'Quest 
     return list;
   }, [missions, searchQuery, difficultySort]);
 
-  const handleCreate = async (e) => {
-    e.preventDefault();
+  const treeNames = useMemo(() => {
+    const names = {};
+    skillData.forEach((skill) => {
+      if (skill.treeCategory) names[skill.treeCategory] = skill.treeDisplayName;
+    });
+    return names;
+  }, [skillData]);
+
+  const groupedMissions = useMemo(() => {
+    const groups = {};
+    displayedMissions.forEach((mission) => {
+      const key = mission.skillTreeCategory || 'OTHER';
+      if (!groups[key]) groups[key] = [];
+      groups[key].push(mission);
+    });
+    return groups;
+  }, [displayedMissions]);
+
+  const toggleSkillTree = (tree) => {
+    setSelectedSkillTrees((current) => (
+      current.includes(tree) ? current.filter((item) => item !== tree) : [...current, tree]
+    ));
+  };
+
+  const savePreferences = async () => {
+    setSavingPreferences(true);
     try {
-      await apiClient.post('/missions', { ...form, expectedDurationMinutes: Number(form.expectedDurationMinutes) });
-      addToast('Quest forged with backend-validated XP.', 'success');
-      setShowCreate(false);
-      setForm({ title: '', category: fixedCategory || 'DAILY', description: '', difficulty: 'MEDIUM', objective: '', activityCategory: 'STUDY', expectedDurationMinutes: 45, completionCriteria: '', evidenceRequirements: '' });
-      loadMissions();
+      await apiClient.put('/missions/preferences', { selectedSkillTrees });
+      setPreferences((current) => ({ ...current, configured: true, selectedSkillTrees }));
+      if (selectedSkillTrees.length > 0) {
+        await apiClient.post('/missions/generate-selected');
+        await Promise.all([loadMissions(), loadPreferences()]);
+        addToast('Training categories saved and skill-linked quests generated.', 'success');
+      } else {
+        await loadMissions();
+        addToast('Training categories cleared. No active quests will be assigned.', 'success');
+      }
     } catch (err) {
       addToast(extractErrorMessage(err), 'error');
+    } finally {
+      setSavingPreferences(false);
+    }
+  };
+
+  const generateSelectedQuests = async () => {
+    setGenerating(true);
+    try {
+      await apiClient.post('/missions/generate-selected');
+      addToast('Skill-linked quests generated for your saved categories.', 'success');
+      await Promise.all([loadMissions(), loadPreferences()]);
+    } catch (err) {
+      addToast(extractErrorMessage(err), 'error');
+    } finally {
+      setGenerating(false);
     }
   };
 
@@ -143,7 +200,48 @@ export default function MissionsPage({ fixedCategory = null, pageTitle = 'Quest 
         </div>
       )}
 
-      {/* Search, Filter & Forge Controls */}
+      <div className="rpg-card arcane-frame" style={{ padding: 14 }}>
+        <div className="card-header" style={{ marginBottom: 10 }}>
+          <div>
+            <h3 className="rpg-title" style={{ fontSize: 16, margin: 0, color: 'var(--purple-light)' }}>
+              Training Category Selection
+            </h3>
+            <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: '5px 0 0' }}>
+              Select existing LIFEQUEST Skill Trees. Quests are generated only from these saved categories.
+            </p>
+          </div>
+          {preferences.configured && (
+            <span className="badge badge-emerald"><Check size={12} /> SELECTION SAVED</span>
+          )}
+        </div>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          {(preferences.availableSkillTrees || []).map((tree) => {
+            const selected = selectedSkillTrees.includes(tree);
+            return (
+              <button
+                key={tree}
+                type="button"
+                className={`btn btn-sm ${selected ? 'btn-primary' : ''}`}
+                onClick={() => toggleSkillTree(tree)}
+                aria-pressed={selected}
+              >
+                {selected && <Check size={12} />}
+                {treeNames[tree] || tree.replaceAll('_', ' ')}
+              </button>
+            );
+          })}
+        </div>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
+          <button type="button" className="btn btn-cyan" onClick={savePreferences} disabled={savingPreferences}>
+            <Save size={14} /> {savingPreferences ? 'Saving...' : 'Save Selection'}
+          </button>
+          <button type="button" className="btn" onClick={generateSelectedQuests} disabled={generating}>
+            <RefreshCw size={14} /> {generating ? 'Generating...' : 'Generate Selected Quests'}
+          </button>
+        </div>
+      </div>
+
+      {/* Search and display controls */}
       <div className="rpg-card" style={{ padding: 14 }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: 'space-between', alignItems: 'center' }}>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, flex: '1 1 280px' }}>
@@ -165,37 +263,7 @@ export default function MissionsPage({ fixedCategory = null, pageTitle = 'Quest 
             </select>
           </div>
 
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            {fixedCategory === 'BOSS_BATTLE' && (
-              <button
-                className="btn btn-danger btn-sm"
-                onClick={async () => {
-                  await apiClient.post('/ai/chat', { message: 'BOSS BATTLE', learningMode: 'GENERAL_GM' });
-                  addToast('Boss Battle summoned!', 'success');
-                  loadMissions();
-                }}
-              >
-                <Swords size={14} /> Summon Boss
-              </button>
-            )}
-            <button
-              className="btn btn-cyan btn-sm"
-              onClick={async () => {
-                try {
-                  await apiClient.post('/ai/generate-missions', { count: 2, saveToBoard: true });
-                  addToast('THE SYSTEM added 2 quests to your board.', 'success');
-                  loadMissions();
-                } catch (err) {
-                  addToast(extractErrorMessage(err), 'error');
-                }
-              }}
-            >
-              <Bot size={14} /> AI Quests
-            </button>
-            <button className="btn btn-primary btn-sm" onClick={() => setShowCreate(true)}>
-              <Plus size={14} /> New Quest
-            </button>
-          </div>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }} />
         </div>
       </div>
 
@@ -204,83 +272,66 @@ export default function MissionsPage({ fixedCategory = null, pageTitle = 'Quest 
       ) : displayedMissions.length === 0 ? (
         <EmptyState
           icon={Swords}
-          title="No matching quests"
-          description="Create a genuine mission or ask LIFEQUEST AI to calibrate quests from your profile."
-          action={<button className="btn btn-primary" onClick={() => setShowCreate(true)}>Create Quest</button>}
+          title={preferences.configured ? 'No active quests for these selections' : 'Choose your training categories'}
+          description={preferences.configured
+            ? 'Generate quests from your existing Skill Trees or review completed quest history below.'
+            : 'Save one or more existing Skill Trees before generating quests.'}
+          action={preferences.configured
+            ? <button className="btn btn-primary" onClick={generateSelectedQuests} disabled={generating}>Generate Quests</button>
+            : null}
         />
       ) : (
-        <div className="grid-2">
-          {displayedMissions.map((m) => (
-            <MissionCard
-              key={m.id}
-              mission={m}
-              onActivate={(id) => handleAction(id, 'activate')}
-              onPostpone={(id) => handleAction(id, 'postpone')}
-              onCancel={(id) => handleAction(id, 'cancel')}
-              onComplete={handleComplete}
-            />
+        <div style={{ display: 'grid', gap: 14 }}>
+          {Object.entries(groupedMissions).map(([tree, missions]) => (
+            <section key={tree} className="rpg-card blue-frame" style={{ padding: 12 }}>
+              <h3 className="rpg-title" style={{ fontSize: 15, margin: '0 0 10px', color: 'var(--cyan-light)' }}>
+                {treeNames[tree] || tree.replaceAll('_', ' ')}
+              </h3>
+              <div className="grid-2">
+                {missions.map((m) => (
+                  <MissionCard
+                    key={m.id}
+                    mission={m}
+                    onActivate={(id) => handleAction(id, 'activate')}
+                    onPostpone={(id) => handleAction(id, 'postpone')}
+                    onCancel={(id) => handleAction(id, 'cancel')}
+                    onResume={(id) => handleAction(id, 'resume')}
+                    onComplete={handleComplete}
+                  />
+                ))}
+              </div>
+            </section>
           ))}
         </div>
       )}
 
-      {showCreate && (
-        <div className="modal-backdrop" onClick={() => setShowCreate(false)}>
-          <div className="modal-panel" onClick={(e) => e.stopPropagation()}>
-            <div className="card-header">
-              <h3 className="rpg-title" style={{ color: 'var(--gold-bright)' }}>Forge New Quest</h3>
-              <button className="btn btn-sm" onClick={() => setShowCreate(false)}>Close</button>
-            </div>
-            <form onSubmit={handleCreate}>
-              <div className="form-field"><label>Quest Title</label><input className="input" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} required minLength={3} /></div>
-              <div className="grid-2">
-                <div className="form-field">
-                  <label>Category</label>
-                  <select className="select" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
-                    <option value="MAIN">Main Quest</option>
-                    <option value="DAILY">Daily Quest</option>
-                    <option value="WEEKLY">Weekly Quest</option>
-                    <option value="MONTHLY">Monthly Quest</option>
-                    <option value="SIDE_QUEST">Side Quest</option>
-                    <option value="BOSS_BATTLE">Boss Battle</option>
-                  </select>
-                </div>
-                <div className="form-field">
-                  <label>Difficulty</label>
-                  <select className="select" value={form.difficulty} onChange={(e) => setForm({ ...form, difficulty: e.target.value })}>
-                    <option value="EASY">Easy</option>
-                    <option value="MEDIUM">Medium</option>
-                    <option value="HARD">Hard</option>
-                    <option value="BOSS">Boss</option>
-                  </select>
-                </div>
-              </div>
-              <div className="grid-2">
-                <div className="form-field">
-                  <label>Activity Type (Server XP)</label>
-                  <select className="select" value={form.activityCategory} onChange={(e) => setForm({ ...form, activityCategory: e.target.value })}>
-                    <option value="STUDY">Focused Study (20 XP)</option>
-                    <option value="PROGRAMMING">Programming Challenge (30 XP)</option>
-                    <option value="ASSIGNMENT">University Assignment (25 XP)</option>
-                    <option value="LAB">Practical Lab (30 XP)</option>
-                    <option value="PROJECT">Project Milestone (40-100 XP)</option>
-                    <option value="CYBERSECURITY">Cybersecurity Lab (30 XP)</option>
-                    <option value="BOOK_NOTES">Book Notes (20 XP)</option>
-                    <option value="PRESENTATION">Presentation (50 XP)</option>
-                    <option value="INTERVIEW">Mock Interview (40 XP)</option>
-                    <option value="CAREER">Career Milestone (100 XP)</option>
-                  </select>
-                </div>
-                <div className="form-field"><label>Est. Minutes</label><input className="input" type="number" min={5} max={600} value={form.expectedDurationMinutes} onChange={(e) => setForm({ ...form, expectedDurationMinutes: e.target.value })} /></div>
-              </div>
-              <div className="form-field"><label>Description</label><textarea className="textarea" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} required /></div>
-              <div className="form-field"><label>Objective</label><input className="input" value={form.objective} onChange={(e) => setForm({ ...form, objective: e.target.value })} required /></div>
-              <div className="form-field"><label>Completion Criteria</label><input className="input" value={form.completionCriteria} onChange={(e) => setForm({ ...form, completionCriteria: e.target.value })} required /></div>
-              <div className="form-field"><label>Evidence Requirements</label><input className="input" value={form.evidenceRequirements} onChange={(e) => setForm({ ...form, evidenceRequirements: e.target.value })} required /></div>
-              <button type="submit" className="btn btn-primary">Create Quest</button>
-            </form>
-          </div>
+      <section className="rpg-card" style={{ padding: 14 }}>
+        <div className="card-header" style={{ marginBottom: 10 }}>
+          <h3 className="rpg-title" style={{ fontSize: 16, margin: 0, color: 'var(--gold-bright)' }}>
+            Completed Quest History
+          </h3>
+          <span className="badge badge-emerald">{completedMissions.length} completed</span>
         </div>
-      )}
+        {completedMissions.length === 0 ? (
+          <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: 0 }}>
+            Completed and XP-verified quests will appear here.
+          </p>
+        ) : (
+          <div className="grid-2">
+            {completedMissions.slice(0, 20).map((mission) => (
+              <MissionCard
+                key={mission.id}
+                mission={mission}
+                onComplete={null}
+                onActivate={null}
+                onPostpone={null}
+                onCancel={null}
+                onResume={null}
+              />
+            ))}
+          </div>
+        )}
+      </section>
     </AppShell>
   );
 }

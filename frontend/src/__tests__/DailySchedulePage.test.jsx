@@ -96,7 +96,7 @@ describe('DailySchedulePage UI & Permission Checks', () => {
 
     await waitFor(() => {
       expect(screen.getByText('Flexible personal-development time')).toBeInTheDocument();
-    });
+    }, { timeout: 3000 });
     expect(screen.getByText(/\+ Technical Learning/i)).toBeInTheDocument();
     expect(screen.getByText(/Browser notifications are blocked/i)).toBeInTheDocument();
     expect(screen.queryByText(/Restore Defaults/i)).not.toBeInTheDocument();

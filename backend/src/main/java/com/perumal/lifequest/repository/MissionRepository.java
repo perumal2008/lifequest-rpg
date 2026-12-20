@@ -17,6 +17,7 @@ public interface MissionRepository extends MongoRepository<Mission, String> {
     List<Mission> findByUserId(String userId);
     List<Mission> findByUserIdAndStatus(String userId, Enums.MissionStatus status);
     List<Mission> findByUserIdAndCycleDateKey(String userId, String cycleDateKey);
+    List<Mission> findByUserIdAndSkillCode(String userId, String skillCode);
     Optional<Mission> findByIdAndUserId(String id, String userId);
     long countByUserIdAndStatus(String userId, Enums.MissionStatus status);
 }

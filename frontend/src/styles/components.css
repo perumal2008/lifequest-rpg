@@ -342,23 +342,13 @@
 .schedule-date-input {
   width: 100%;
   padding: 8px 34px 8px 11px;
-  color-scheme: dark;
-  background: rgba(0, 18, 46, 0.88);
-  border: 1px solid rgba(36, 206, 255, 0.42);
-  color: var(--text-primary);
   font-family: var(--font-mono);
   font-size: 13px;
   cursor: pointer;
 }
 
-.schedule-date-input:hover {
-  border-color: rgba(36, 206, 255, 0.78);
-  background: rgba(0, 26, 62, 0.94);
-}
-
-.schedule-date-input:focus {
-  border-color: #24CEFF;
-  box-shadow: 0 0 0 2px rgba(36, 206, 255, 0.24), 0 0 12px rgba(36, 206, 255, 0.22);
+input[type="date"].schedule-date-input {
+  color-scheme: dark;
 }
 
 .schedule-date-input::-webkit-calendar-picker-indicator {

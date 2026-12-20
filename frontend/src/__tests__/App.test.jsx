@@ -65,4 +65,33 @@ describe('LIFEQUEST Frontend Core & Security Checks', () => {
     expect(queue[0].id).toBe(item.id);
     expect(queue[0].missionId).toBe('mission-42');
   });
+
+  it('shows skill tree and skill mapping and hides completion for available quests', () => {
+    render(
+      <MemoryRouter>
+        <MissionCard
+          mission={{
+            id: 'skill-mission',
+            title: 'Daily: Arithmetic & Quantitative Aptitude',
+            category: 'DAILY',
+            difficulty: 'EASY',
+            status: 'AVAILABLE',
+            xpReward: 30,
+            description: 'Complete a structured aptitude objective.',
+            objective: 'Solve 25 timed quantitative aptitude problems',
+            evidenceRequirements: 'Submit accuracy score and worked solutions',
+            skillTreeCategory: 'APTITUDE',
+            skillCode: 'APT_ARITHMETIC',
+          }}
+          onActivate={vi.fn()}
+          onComplete={vi.fn()}
+        />
+      </MemoryRouter>
+    );
+
+    expect(screen.getAllByText(/APTITUDE/i).length).toBeGreaterThan(0);
+    expect(screen.getByText(/APT_ARITHMETIC/i)).toBeInTheDocument();
+    expect(screen.queryByText(/CONTINUE QUEST/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/START QUEST/i)).toBeInTheDocument();
+  });
 });
