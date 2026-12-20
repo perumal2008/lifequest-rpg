@@ -67,6 +67,31 @@ public class MissionController {
                 missionEngineService.postponeMission(auditLogService.currentUserId(), id, req)));
     }
 
+    @PostMapping("/{id}/resume")
+    public ResponseEntity<ApiResponse<Mission>> resume(@PathVariable String id) {
+        return ResponseEntity.ok(ApiResponse.ok("Mission resumed",
+                missionEngineService.resumeMission(auditLogService.currentUserId(), id)));
+    }
+
+    @GetMapping("/preferences")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> preferences() {
+        return ResponseEntity.ok(ApiResponse.ok(
+                missionEngineService.getQuestPreferences(auditLogService.currentUserId())));
+    }
+
+    @PutMapping("/preferences")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> savePreferences(
+            @Valid @RequestBody RpgDtos.QuestPreferencesRequest req) {
+        return ResponseEntity.ok(ApiResponse.ok("Quest category preferences saved",
+                missionEngineService.saveQuestPreferences(auditLogService.currentUserId(), req)));
+    }
+
+    @PostMapping("/generate-selected")
+    public ResponseEntity<ApiResponse<java.util.List<Mission>>> generateSelected() {
+        return ResponseEntity.ok(ApiResponse.ok("Skill-linked quests generated",
+                missionEngineService.generateSelectedQuests(auditLogService.currentUserId())));
+    }
+
     @PostMapping("/{id}/cancel")
     public ResponseEntity<ApiResponse<Mission>> cancel(@PathVariable String id) {
         return ResponseEntity.ok(ApiResponse.ok("Mission cancelled",

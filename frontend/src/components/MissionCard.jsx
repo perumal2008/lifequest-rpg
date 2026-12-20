@@ -31,6 +31,7 @@ export default function MissionCard({
   onComplete,
   onPostpone,
   onCancel,
+  onResume,
 }) {
   const [showCompleteModal, setShowCompleteModal] = useState(false);
   const [evidence, setEvidence] = useState('');
@@ -93,6 +94,17 @@ export default function MissionCard({
           <span className="badge badge-gold">+{mission.xpReward} XP</span>
         </div>
 
+        {(mission.skillTreeCategory || mission.skillCode) && (
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
+            {mission.skillTreeCategory && (
+              <span className="badge badge-cyan">
+                Tree: {mission.skillTreeDisplayName || mission.skillTreeCategory.replaceAll('_', ' ')}
+              </span>
+            )}
+            {mission.skillCode && <span className="badge">Skill: {mission.skillCode}</span>}
+          </div>
+        )}
+
         <Link to={`/missions/${mission.id}`} style={{ color: 'inherit', textDecoration: 'none' }}>
           <h3 style={{ fontSize: 16.5, marginBottom: 6, display: 'flex', alignItems: 'center', gap: 6 }}>
             {mission.title}
@@ -137,18 +149,23 @@ export default function MissionCard({
                 <Play size={13} /> START QUEST
               </button>
             )}
-            {onComplete && (
+            {mission.status === 'ACTIVE' && onComplete && (
               <button className="btn btn-sm btn-primary" onClick={() => setShowCompleteModal(true)}>
-                <CheckCircle2 size={13} /> {mission.status === 'ACTIVE' ? 'CONTINUE QUEST' : 'COMPLETE'}
+                <CheckCircle2 size={13} /> CONTINUE QUEST
+              </button>
+            )}
+            {mission.status === 'POSTPONED' && onResume && (
+              <button className="btn btn-sm btn-cyan" onClick={() => onResume(mission.id)}>
+                <Play size={13} /> RESUME
               </button>
             )}
             <Link to={`/missions/${mission.id}`} className="btn btn-sm">Details</Link>
             {onPostpone && mission.status !== 'POSTPONED' && (
-              <button className="btn btn-sm" onClick={() => onPostpone(mission.id)}>Postpone</button>
+              <button className="btn btn-sm" onClick={() => onPostpone(mission.id)}>PAUSE</button>
             )}
-            {onCancel && (
+            {onCancel && mission.status !== 'ACTIVE' && mission.status !== 'POSTPONED' && (
               <button className="btn btn-sm btn-danger" onClick={() => onCancel(mission.id)}>
-                <XCircle size={13} />
+                <XCircle size={13} /> REJECT
               </button>
             )}
           </div>

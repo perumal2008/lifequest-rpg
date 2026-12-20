@@ -5,10 +5,17 @@ import com.perumal.lifequest.dto.RpgDtos;
 import com.perumal.lifequest.model.Enums;
 import com.perumal.lifequest.model.Mission;
 import com.perumal.lifequest.model.MissionCompletion;
+import com.perumal.lifequest.model.SkillCatalog;
+import com.perumal.lifequest.model.UserAccount;
+import com.perumal.lifequest.model.UserSkill;
 import com.perumal.lifequest.model.XpTransaction;
 import com.perumal.lifequest.repository.MissionCompletionRepository;
 import com.perumal.lifequest.repository.MissionRepository;
+import com.perumal.lifequest.repository.SkillCatalogRepository;
+import com.perumal.lifequest.repository.UserAccountRepository;
+import com.perumal.lifequest.repository.UserSkillRepository;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.mongodb.core.FindAndModifyOptions;
 import org.springframework.data.mongodb.core.MongoTemplate;
@@ -19,7 +26,12 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.time.temporal.IsoFields;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -33,33 +45,230 @@ public class MissionEngineService {
     private final AchievementService achievementService;
     private final AuditLogService auditLogService;
     private final MongoTemplate mongoTemplate;
+    private final UserAccountRepository userAccountRepository;
+    private final SkillCatalogRepository skillCatalogRepository;
+    private final UserSkillRepository userSkillRepository;
 
     public MissionEngineService(MissionRepository missionRepository,
                                 MissionCompletionRepository completionRepository,
                                 XpLedgerService xpLedgerService,
                                 AchievementService achievementService,
                                 AuditLogService auditLogService,
-                                MongoTemplate mongoTemplate) {
+                                MongoTemplate mongoTemplate,
+                                UserAccountRepository userAccountRepository,
+                                SkillCatalogRepository skillCatalogRepository,
+                                UserSkillRepository userSkillRepository) {
         this.missionRepository = missionRepository;
         this.completionRepository = completionRepository;
         this.xpLedgerService = xpLedgerService;
         this.achievementService = achievementService;
         this.auditLogService = auditLogService;
         this.mongoTemplate = mongoTemplate;
+        this.userAccountRepository = userAccountRepository;
+        this.skillCatalogRepository = skillCatalogRepository;
+        this.userSkillRepository = userSkillRepository;
     }
 
     public Page<Mission> listMissions(String userId, Enums.MissionCategory category, Enums.MissionStatus status, int page, int size) {
         PageRequest pageable = PageRequest.of(page, size);
+        Page<Mission> source;
         if (category != null && status != null) {
-            return missionRepository.findByUserIdAndCategoryAndStatusOrderByCreatedAtDesc(userId, category, status, pageable);
+            source = missionRepository.findByUserIdAndCategoryAndStatusOrderByCreatedAtDesc(userId, category, status, pageable);
+        } else if (category != null) {
+            source = missionRepository.findByUserIdAndCategoryOrderByCreatedAtDesc(userId, category, pageable);
+        } else if (status != null) {
+            source = missionRepository.findByUserIdAndStatusOrderByCreatedAtDesc(userId, status, pageable);
+        } else {
+            source = missionRepository.findByUserIdOrderByCreatedAtDesc(userId, pageable);
         }
-        if (category != null) {
-            return missionRepository.findByUserIdAndCategoryOrderByCreatedAtDesc(userId, category, pageable);
+
+        if (status == Enums.MissionStatus.COMPLETED) {
+            return source;
         }
-        if (status != null) {
-            return missionRepository.findByUserIdAndStatusOrderByCreatedAtDesc(userId, status, pageable);
+
+        UserAccount account = userAccountRepository.findById(userId).orElse(null);
+        UserAccount.QuestPreferences prefs = account != null ? account.getQuestPreferences() : null;
+        if (prefs == null || !prefs.isConfigured()) {
+            return new PageImpl<>(List.of(), pageable, 0);
         }
-        return missionRepository.findByUserIdOrderByCreatedAtDesc(userId, pageable);
+
+        LinkedHashSet<String> seen = new LinkedHashSet<>();
+        List<Mission> filtered = new ArrayList<>();
+        for (Mission mission : source.getContent()) {
+            if (mission.getStatus() == Enums.MissionStatus.COMPLETED
+                    || mission.getStatus() == Enums.MissionStatus.CANCELLED
+                    || mission.getStatus() == Enums.MissionStatus.FAILED) {
+                continue;
+            }
+            if (mission.getSkillTreeCategory() == null
+                    || !prefs.getSelectedSkillTrees().contains(mission.getSkillTreeCategory())) {
+                continue;
+            }
+            String key = mission.getSkillCode() != null
+                    ? mission.getSkillCode() + "|" + mission.getCategory()
+                    : mission.getTitle().trim().toLowerCase();
+            if (seen.add(key)) {
+                filtered.add(mission);
+            }
+        }
+        return new PageImpl<>(filtered, pageable, filtered.size());
+    }
+
+    public Map<String, Object> getQuestPreferences(String userId) {
+        UserAccount account = userAccountRepository.findById(userId)
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "Player account not found"));
+        UserAccount.QuestPreferences prefs = account.getQuestPreferences();
+        if (prefs == null) {
+            prefs = new UserAccount.QuestPreferences();
+        }
+        List<Enums.SkillTreeCategory> available = skillCatalogRepository.findAll().stream()
+                .map(SkillCatalog::getTreeCategory)
+                .distinct()
+                .sorted(java.util.Comparator.comparing(Enum::name))
+                .toList();
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("configured", prefs.isConfigured());
+        result.put("selectedSkillTrees", prefs.getSelectedSkillTrees());
+        result.put("availableSkillTrees", available);
+        return result;
+    }
+
+    public Map<String, Object> saveQuestPreferences(String userId, RpgDtos.QuestPreferencesRequest req) {
+        if (req == null || req.selectedSkillTrees() == null) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "Quest preference selection is required");
+        }
+        LinkedHashSet<Enums.SkillTreeCategory> selected = new LinkedHashSet<>();
+        for (Enums.SkillTreeCategory category : req.selectedSkillTrees()) {
+            if (category != null) {
+                selected.add(category);
+            }
+        }
+        LinkedHashSet<Enums.SkillTreeCategory> catalogTrees = new LinkedHashSet<>(
+                skillCatalogRepository.findAll().stream().map(SkillCatalog::getTreeCategory).toList());
+        if (!catalogTrees.containsAll(selected)) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "Selection must use an existing Skill Tree");
+        }
+
+        UserAccount account = userAccountRepository.findById(userId)
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "Player account not found"));
+        UserAccount.QuestPreferences prefs = account.getQuestPreferences();
+        if (prefs == null) {
+            prefs = new UserAccount.QuestPreferences();
+        }
+        prefs.setSelectedSkillTrees(new ArrayList<>(selected));
+        prefs.setConfigured(true);
+        prefs.setLastGeneratedCycleKey(null);
+        account.setQuestPreferences(prefs);
+        account.setUpdatedAt(Instant.now());
+        userAccountRepository.save(account);
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("configured", true);
+        result.put("selectedSkillTrees", prefs.getSelectedSkillTrees());
+        result.put("saved", true);
+        return result;
+    }
+
+    public List<Mission> generateSelectedQuests(String userId) {
+        UserAccount account = userAccountRepository.findById(userId)
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "Player account not found"));
+        UserAccount.QuestPreferences prefs = account.getQuestPreferences();
+        if (prefs == null || !prefs.isConfigured() || prefs.getSelectedSkillTrees().isEmpty()) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST,
+                    "Save at least one existing Skill Tree selection before generating quests");
+        }
+
+        LocalDate today = LocalDate.now(ZoneOffset.UTC);
+        String weekKey = today.getYear() + "-W" + today.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR);
+        String generationCycleKey = today + "|" + weekKey + "|" + prefs.getSelectedSkillTrees().stream()
+                .map(Enum::name)
+                .sorted()
+                .collect(java.util.stream.Collectors.joining(","));
+        if (generationCycleKey.equals(prefs.getLastGeneratedCycleKey())) {
+            return List.of();
+        }
+        List<Mission> generated = new ArrayList<>();
+        int limit = 6;
+        for (Enums.SkillTreeCategory tree : prefs.getSelectedSkillTrees()) {
+            if (generated.size() >= limit) break;
+            int generatedForTree = 0;
+            List<SkillCatalog> skills = skillCatalogRepository.findAll().stream()
+                    .filter(skill -> skill.getTreeCategory() == tree)
+                    .sorted(java.util.Comparator.comparingInt(SkillCatalog::getTier)
+                            .thenComparing(SkillCatalog::getName))
+                    .toList();
+            for (SkillCatalog skill : skills) {
+                if (generated.size() >= limit) break;
+                if (generatedForTree >= 2) break;
+                boolean weekly = generated.size() % 2 == 1;
+                String cycleKey = (weekly ? "WEEKLY:" : "DAILY:") + (weekly ? weekKey : today)
+                        + ":" + skill.getCode();
+                List<Mission> allUserMissions = missionRepository.findByUserId(userId);
+                if (allUserMissions.stream().anyMatch(mission ->
+                        cycleKey.equals(mission.getCycleDateKey())
+                                && skill.getCode().equals(mission.getSkillCode()))) {
+                    continue;
+                }
+                List<Mission> existingForSkill = missionRepository.findByUserId(userId).stream()
+                        .filter(mission -> skill.getCode().equals(mission.getSkillCode()))
+                        .toList();
+                if (existingForSkill.stream().anyMatch(mission ->
+                        mission.getStatus() == Enums.MissionStatus.CANCELLED
+                                || mission.getStatus() == Enums.MissionStatus.AVAILABLE
+                                || mission.getStatus() == Enums.MissionStatus.ACTIVE
+                                || mission.getStatus() == Enums.MissionStatus.POSTPONED)) {
+                    continue;
+                }
+
+                Mission mission = new Mission();
+                mission.setUserId(userId);
+                mission.setCategory(weekly ? Enums.MissionCategory.WEEKLY : Enums.MissionCategory.DAILY);
+                mission.setTitle((weekly ? "Weekly" : "Daily") + ": " + skill.getName());
+                mission.setDescription("Complete a structured mastery objective from the existing "
+                        + tree.getDisplayName() + " skill catalog.");
+                mission.setDifficulty(skill.getTier() <= 1 ? Enums.MissionDifficulty.EASY
+                        : skill.getTier() == 2 ? Enums.MissionDifficulty.MEDIUM
+                        : Enums.MissionDifficulty.HARD);
+                mission.setObjective(skill.getPracticalChallenge());
+                mission.setRequiredTasks(skill.getLearningMilestones());
+                mission.setExpectedDurationMinutes(weekly ? 90 : (tree == Enums.SkillTreeCategory.PHYSICAL ? 35 : 45));
+                mission.setXpReward(Math.min(80L, Math.max(15L, skill.getXpReward())));
+                mission.setActivityCategory(activityCategoryFor(tree));
+                mission.setTargetAttribute(skill.getTargetAttribute());
+                mission.setSkillTreeCategory(tree);
+                mission.setSkillCode(skill.getCode());
+                mission.setCompletionCriteria(skill.getAssessmentCriteria());
+                mission.setEvidenceRequirements("Submit concrete evidence for \"" + skill.getName()
+                        + "\": practical artifact, score, output, or verified learning summary.");
+                mission.setDueDate(Instant.now().plusSeconds(weekly ? 7L * 24L * 60L * 60L : 24L * 60L * 60L));
+                mission.setStatus(Enums.MissionStatus.AVAILABLE);
+                mission.setCycleDateKey(cycleKey);
+                mission.setCreatedAt(Instant.now());
+                mission.setUpdatedAt(Instant.now());
+                generated.add(missionRepository.save(mission));
+                generatedForTree++;
+            }
+        }
+        auditLogService.record(userId, "SKILL_QUESTS_GENERATED", "missions", userId,
+                "Generated " + generated.size() + " quest(s) for " + prefs.getSelectedSkillTrees().size()
+                        + " selected Skill Tree(s)");
+        prefs.setLastGeneratedCycleKey(generationCycleKey);
+        account.setQuestPreferences(prefs);
+        account.setUpdatedAt(Instant.now());
+        userAccountRepository.save(account);
+        return generated;
+    }
+
+    private Enums.ActivityCategory activityCategoryFor(Enums.SkillTreeCategory tree) {
+        return switch (tree) {
+            case PHYSICAL -> Enums.ActivityCategory.FITNESS;
+            case CYBERSECURITY -> Enums.ActivityCategory.CYBERSECURITY;
+            case PROGRAMMING, COMPUTER_SCIENCE, FULL_STACK, AI_ML_LLMS
+                    -> Enums.ActivityCategory.PROGRAMMING;
+            case KNOWLEDGE, TAMIL_NADU, APTITUDE
+                    -> Enums.ActivityCategory.STUDY;
+            default -> Enums.ActivityCategory.WEEKLY_GOAL;
+        };
     }
 
     public Mission getMission(String userId, String missionId) {
@@ -133,6 +342,19 @@ public class MissionEngineService {
         if (req != null && req.newDueDate() != null) {
             mission.setDueDate(req.newDueDate());
         }
+        mission.setUpdatedAt(Instant.now());
+        return missionRepository.save(mission);
+    }
+
+    public Mission resumeMission(String userId, String missionId) {
+        Mission mission = getMission(userId, missionId);
+        if (mission.getStatus() == Enums.MissionStatus.COMPLETED) {
+            throw new BusinessException(HttpStatus.CONFLICT, "Completed missions cannot be resumed");
+        }
+        if (mission.getStatus() == Enums.MissionStatus.CANCELLED) {
+            throw new BusinessException(HttpStatus.CONFLICT, "Rejected missions cannot be resumed");
+        }
+        mission.setStatus(Enums.MissionStatus.ACTIVE);
         mission.setUpdatedAt(Instant.now());
         return missionRepository.save(mission);
     }
@@ -227,6 +449,20 @@ public class MissionEngineService {
         completion.setCompletedAt(now);
         completion.setClientSyncId(effectiveSyncId);
         MissionCompletion savedCompletion = completionRepository.save(completion);
+
+        if (savedMission.getSkillCode() != null && !savedMission.getSkillCode().isBlank()) {
+            SkillCatalog skill = skillCatalogRepository.findByCode(savedMission.getSkillCode()).orElse(null);
+            if (skill != null) {
+                UserSkill progress = userSkillRepository.findByUserIdAndSkillCode(userId, skill.getCode()).orElse(new UserSkill());
+                progress.setUserId(userId);
+                progress.setSkillCode(skill.getCode());
+                if (progress.getStatus() != Enums.SkillStatus.UNLOCKED) {
+                    progress.setStatus(Enums.SkillStatus.IN_PROGRESS);
+                }
+                progress.setCompletionEvidence(combinedEvidence);
+                userSkillRepository.save(progress);
+            }
+        }
 
         var unlockedAchievements = achievementService.evaluateAndUnlock(userId);
         auditLogService.record(userId, "MISSION_COMPLETE", "missions", mission.getId(),

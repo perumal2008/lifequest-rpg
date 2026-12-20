@@ -120,6 +120,10 @@ public final class RpgDtos {
             String reason
     ) {}
 
+    public record QuestPreferencesRequest(
+            List<Enums.SkillTreeCategory> selectedSkillTrees
+    ) {}
+
     public record UnlockSkillRequest(
             List<String> completedMilestones,
 

@@ -5,6 +5,8 @@ import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 
 @Document(collection = "users")
 public class UserAccount {
@@ -22,8 +24,24 @@ public class UserAccount {
     private Instant passwordResetExpiresAt;
     private boolean onboardingCompleted = false;
     private NotificationPreferences notificationPreferences = new NotificationPreferences();
+    private QuestPreferences questPreferences = new QuestPreferences();
     private Instant createdAt;
     private Instant updatedAt;
+
+    public static class QuestPreferences {
+        private List<Enums.SkillTreeCategory> selectedSkillTrees = new ArrayList<>();
+        private boolean configured = false;
+        private String lastGeneratedCycleKey;
+
+        public List<Enums.SkillTreeCategory> getSelectedSkillTrees() { return selectedSkillTrees; }
+        public void setSelectedSkillTrees(List<Enums.SkillTreeCategory> selectedSkillTrees) {
+            this.selectedSkillTrees = selectedSkillTrees != null ? selectedSkillTrees : new ArrayList<>();
+        }
+        public boolean isConfigured() { return configured; }
+        public void setConfigured(boolean configured) { this.configured = configured; }
+        public String getLastGeneratedCycleKey() { return lastGeneratedCycleKey; }
+        public void setLastGeneratedCycleKey(String lastGeneratedCycleKey) { this.lastGeneratedCycleKey = lastGeneratedCycleKey; }
+    }
 
     public static class NotificationPreferences {
         private boolean permissionGranted = false;
@@ -76,6 +94,8 @@ public class UserAccount {
     public void setOnboardingCompleted(boolean onboardingCompleted) { this.onboardingCompleted = onboardingCompleted; }
     public NotificationPreferences getNotificationPreferences() { return notificationPreferences; }
     public void setNotificationPreferences(NotificationPreferences notificationPreferences) { this.notificationPreferences = notificationPreferences; }
+    public QuestPreferences getQuestPreferences() { return questPreferences; }
+    public void setQuestPreferences(QuestPreferences questPreferences) { this.questPreferences = questPreferences; }
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
