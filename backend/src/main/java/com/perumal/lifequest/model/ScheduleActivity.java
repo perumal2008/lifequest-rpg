@@ -30,6 +30,7 @@ public class ScheduleActivity {
     private boolean flexibleSlot = false;
     private boolean editable = true;
     private boolean isDefaultSeed = false;
+    private boolean trainingPlan = false;
     private String seedKey;
     private String parentActivityId;
     private String muscleGroupHint;
@@ -97,6 +98,8 @@ public class ScheduleActivity {
     public void setEditable(boolean editable) { this.editable = editable; }
     public boolean isDefaultSeed() { return isDefaultSeed; }
     public void setDefaultSeed(boolean defaultSeed) { isDefaultSeed = defaultSeed; }
+    public boolean isTrainingPlan() { return trainingPlan; }
+    public void setTrainingPlan(boolean trainingPlan) { this.trainingPlan = trainingPlan; }
     public String getSeedKey() { return seedKey; }
     public void setSeedKey(String seedKey) { this.seedKey = seedKey; }
     public String getParentActivityId() { return parentActivityId; }

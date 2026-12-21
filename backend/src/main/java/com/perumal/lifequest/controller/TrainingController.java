@@ -35,6 +35,12 @@ public class TrainingController {
                 trainingEngineService.selectToday(auditLogService.currentUserId(), req)));
     }
 
+    @PutMapping("/rotation")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> saveRotation(@RequestBody Map<String, Object> req) {
+        return ResponseEntity.ok(ApiResponse.ok("Weekly workout rotation saved",
+                trainingEngineService.saveWeeklyRotation(auditLogService.currentUserId(), req)));
+    }
+
     @PostMapping("/assessment")
     public ResponseEntity<ApiResponse<Map<String, Object>>> saveAssessment(@RequestBody Map<String, Object> req) {
         return ResponseEntity.ok(ApiResponse.ok("Baseline assessment saved",
@@ -65,7 +71,8 @@ public class TrainingController {
                                                                    @RequestBody Map<String, Object> req) {
         int val = req.get("value") != null ? Integer.parseInt(req.get("value").toString()) : 0;
         return ResponseEntity.ok(ApiResponse.ok("Set logged",
-                trainingEngineService.logExerciseSet(auditLogService.currentUserId(), id, code, val)));
+                trainingEngineService.logExerciseSet(auditLogService.currentUserId(), id, code, val,
+                        req.get("resistance") == null ? null : req.get("resistance").toString())));
     }
 
     @PostMapping("/sessions/{id}/exercises/{code}/skip")

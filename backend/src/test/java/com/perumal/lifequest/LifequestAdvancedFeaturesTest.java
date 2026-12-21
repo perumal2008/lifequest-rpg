@@ -14,6 +14,14 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.temporal.TemporalAdjusters;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -215,6 +223,189 @@ class LifequestAdvancedFeaturesTest {
                         .content("{\"perceivedEffort\":5}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message", containsString("Complete all prescribed sets")));
+    }
+
+    @Test
+    void workoutXpIsDeferredUntilValidCompletionAndCannotBeClaimedTwice() throws Exception {
+        MvcResult selected = mockMvc.perform(put("/api/training/today/selection")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"sector\":\"CORE\"}"))
+                .andExpect(status().isOk())
+                .andReturn();
+        JsonNode session = objectMapper.readTree(selected.getResponse().getContentAsString()).get("data");
+        String sessionId = session.get("id").asText();
+
+        mockMvc.perform(post("/api/training/sessions/" + sessionId + "/complete")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"perceivedEffort\":5}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message", containsString("Complete the warm-up")));
+
+        mockMvc.perform(post("/api/training/sessions/" + sessionId + "/warmup")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.totalXpEarned").value(0));
+
+        int completedExercises = 0;
+        int expectedXp = 25;
+        for (JsonNode exercise : session.get("exercises")) {
+            String code = exercise.get("exerciseCode").asText();
+            int sets = exercise.get("sets").asInt();
+            int target = exercise.get("targetMinReps").asInt();
+            for (int set = 0; set < sets; set++) {
+                mockMvc.perform(post("/api/training/sessions/" + sessionId + "/exercises/" + code + "/set")
+                                .header("Authorization", "Bearer " + token)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"value\":" + target + "}"))
+                        .andExpect(status().isOk())
+                        .andExpect(jsonPath("$.data.xpAwarded").value(0));
+            }
+            completedExercises++;
+        }
+        expectedXp += completedExercises * 5;
+
+        mockMvc.perform(post("/api/training/sessions/" + sessionId + "/complete")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"perceivedEffort\":5,\"notes\":\"Completed prescribed core sets\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.xpAwarded").value(expectedXp))
+                .andExpect(jsonPath("$.data.session.totalXpEarned").value(expectedXp));
+
+        mockMvc.perform(post("/api/training/sessions/" + sessionId + "/complete")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"perceivedEffort\":5}"))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void equipmentPreferencesAndWorkoutRotationPersistAndRespectScheduleConflicts() throws Exception {
+        mockMvc.perform(post("/api/training/assessment")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "equipmentPreference": "EQUIPMENT_BASED",
+                                  "availableEquipment": ["DUMBBELLS"],
+                                  "availableDaysPerWeek": 4,
+                                  "availableMinutesPerDay": 30
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.progressState.equipmentPreference").value("EQUIPMENT_BASED"))
+                .andExpect(jsonPath("$.data.progressState.availableEquipment[0]").value("DUMBBELLS"));
+
+        mockMvc.perform(put("/api/training/today/selection")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"sector\":\"PUSH\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.exercises[1].exerciseCode").value("DUMBBELL_FLOOR_PRESS"));
+
+        mockMvc.perform(post("/api/schedule/activities")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "title":"Study block",
+                                  "dayGroup":"WEEKDAY",
+                                  "category":"COLLEGE_STUDY",
+                                  "startTime":"18:00",
+                                  "endTime":"18:30",
+                                  "xpReward":6
+                                }
+                                """))
+                .andExpect(status().isCreated());
+
+        Map<String, Object> rotation = new LinkedHashMap<>();
+        for (String day : List.of("MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY")) {
+            rotation.put(day, Map.of("sector", "REST", "startTime", ""));
+        }
+        rotation.put("MONDAY", Map.of("sector", "CORE", "startTime", "18:00"));
+        String conflictingRotation = objectMapper.writeValueAsString(Map.of("rotation", rotation));
+        mockMvc.perform(put("/api/training/rotation")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(conflictingRotation))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message", containsString("overlaps")));
+
+        rotation.put("MONDAY", Map.of("sector", "CORE", "startTime", "19:00"));
+        mockMvc.perform(put("/api/training/rotation")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("rotation", rotation))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.progressState.weeklyWorkoutSectors.MONDAY").value("CORE"))
+                .andExpect(jsonPath("$.data.progressState.weeklyWorkoutStartTimes.MONDAY").value("19:00"));
+
+        String monday = LocalDate.now(ZoneId.of("Asia/Kolkata"))
+                .with(TemporalAdjusters.nextOrSame(DayOfWeek.MONDAY)).toString();
+        mockMvc.perform(get("/api/schedule").param("date", monday)
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.activities[?(@.trainingPlan == true)].xpReward").value(0))
+                .andExpect(jsonPath("$.data.dailyProgress.questCount").value(1));
+
+        mockMvc.perform(post("/api/schedule/activities")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "title":"Conflicting work block",
+                                  "dayGroup":"WEEKDAY",
+                                  "category":"COLLEGE_STUDY",
+                                  "startTime":"19:10",
+                                  "endTime":"19:40",
+                                  "xpReward":6
+                                }
+                                """))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message", containsString("planned MONDAY strength workout")));
+    }
+
+    @Test
+    void skippedExercisesAllowSessionLoggingButNeverAwardFullWorkoutXp() throws Exception {
+        MvcResult selected = mockMvc.perform(put("/api/training/today/selection")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"sector\":\"CORE\"}"))
+                .andExpect(status().isOk())
+                .andReturn();
+        JsonNode session = objectMapper.readTree(selected.getResponse().getContentAsString()).get("data");
+        String sessionId = session.get("id").asText();
+
+        mockMvc.perform(post("/api/training/sessions/" + sessionId + "/warmup")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk());
+
+        JsonNode completedExercise = session.get("exercises").get(0);
+        for (int set = 0; set < completedExercise.get("sets").asInt(); set++) {
+            mockMvc.perform(post("/api/training/sessions/" + sessionId + "/exercises/"
+                            + completedExercise.get("exerciseCode").asText() + "/set")
+                            .header("Authorization", "Bearer " + token)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"value\":" + completedExercise.get("targetMinReps").asInt() + "}"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.xpAwarded").value(0));
+        }
+
+        JsonNode skippedExercise = session.get("exercises").get(1);
+        mockMvc.perform(post("/api/training/sessions/" + sessionId + "/exercises/"
+                        + skippedExercise.get("exerciseCode").asText() + "/skip")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/training/sessions/" + sessionId + "/complete")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"perceivedEffort\":5,\"notes\":\"Stopped remaining exercise safely\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.xpAwarded").value(0))
+                .andExpect(jsonPath("$.data.session.totalXpEarned").value(0));
     }
 
     @Test

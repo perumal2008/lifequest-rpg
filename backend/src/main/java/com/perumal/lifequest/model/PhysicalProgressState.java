@@ -28,6 +28,8 @@ public class PhysicalProgressState {
     private boolean hasSafePullupBar = false;
     private boolean hasStableChair = false;
     private boolean hasMat = false;
+    private String equipmentPreference = "NO_EQUIPMENT";
+    private List<String> availableEquipment = new ArrayList<>();
     private boolean baselineCompleted = false;
     private Integer baselinePushups;
     private Integer baselineSquats;
@@ -37,6 +39,8 @@ public class PhysicalProgressState {
     private int availableMinutesPerDay = 30;
     private String trainingGoals = "General strength, stamina, endurance & mobility at home";
     private String limitations = "None reported";
+    private Map<String, String> weeklyWorkoutSectors = new LinkedHashMap<>();
+    private Map<String, String> weeklyWorkoutStartTimes = new LinkedHashMap<>();
     private Map<String, LocalDate> muscleLastTrained = new LinkedHashMap<>();
     private int trainingStreakDays = 0;
     private LocalDate lastCompletedDate;
@@ -67,6 +71,10 @@ public class PhysicalProgressState {
     public void setHasStableChair(boolean hasStableChair) { this.hasStableChair = hasStableChair; }
     public boolean isHasMat() { return hasMat; }
     public void setHasMat(boolean hasMat) { this.hasMat = hasMat; }
+    public String getEquipmentPreference() { return equipmentPreference; }
+    public void setEquipmentPreference(String equipmentPreference) { this.equipmentPreference = equipmentPreference; }
+    public List<String> getAvailableEquipment() { return availableEquipment; }
+    public void setAvailableEquipment(List<String> availableEquipment) { this.availableEquipment = availableEquipment; }
     public boolean isBaselineCompleted() { return baselineCompleted; }
     public void setBaselineCompleted(boolean baselineCompleted) { this.baselineCompleted = baselineCompleted; }
     public Integer getBaselinePushups() { return baselinePushups; }
@@ -85,6 +93,10 @@ public class PhysicalProgressState {
     public void setTrainingGoals(String trainingGoals) { this.trainingGoals = trainingGoals; }
     public String getLimitations() { return limitations; }
     public void setLimitations(String limitations) { this.limitations = limitations; }
+    public Map<String, String> getWeeklyWorkoutSectors() { return weeklyWorkoutSectors; }
+    public void setWeeklyWorkoutSectors(Map<String, String> weeklyWorkoutSectors) { this.weeklyWorkoutSectors = weeklyWorkoutSectors; }
+    public Map<String, String> getWeeklyWorkoutStartTimes() { return weeklyWorkoutStartTimes; }
+    public void setWeeklyWorkoutStartTimes(Map<String, String> weeklyWorkoutStartTimes) { this.weeklyWorkoutStartTimes = weeklyWorkoutStartTimes; }
     public Map<String, LocalDate> getMuscleLastTrained() { return muscleLastTrained; }
     public void setMuscleLastTrained(Map<String, LocalDate> muscleLastTrained) { this.muscleLastTrained = muscleLastTrained; }
     public int getTrainingStreakDays() { return trainingStreakDays; }

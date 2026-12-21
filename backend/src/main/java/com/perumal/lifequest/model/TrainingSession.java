@@ -44,6 +44,7 @@ public class TrainingSession {
         private int setNumber;
         private int value; // reps or seconds or minutes
         private String unit = "reps";
+        private String resistance;
         private Instant recordedAt = Instant.now();
 
         public int getSetNumber() { return setNumber; }
@@ -52,6 +53,8 @@ public class TrainingSession {
         public void setValue(int value) { this.value = value; }
         public String getUnit() { return unit; }
         public void setUnit(String unit) { this.unit = unit; }
+        public String getResistance() { return resistance; }
+        public void setResistance(String resistance) { this.resistance = resistance; }
         public Instant getRecordedAt() { return recordedAt; }
         public void setRecordedAt(Instant recordedAt) { this.recordedAt = recordedAt; }
     }
@@ -76,9 +79,14 @@ public class TrainingSession {
         private String commonMistakes;
         private String safetyNotes;
         private String equipmentNote;
+        private String tempo;
+        private String resistance;
+        private String previousPerformance;
+        private String nextTarget;
         private List<LoggedSet> completedSets = new ArrayList<>();
         private boolean exerciseXpAwarded = false;
         private boolean personalRecordXpAwarded = false;
+        private boolean personalRecordAchieved = false;
         private boolean completed = false;
         private boolean skipped = false;
 
@@ -120,12 +128,22 @@ public class TrainingSession {
         public void setSafetyNotes(String safetyNotes) { this.safetyNotes = safetyNotes; }
         public String getEquipmentNote() { return equipmentNote; }
         public void setEquipmentNote(String equipmentNote) { this.equipmentNote = equipmentNote; }
+        public String getTempo() { return tempo; }
+        public void setTempo(String tempo) { this.tempo = tempo; }
+        public String getResistance() { return resistance; }
+        public void setResistance(String resistance) { this.resistance = resistance; }
+        public String getPreviousPerformance() { return previousPerformance; }
+        public void setPreviousPerformance(String previousPerformance) { this.previousPerformance = previousPerformance; }
+        public String getNextTarget() { return nextTarget; }
+        public void setNextTarget(String nextTarget) { this.nextTarget = nextTarget; }
         public List<LoggedSet> getCompletedSets() { return completedSets; }
         public void setCompletedSets(List<LoggedSet> completedSets) { this.completedSets = completedSets; }
         public boolean isExerciseXpAwarded() { return exerciseXpAwarded; }
         public void setExerciseXpAwarded(boolean exerciseXpAwarded) { this.exerciseXpAwarded = exerciseXpAwarded; }
         public boolean isPersonalRecordXpAwarded() { return personalRecordXpAwarded; }
         public void setPersonalRecordXpAwarded(boolean personalRecordXpAwarded) { this.personalRecordXpAwarded = personalRecordXpAwarded; }
+        public boolean isPersonalRecordAchieved() { return personalRecordAchieved; }
+        public void setPersonalRecordAchieved(boolean personalRecordAchieved) { this.personalRecordAchieved = personalRecordAchieved; }
         public boolean isCompleted() { return completed; }
         public void setCompleted(boolean completed) { this.completed = completed; }
         public boolean isSkipped() { return skipped; }

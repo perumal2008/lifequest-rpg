@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
   Bell,
@@ -6,6 +7,7 @@ import {
   CalendarClock,
   CheckCircle2,
   Clock,
+  Dumbbell,
   Edit3,
   Flame,
   Moon,
@@ -110,12 +112,14 @@ function defaultXpForCategory(category) {
 }
 
 function activityXpReward(activity) {
+  if (activity?.trainingPlan) return 0;
   if (!canEarnScheduleXp(activity?.category, activity?.title)) return 0;
   if ((activity?.subItems || []).some((sub) => sub.enabled !== false)) return 0;
   return Math.max(0, Number(activity?.xpReward) || 0);
 }
 
 function subItemXpReward(activity, sub) {
+  if (activity?.trainingPlan) return 0;
   if (!canEarnScheduleXp(activity?.category, activity?.title)
       || !canEarnScheduleXp(sub?.category, sub?.title)) return 0;
   return Math.max(0, Number(sub?.xpReward) || 0);
@@ -173,6 +177,7 @@ const EMPTY_FORM = {
 };
 
 export default function DailySchedulePage() {
+  const navigate = useNavigate();
   const { addToast } = useToast();
   const { setHudStats, refreshGameHud, showReward } = useGameUi();
 
@@ -815,6 +820,7 @@ export default function DailySchedulePage() {
                           {format12h(act.startTime)} – {format12h(act.endTime)}
                         </span>
                         <span className="badge">{act.category}</span>
+                        {act.trainingPlan && <span className="badge badge-arcane">Planned Workout</span>}
                         {activityXp > 0 ? (
                           <span className="badge badge-gold">+{activityXp} XP</span>
                         ) : (
@@ -925,46 +931,54 @@ export default function DailySchedulePage() {
 
                     {/* Action Controls */}
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'flex-end', minWidth: 150 }}>
-                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-                        {status !== 'COMPLETED' && act.enabled && (
-                          <>
-                            <button type="button" className="btn btn-sm" onClick={() => handleStart(act)} disabled={busyId === act.id}>
-                              <Play size={12} /> Start
+                      {act.trainingPlan ? (
+                        <button type="button" className="btn btn-sm btn-cyan" onClick={() => navigate('/physical')}>
+                          <Dumbbell size={12} /> Open Strength Training
+                        </button>
+                      ) : (
+                        <>
+                          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                            {status !== 'COMPLETED' && act.enabled && (
+                              <>
+                                <button type="button" className="btn btn-sm" onClick={() => handleStart(act)} disabled={busyId === act.id}>
+                                  <Play size={12} /> Start
+                                </button>
+                                <button
+                                  type="button"
+                                  className="btn btn-sm btn-cyan"
+                                  disabled={busyId === act.id}
+                                  onClick={() => setCompleteModal({
+                                    activity: act, subKey: null, notes: '', durationMinutes: '',
+                                    breakMinutesTaken: '', practiceQuestionsSolved: '', syllabusTopicsText: '', muscleGroup: act.muscleGroupHint || '',
+                                  })}
+                                >
+                                  <CheckCircle2 size={12} /> Complete
+                                </button>
+                                <button type="button" className="btn btn-sm" onClick={() => handleSkip(act)} disabled={busyId === act.id}>
+                                  <SkipForward size={12} /> Skip
+                                </button>
+                              </>
+                            )}
+                          </div>
+                          <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                            <button type="button" className="btn btn-sm" title={act.enabled ? 'Pause activity' : 'Resume activity'} onClick={() => handleToggleActivityEnabled(act)}>
+                              {act.enabled ? <Pause size={12} color="#FFD36A" /> : <Play size={12} color="#38E5A9" />}
                             </button>
-                            <button
-                              type="button"
-                              className="btn btn-sm btn-cyan"
-                              disabled={busyId === act.id}
-                              onClick={() => setCompleteModal({
-                                activity: act, subKey: null, notes: '', durationMinutes: '',
-                                breakMinutesTaken: '', practiceQuestionsSolved: '', syllabusTopicsText: '', muscleGroup: act.muscleGroupHint || '',
-                              })}
-                            >
-                              <CheckCircle2 size={12} /> Complete
+                            <button type="button" className="btn btn-sm" title="Toggle reminder" onClick={() => handleToggleActivityBell(act)}>
+                              {act.notificationEnabled ? <Bell size={12} color="#24CEFF" /> : <BellOff size={12} color="#91AAC8" />}
                             </button>
-                            <button type="button" className="btn btn-sm" onClick={() => handleSkip(act)} disabled={busyId === act.id}>
-                              <SkipForward size={12} /> Skip
+                            <button type="button" className="btn btn-sm" title="Reschedule" onClick={() => setRescheduleModal({ activity: act, startTime: act.startTime, endTime: act.endTime, dayGroup: act.dayGroup })}>
+                              <Clock size={12} />
                             </button>
-                          </>
-                        )}
-                      </div>
-                      <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-                        <button type="button" className="btn btn-sm" title={act.enabled ? 'Pause activity' : 'Resume activity'} onClick={() => handleToggleActivityEnabled(act)}>
-                          {act.enabled ? <Pause size={12} color="#FFD36A" /> : <Play size={12} color="#38E5A9" />}
-                        </button>
-                        <button type="button" className="btn btn-sm" title="Toggle reminder" onClick={() => handleToggleActivityBell(act)}>
-                          {act.notificationEnabled ? <Bell size={12} color="#24CEFF" /> : <BellOff size={12} color="#91AAC8" />}
-                        </button>
-                        <button type="button" className="btn btn-sm" title="Reschedule" onClick={() => setRescheduleModal({ activity: act, startTime: act.startTime, endTime: act.endTime, dayGroup: act.dayGroup })}>
-                          <Clock size={12} />
-                        </button>
-                        <button type="button" className="btn btn-sm" title="Edit" onClick={() => openEditModal(act)}>
-                          <Edit3 size={12} />
-                        </button>
-                        <button type="button" className="btn btn-sm" title="Delete" onClick={() => handleDelete(act)}>
-                          <Trash2 size={12} color="#FF659D" />
-                        </button>
-                      </div>
+                            <button type="button" className="btn btn-sm" title="Edit" onClick={() => openEditModal(act)}>
+                              <Edit3 size={12} />
+                            </button>
+                            <button type="button" className="btn btn-sm" title="Delete" onClick={() => handleDelete(act)}>
+                              <Trash2 size={12} color="#FF659D" />
+                            </button>
+                          </div>
+                        </>
+                      )}
                     </div>
                   </div>
                 </div>

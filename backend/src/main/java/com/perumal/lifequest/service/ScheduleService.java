@@ -6,6 +6,7 @@ import com.perumal.lifequest.model.Enums;
 import com.perumal.lifequest.model.FocusSession;
 import com.perumal.lifequest.model.NotificationPreference;
 import com.perumal.lifequest.model.PersonalSchedule;
+import com.perumal.lifequest.model.PhysicalProgressState;
 import com.perumal.lifequest.model.ScheduleActivity;
 import com.perumal.lifequest.model.ScheduleCompletion;
 import com.perumal.lifequest.model.UserAccount;
@@ -14,6 +15,7 @@ import com.perumal.lifequest.repository.DailyReviewRepository;
 import com.perumal.lifequest.repository.FocusSessionRepository;
 import com.perumal.lifequest.repository.NotificationPreferenceRepository;
 import com.perumal.lifequest.repository.PersonalScheduleRepository;
+import com.perumal.lifequest.repository.PhysicalProgressStateRepository;
 import com.perumal.lifequest.repository.ScheduleActivityRepository;
 import com.perumal.lifequest.repository.ScheduleCompletionRepository;
 import com.perumal.lifequest.repository.UserAccountRepository;
@@ -71,6 +73,7 @@ public class ScheduleService {
     );
 
     private final PersonalScheduleRepository scheduleRepository;
+    private final PhysicalProgressStateRepository physicalProgressStateRepository;
     private final ScheduleActivityRepository activityRepository;
     private final ScheduleCompletionRepository completionRepository;
     private final DailyReviewRepository reviewRepository;
@@ -84,6 +87,7 @@ public class ScheduleService {
     private final MongoTemplate mongoTemplate;
 
     public ScheduleService(PersonalScheduleRepository scheduleRepository,
+                           PhysicalProgressStateRepository physicalProgressStateRepository,
                            ScheduleActivityRepository activityRepository,
                            ScheduleCompletionRepository completionRepository,
                            DailyReviewRepository reviewRepository,
@@ -96,6 +100,7 @@ public class ScheduleService {
                            AuditLogService auditLogService,
                            MongoTemplate mongoTemplate) {
         this.scheduleRepository = scheduleRepository;
+        this.physicalProgressStateRepository = physicalProgressStateRepository;
         this.activityRepository = activityRepository;
         this.completionRepository = completionRepository;
         this.reviewRepository = reviewRepository;
@@ -288,6 +293,12 @@ public class ScheduleService {
         String targetDateKey = targetDate.toString();
         List<ScheduleActivity> activities = new ArrayList<>(
                 activityRepository.findByUserIdAndDayGroupOrderByStartTimeAsc(userId, dayGroup));
+        if (!targetDate.isBefore(nowIst.toLocalDate()) && dayGroup.equals(dayGroupForDate(targetDate))) {
+            physicalProgressStateRepository.findByUserId(userId)
+                    .map(state -> scheduledTrainingActivity(state, targetDate, dayGroup))
+                    .filter(java.util.Objects::nonNull)
+                    .ifPresent(activities::add);
+        }
         activities.sort(Comparator.comparingInt(a -> toMinutes(a.getStartTime())));
 
         List<ScheduleCompletion> completions = completionRepository.findByUserIdAndOccurrenceDate(userId, targetDateKey);
@@ -406,6 +417,7 @@ public class ScheduleService {
             a.setSubItems(parseSubItems(subs));
         }
         normalizeActivityRewards(a);
+        ensureNoPlannedWorkoutOverlap(userId, a);
         a.setCreatedAt(now);
         a.setUpdatedAt(now);
 
@@ -454,6 +466,7 @@ public class ScheduleService {
             a.setSubItems(parseSubItems(subs));
         }
         normalizeActivityRewards(a);
+        ensureNoPlannedWorkoutOverlap(userId, a);
         a.setUpdatedAt(Instant.now());
         ScheduleActivity saved = activityRepository.save(a);
         List<ScheduleActivity> allDay = activityRepository.findByUserIdAndDayGroupOrderByStartTimeAsc(userId, saved.getDayGroup());
@@ -482,6 +495,7 @@ public class ScheduleService {
         if (req.containsKey("dayGroup") && VALID_DAY_GROUPS.contains(str(req.get("dayGroup")).toUpperCase(Locale.ROOT))) {
             a.setDayGroup(str(req.get("dayGroup")).toUpperCase(Locale.ROOT));
         }
+        ensureNoPlannedWorkoutOverlap(userId, a);
         a.setUpdatedAt(Instant.now());
         ScheduleActivity saved = activityRepository.save(a);
 
@@ -1327,7 +1341,7 @@ public class ScheduleService {
         int completedCount = 0;
         int skippedCount = 0;
         for (ScheduleActivity a : activities) {
-            if (!a.isEnabled()) continue;
+            if (!a.isEnabled() || a.isTrainingPlan()) continue;
             boolean hasRewardableSubItem = subItems(a).stream()
                     .anyMatch(sub -> sub.isEnabled() && subItemXpReward(a, sub) > 0);
             if (activityXpReward(a) > 0 || hasRewardableSubItem) {
@@ -1359,6 +1373,79 @@ public class ScheduleService {
             }
         }
         return 0.0;
+    }
+
+    private ScheduleActivity scheduledTrainingActivity(PhysicalProgressState state, LocalDate date, String dayGroup) {
+        String day = date.getDayOfWeek().name();
+        Map<String, String> sectors = state.getWeeklyWorkoutSectors();
+        Map<String, String> times = state.getWeeklyWorkoutStartTimes();
+        String sector = sectors == null ? null : sectors.get(day);
+        String startTime = times == null ? null : times.get(day);
+        if (sector == null || "REST".equalsIgnoreCase(sector) || startTime == null || startTime.isBlank()) return null;
+
+        int duration = Math.min(60, Math.max(10, state.getAvailableMinutesPerDay()));
+        LocalTime start = LocalTime.parse(startTime, TIME_FMT);
+        LocalTime end = start.plusMinutes(duration);
+        if (!end.isAfter(start) || end.equals(LocalTime.MIDNIGHT)) return null;
+        String title = switch (sector.toUpperCase(Locale.ROOT)) {
+            case "PUSH" -> "Strength Training · Push";
+            case "PULL" -> "Strength Training · Pull";
+            case "LEGS" -> "Strength Training · Legs";
+            case "CORE" -> "Strength Training · Core";
+            case "FULL_BODY" -> "Strength Training · Full Body";
+            case "CARDIO" -> "Strength Training · Cardio & Core";
+            case "RECOVERY" -> "Strength Training · Active Recovery";
+            default -> "Strength Training";
+        };
+        ScheduleActivity activity = new ScheduleActivity();
+        activity.setId("training-plan:" + date);
+        activity.setUserId(state.getUserId());
+        activity.setDayGroup(dayGroup);
+        activity.setTitle(title);
+        activity.setDescription("Open Physical Training to complete and record this workout.");
+        activity.setCategory("WORKOUT");
+        activity.setStartTime(start.format(TIME_FMT));
+        activity.setEndTime(end.format(TIME_FMT));
+        activity.setXpReward(0L);
+        activity.setEnabled(true);
+        activity.setEditable(false);
+        activity.setTrainingPlan(true);
+        activity.setMuscleGroupHint(sector);
+        activity.setNotificationEnabled(false);
+        return activity;
+    }
+
+    private void ensureNoPlannedWorkoutOverlap(String userId, ScheduleActivity candidate) {
+        if (candidate.isTrainingPlan() || candidate.getStartTime() == null || candidate.getEndTime() == null) return;
+        if ("FLEXIBLE_DEV".equals(candidate.getCategory()) || candidate.isFlexibleSlot()) return;
+        List<PhysicalProgressState> states = physicalProgressStateRepository.findByUserId(userId).stream().toList();
+        if (states.isEmpty()) return;
+
+        for (Map.Entry<String, String> entry : states.get(0).getWeeklyWorkoutSectors().entrySet()) {
+            String day = entry.getKey();
+            if ("REST".equalsIgnoreCase(entry.getValue())) continue;
+            String workoutStartText = states.get(0).getWeeklyWorkoutStartTimes().get(day);
+            if (workoutStartText == null || workoutStartText.isBlank()) continue;
+            String workoutDayGroup = switch (day) {
+                case "SATURDAY" -> "SATURDAY";
+                case "SUNDAY" -> "SUNDAY";
+                default -> "WEEKDAY";
+            };
+            if (!workoutDayGroup.equals(candidate.getDayGroup())) continue;
+
+            LocalTime workoutStart = LocalTime.parse(workoutStartText, TIME_FMT);
+            LocalTime workoutEnd = workoutStart.plusMinutes(
+                    Math.min(60, Math.max(10, states.get(0).getAvailableMinutesPerDay())));
+            LocalTime activityStart = LocalTime.parse(candidate.getStartTime(), TIME_FMT);
+            LocalTime activityEnd = LocalTime.parse(candidate.getEndTime(), TIME_FMT);
+            boolean overlaps = activityEnd.isAfter(activityStart)
+                    ? activityStart.isBefore(workoutEnd) && workoutStart.isBefore(activityEnd)
+                    : activityStart.isBefore(workoutEnd) || workoutStart.isBefore(activityEnd);
+            if (overlaps) {
+                throw new BusinessException(HttpStatus.CONFLICT,
+                        "This activity overlaps with your planned " + day + " strength workout.");
+            }
+        }
     }
 
     private List<String> computeOverlapWarnings(List<ScheduleActivity> activities) {

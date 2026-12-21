@@ -25,8 +25,10 @@ const SECTOR_BY_FOCUS = {
   PULL_BACK: 'PULL',
   LOWER_BODY: 'LEGS',
   CORE: 'CORE',
+  FULL_BODY: 'FULL_BODY',
+  CARDIO_CORE: 'CARDIO',
+  ACTIVE_RECOVERY: 'RECOVERY',
   REST: 'REST',
-  ACTIVE_RECOVERY: 'REST',
 };
 
 export default function TodayTrainingSection() {
@@ -42,9 +44,13 @@ export default function TodayTrainingSection() {
   const [restSecondsLeft, setRestSecondsLeft] = useState(0);
   const [rpe, setRpe] = useState(6);
   const [sessionNotes, setSessionNotes] = useState('');
+  const [resistanceInputs, setResistanceInputs] = useState({});
+  const [rotationDraft, setRotationDraft] = useState([]);
   const [busy, setBusy] = useState(false);
 
   const [assessment, setAssessment] = useState({
+    equipmentPreference: 'NO_EQUIPMENT',
+    availableEquipment: [],
     hasSafePullupBar: false,
     hasStableChair: false,
     hasMat: false,
@@ -68,8 +74,25 @@ export default function TodayTrainingSection() {
       const d = dRes.data?.data || {};
       setData(d);
       setHistory(Array.isArray(hRes.data?.data) ? hRes.data.data : []);
+      setRotationDraft((d.weeklyCalendar || []).map((day) => ({
+        day: day.day,
+        sector: day.sector || SECTOR_BY_FOCUS[day.focusType] || 'REST',
+        startTime: day.startTime || '',
+      })));
       if (d.progressState) {
+        const persistedEquipment = d.progressState.availableEquipment;
+        const savedEquipment = Array.isArray(persistedEquipment) && persistedEquipment.length > 0
+          ? persistedEquipment
+          : [
+            d.progressState.hasSafePullupBar && 'PULLUP_BAR',
+            d.progressState.hasStableChair && 'STABLE_CHAIR',
+            d.progressState.hasMat && 'MAT',
+          ].filter(Boolean);
         setAssessment({
+          equipmentPreference: savedEquipment.length && !persistedEquipment?.length
+            ? 'MINIMAL'
+            : (d.progressState.equipmentPreference || 'NO_EQUIPMENT'),
+          availableEquipment: savedEquipment,
           hasSafePullupBar: Boolean(d.progressState.hasSafePullupBar),
           hasStableChair: Boolean(d.progressState.hasStableChair),
           hasMat: Boolean(d.progressState.hasMat),
@@ -109,9 +132,10 @@ export default function TodayTrainingSection() {
     try {
       await apiClient.post(`/training/sessions/${sid}/warmup`);
       const noXpRecovery = ['REST', 'ACTIVE_RECOVERY'].includes(data?.todaySession?.focusType);
-      addToast(noXpRecovery ? 'Recovery warm-up logged; no XP is awarded for recovery.' : 'Warm-up completed! +5 XP awarded.', noXpRecovery ? 'info' : 'success');
+      addToast(noXpRecovery
+        ? 'Recovery warm-up logged; no XP is awarded for recovery.'
+        : 'Warm-up logged. Workout XP is awarded only after a valid full session is completed.', 'info');
       await load();
-      refreshGameHud();
     } catch (err) {
       addToast(extractErrorMessage(err), 'error');
     } finally {
@@ -160,21 +184,22 @@ export default function TodayTrainingSection() {
     }
     setBusy(true);
     try {
-      const res = await apiClient.post(`/training/sessions/${sid}/exercises/${ex.exerciseCode}/set`, { value });
+      const res = await apiClient.post(`/training/sessions/${sid}/exercises/${ex.exerciseCode}/set`, {
+        value,
+        resistance: resistanceInputs[ex.exerciseCode] || '',
+      });
       const payload = res.data?.data || {};
       if (ex.restSeconds > 0) setRestSecondsLeft(ex.restSeconds);
       if (payload.newPersonalRecord) {
         showReward({
           cyan: true,
-          badge: 'NEW PERSONAL RECORD! +20 XP',
+          badge: 'VERIFIED PERSONAL RECORD · XP PENDING',
           title: `${ex.name}: ${value} ${ex.unit}`,
-          subtitle: 'Verified strictly above your previous personal best!',
-          xp: payload.xpAwarded || 20,
+          subtitle: 'The record is saved. Any workout XP is awarded only after valid session completion.',
+          xp: 0,
         });
-      } else if (payload.xpAwarded > 0) {
-        addToast(`Set logged! Exercise complete (+${payload.xpAwarded} XP). Rest timer started.`, 'success');
       } else {
-        addToast(`Set #${(ex.completedSets?.length || 0) + 1} recorded (${value} ${ex.unit}). Rest timer: ${ex.restSeconds}s.`, 'info');
+        addToast(`Set recorded (${value} ${ex.unit}). Workout XP is pending full session completion.`, 'info');
       }
       setSetInputs((prev) => ({ ...prev, [ex.exerciseCode]: '' }));
       await load();
@@ -267,6 +292,48 @@ export default function TodayTrainingSection() {
     }
   };
 
+  const handleSaveRotation = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const rotation = Object.fromEntries(rotationDraft.map((day) => [
+        day.day,
+        { sector: day.sector, startTime: day.startTime || '' },
+      ]));
+      const res = await apiClient.put('/training/rotation', { rotation });
+      const payload = res.data?.data || {};
+      setData((previous) => ({ ...previous, ...payload }));
+      setRotationDraft((payload.weeklyCalendar || []).map((day) => ({
+        day: day.day,
+        sector: day.sector || 'REST',
+        startTime: day.startTime || '',
+      })));
+      addToast('Weekly workout rotation saved and added to your Schedule where a time is set.', 'success');
+    } catch (err) {
+      addToast(extractErrorMessage(err), 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const toggleEquipment = (equipment) => {
+    setAssessment((previous) => {
+      const selected = previous.availableEquipment.includes(equipment)
+        ? previous.availableEquipment.filter((item) => item !== equipment)
+        : [...previous.availableEquipment, equipment];
+      return {
+        ...previous,
+        equipmentPreference: selected.length === 0
+          ? 'NO_EQUIPMENT'
+          : previous.equipmentPreference === 'NO_EQUIPMENT' ? 'MINIMAL' : previous.equipmentPreference,
+        availableEquipment: selected,
+        hasSafePullupBar: selected.includes('PULLUP_BAR'),
+        hasStableChair: selected.includes('STABLE_CHAIR'),
+        hasMat: selected.includes('MAT'),
+      };
+    });
+  };
+
   if (loading && !data) {
     return <div className="rpg-card">Loading Today's Home Training System...</div>;
   }
@@ -355,7 +422,7 @@ export default function TodayTrainingSection() {
                   <span className="badge badge-arcane">{today.trainingStage}</span>
                   <span className="badge badge-arcane">{selectedTier}</span>
                   {today.estimatedMinutes > 0 && <span className="badge badge-cyan"><Clock size={11} /> ~{today.estimatedMinutes} min</span>}
-                  <span className={today.xpReward > 0 ? 'badge badge-gold' : 'badge'}>{today.xpReward > 0 ? `+${today.xpReward} XP` : 'No XP'}</span>
+                  <span className={today.xpReward > 0 ? 'badge badge-gold' : 'badge'}>{today.xpReward > 0 ? `${today.xpReward} base XP at finish` : 'No XP'}</span>
                   <span className="badge"><Flame size={11} /> Streak {state.trainingStreakDays || 0}d</span>
                   <span className={`badge ${today.status === 'COMPLETED' ? 'badge-emerald' : today.status === 'IN_PROGRESS' ? 'badge-cyan' : ''}`}>
                     {today.status}
@@ -383,7 +450,7 @@ export default function TodayTrainingSection() {
                 Today's Strength Sector
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(88px, 1fr))', gap: 7 }}>
-                {['PUSH', 'PULL', 'LEGS', 'CORE', 'REST'].map((sector) => (
+                {['PUSH', 'PULL', 'LEGS', 'CORE', 'FULL_BODY', 'CARDIO', 'RECOVERY', 'REST'].map((sector) => (
                   <button
                     key={sector}
                     type="button"
@@ -428,13 +495,13 @@ export default function TodayTrainingSection() {
           {!isRestDay && <div className={`rpg-card ${today.warmupCompleted ? 'emerald-frame' : ''}`}>
             <div className="card-header" style={{ marginBottom: 6 }}>
               <strong className="rpg-title" style={{ fontSize: 15.5, color: '#D5F8FF' }}>
-                {isRecoverySession ? '1. Gentle Recovery Warm-Up (No XP)' : '1. Mandatory Warm-Up (+5 XP)'}
+                {isRecoverySession ? '1. Gentle Recovery Warm-Up (No XP)' : '1. Mandatory Warm-Up (XP at workout finish)'}
               </strong>
               {today.warmupCompleted ? (
                 <span className="badge badge-emerald"><CheckCircle2 size={12} /> Warm-Up Done</span>
               ) : (
                 <button type="button" className="btn btn-sm btn-cyan" onClick={handleWarmup} disabled={busy || today.status === 'PAUSED'}>
-                  <Play size={13} /> {isRecoverySession ? 'Log Recovery Warm-Up' : 'Complete Warm-Up (+5 XP)'}
+                  <Play size={13} /> {isRecoverySession ? 'Log Recovery Warm-Up' : 'Complete Warm-Up · XP at Workout Finish'}
                 </button>
               )}
             </div>
@@ -462,7 +529,7 @@ export default function TodayTrainingSection() {
                         <span className="badge badge-cyan">{ex.sets} sets × {ex.targetReps}</span>
                         <span className="badge">Rest {ex.restSeconds}s</span>
                         <span className="badge badge-arcane">Sets: {doneSets}/{ex.sets}</span>
-                        {ex.completed && <span className="badge badge-emerald">{ex.exerciseXpAwarded ? '+5 XP Done' : 'Complete · No XP'}</span>}
+                        {ex.completed && <span className="badge badge-emerald">{ex.exerciseXpAwarded ? 'XP included' : 'Complete · XP pending'}</span>}
                         {ex.skipped && <span className="badge">Skipped</span>}
                       </div>
                     </div>
@@ -487,6 +554,10 @@ export default function TodayTrainingSection() {
                       </div>
                       <div><strong>Breathing:</strong> {ex.breathing}</div>
                       <div><strong>Easier Alternative:</strong> {ex.beginnerAlt} · <strong>Harder Progression:</strong> {ex.progressionAlt}</div>
+                      {ex.previousPerformance && <div><strong>Previous performance:</strong> {ex.previousPerformance}</div>}
+                      {ex.tempo && <div><strong>Tempo:</strong> {ex.tempo}</div>}
+                      {ex.resistance && <div><strong>Resistance / equipment:</strong> {ex.resistance}</div>}
+                      {ex.nextTarget && <div><strong>Next recommended target:</strong> {ex.nextTarget}</div>}
                       <div><strong>Common Mistakes:</strong> {ex.commonMistakes}</div>
                       <div style={{ color: '#FFD36A' }}><strong>Safety:</strong> {ex.safetyNotes} ({ex.equipmentNote})</div>
                     </div>
@@ -496,7 +567,7 @@ export default function TodayTrainingSection() {
                     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
                       {ex.completedSets.map((ls) => (
                         <span key={ls.setNumber} className="badge badge-emerald mono">
-                          Set {ls.setNumber}: {ls.value} {ls.unit}
+                          Set {ls.setNumber}: {ls.value} {ls.unit}{ls.resistance ? ` · ${ls.resistance}` : ''}
                         </span>
                       ))}
                     </div>
@@ -514,6 +585,20 @@ export default function TodayTrainingSection() {
                         value={setInputs[ex.exerciseCode] ?? ''}
                         onChange={(e) => setSetInputs({ ...setInputs, [ex.exerciseCode]: e.target.value })}
                       />
+                      {ex.resistance?.startsWith('Record') && (
+                        <input
+                          className="input"
+                          aria-label={`Resistance for ${ex.name}`}
+                          maxLength={80}
+                          style={{ width: 190 }}
+                          placeholder="Resistance used"
+                          value={resistanceInputs[ex.exerciseCode] || ''}
+                          onChange={(e) => setResistanceInputs((previous) => ({
+                            ...previous,
+                            [ex.exerciseCode]: e.target.value,
+                          }))}
+                        />
+                      )}
                       <button type="button" className="btn btn-sm btn-emerald" disabled={busy} onClick={() => handleLogSet(ex)}>
                         <Activity size={13} /> Complete Set {doneSets + 1}
                       </button>
@@ -564,7 +649,7 @@ export default function TodayTrainingSection() {
                   disabled={busy || today.status !== 'IN_PROGRESS' || !completedExerciseExists || !allExercisesResolved}
                   onClick={handleCompleteWorkout}
                 >
-                  <CheckCircle2 size={15} /> {isRecoverySession ? 'Log Recovery Session (No XP)' : `Complete Workout (+${today.xpReward} XP)`}
+                  <CheckCircle2 size={15} /> {isRecoverySession ? 'Log Recovery Session (No XP)' : 'Complete Workout · Earn XP after validation'}
                 </button>
                 {today.status === 'IN_PROGRESS' && !allExercisesResolved && (
                   <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
@@ -586,18 +671,44 @@ export default function TodayTrainingSection() {
       {subTab === 'WEEKLY' && (
         <div className="grid-2">
           <div className="rpg-card blue-frame">
-            <h3 className="rpg-title" style={{ fontSize: 16, color: '#24CEFF', marginBottom: 12 }}>7-Day Balanced Home Split</h3>
+            <h3 className="rpg-title" style={{ fontSize: 16, color: '#24CEFF', marginBottom: 12 }}>Editable Weekly Workout Rotation</h3>
+            <p style={{ margin: '0 0 10px', fontSize: 12, color: 'var(--text-secondary)' }}>
+              Choose each training sector independently. A time is optional; when set, the session appears in Schedule and is rejected if it conflicts with your existing timetable.
+            </p>
             <div style={{ display: 'grid', gap: 8 }}>
-              {calendar.map((c) => (
-                <div key={c.day} className={`rpg-card ${c.isToday === 'true' ? 'emerald-frame' : ''}`} style={{ padding: 10, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+              {rotationDraft.map((day) => (
+                <div key={day.day} className={`rpg-card ${calendar.find((item) => item.day === day.day)?.isToday === 'true' ? 'emerald-frame' : ''}`} style={{ padding: 10, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(125px, 1fr))', alignItems: 'center', gap: 8 }}>
                   <div>
-                    <strong style={{ fontSize: 13 }}>{c.day} {c.isToday === 'true' ? '· TODAY' : ''}</strong>
-                    <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{c.muscles}</div>
+                    <strong style={{ fontSize: 13 }}>{day.day}{calendar.find((item) => item.day === day.day)?.isToday === 'true' ? ' · TODAY' : ''}</strong>
                   </div>
-                  <span className="badge badge-cyan">{c.focusType}</span>
+                  <select
+                    className="select"
+                    aria-label={`${day.day} workout sector`}
+                    value={day.sector}
+                    onChange={(event) => setRotationDraft((previous) => previous.map((entry) => (
+                      entry.day === day.day ? { ...entry, sector: event.target.value } : entry
+                    )))}
+                  >
+                    {['PUSH', 'PULL', 'LEGS', 'CORE', 'FULL_BODY', 'CARDIO', 'RECOVERY', 'REST'].map((sector) => (
+                      <option key={sector} value={sector}>{sector}</option>
+                    ))}
+                  </select>
+                  <input
+                    className="input"
+                    aria-label={`${day.day} workout time`}
+                    type="time"
+                    value={day.startTime}
+                    disabled={day.sector === 'REST'}
+                    onChange={(event) => setRotationDraft((previous) => previous.map((entry) => (
+                      entry.day === day.day ? { ...entry, startTime: event.target.value } : entry
+                    )))}
+                  />
                 </div>
               ))}
             </div>
+            <button type="button" className="btn btn-primary" onClick={handleSaveRotation} disabled={busy || rotationDraft.length !== 7} style={{ width: '100%', marginTop: 10 }}>
+              Save Workout Rotation & Schedule
+            </button>
           </div>
 
           <div className="rpg-card">
@@ -626,29 +737,63 @@ export default function TodayTrainingSection() {
               <h3 className="rpg-title" style={{ fontSize: 16, color: '#24CEFF' }}>Home Fitness Baseline Assessment</h3>
               <span className="badge badge-gold">{state.baselineCompleted ? 'Completed' : '+15 XP First Time'}</span>
             </div>
-            <div className="alert alert-warning" style={{ fontSize: 12, marginBottom: 10 }}>
-              <strong>Pull-Up Safety:</strong> Check the pull-up bar box <strong>ONLY</strong> if you own a properly installed, load-rated bar. Never hang from pipes, doorframes not rated for hanging, or weak rods.
+            <div className="form-field">
+              <label htmlFor="training-equipment-preference">Equipment preference</label>
+              <select
+                id="training-equipment-preference"
+                className="select"
+                value={assessment.equipmentPreference}
+                onChange={(event) => {
+                  const equipmentPreference = event.target.value;
+                  setAssessment((previous) => ({
+                    ...previous,
+                    equipmentPreference,
+                    availableEquipment: equipmentPreference === 'MINIMAL'
+                      ? previous.availableEquipment.filter((item) => item !== 'DUMBBELLS')
+                      : equipmentPreference === 'NO_EQUIPMENT' ? [] : previous.availableEquipment,
+                    hasSafePullupBar: equipmentPreference !== 'NO_EQUIPMENT' && previous.hasSafePullupBar,
+                    hasStableChair: equipmentPreference !== 'NO_EQUIPMENT' && previous.hasStableChair,
+                    hasMat: equipmentPreference !== 'NO_EQUIPMENT' && previous.hasMat,
+                  }));
+                }}
+              >
+                <option value="NO_EQUIPMENT">No equipment · bodyweight plan</option>
+                <option value="MINIMAL">Minimal equipment</option>
+                <option value="EQUIPMENT_BASED">Equipment-based</option>
+              </select>
             </div>
-            <div style={{ display: 'grid', gap: 6, marginBottom: 10, fontSize: 13 }}>
-              <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                <input type="checkbox" checked={assessment.hasSafePullupBar} onChange={(e) => setAssessment({ ...assessment, hasSafePullupBar: e.target.checked })} />
-                I have a properly installed, load-rated pull-up bar
-              </label>
-              <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                <input type="checkbox" checked={assessment.hasStableChair} onChange={(e) => setAssessment({ ...assessment, hasStableChair: e.target.checked })} />
-                I have a sturdy, non-slip chair/step
-              </label>
-              <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                <input type="checkbox" checked={assessment.hasMat} onChange={(e) => setAssessment({ ...assessment, hasMat: e.target.checked })} />
-                I have a yoga/exercise mat
-              </label>
-            </div>
+            {assessment.equipmentPreference !== 'NO_EQUIPMENT' && (
+              <div className="rpg-card" style={{ padding: 10, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 6, marginBottom: 10 }}>
+                {[
+                  ['PULLUP_BAR', 'Properly installed, load-rated pull-up bar'],
+                  ['STABLE_CHAIR', 'Sturdy, non-slip chair or step'],
+                  ['MAT', 'Exercise mat'],
+                  ['RESISTANCE_BAND', 'Sound resistance band'],
+                  ['DUMBBELLS', 'Matched dumbbell pair'],
+                ].map(([equipment, label]) => (
+                  <label key={equipment} style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 12.5 }}>
+                    <input
+                      type="checkbox"
+                      checked={assessment.availableEquipment.includes(equipment)}
+                      disabled={equipment === 'DUMBBELLS' && assessment.equipmentPreference === 'MINIMAL'}
+                      onChange={() => toggleEquipment(equipment)}
+                    />
+                    {label}
+                  </label>
+                ))}
+              </div>
+            )}
+            {assessment.availableEquipment.includes('PULLUP_BAR') && (
+              <div className="alert alert-warning" style={{ fontSize: 12, marginBottom: 10 }}>
+                Only use a professionally load-rated and properly installed pull-up bar. Never hang from pipes, weak rods, or unrated doorframes.
+              </div>
+            )}
             <div className="grid-2" style={{ gap: 10 }}>
               <div className="form-field"><label>Submaximal Push-ups (optional)</label><input className="input" type="number" min={0} value={assessment.baselinePushups} onChange={(e) => setAssessment({ ...assessment, baselinePushups: e.target.value })} /></div>
               <div className="form-field"><label>Controlled Squats (optional)</label><input className="input" type="number" min={0} value={assessment.baselineSquats} onChange={(e) => setAssessment({ ...assessment, baselineSquats: e.target.value })} /></div>
               <div className="form-field"><label>Plank Hold Seconds (optional)</label><input className="input" type="number" min={0} value={assessment.baselinePlankSeconds} onChange={(e) => setAssessment({ ...assessment, baselinePlankSeconds: e.target.value })} /></div>
               <div className="form-field"><label>Comfortable Walk (min)</label><input className="input" type="number" min={0} value={assessment.baselineWalkMinutes} onChange={(e) => setAssessment({ ...assessment, baselineWalkMinutes: e.target.value })} /></div>
-              <div className="form-field"><label>Days / Week</label><input className="input" type="number" min={1} max={7} value={assessment.availableDaysPerWeek} onChange={(e) => setAssessment({ ...assessment, availableDaysPerWeek: e.target.value })} /></div>
+              <div className="form-field"><label>Training Days / Week (3–7)</label><input className="input" type="number" min={3} max={7} value={assessment.availableDaysPerWeek} onChange={(e) => setAssessment({ ...assessment, availableDaysPerWeek: e.target.value })} /></div>
               <div className="form-field"><label>Minutes / Day</label><input className="input" type="number" min={10} max={120} value={assessment.availableMinutesPerDay} onChange={(e) => setAssessment({ ...assessment, availableMinutesPerDay: e.target.value })} /></div>
             </div>
             <div className="form-field"><label>Limitations or Injuries</label><input className="input" value={assessment.limitations} onChange={(e) => setAssessment({ ...assessment, limitations: e.target.value })} placeholder="None, or e.g. knee/shoulder caution" /></div>
@@ -691,7 +836,7 @@ export default function TodayTrainingSection() {
           <div className="rpg-card">
             <h3 className="rpg-title" style={{ fontSize: 16, color: 'var(--gold-bright)', marginBottom: 10 }}>Verified Personal Records</h3>
             {prs.length === 0 ? (
-              <p style={{ fontSize: 13, color: 'var(--text-secondary)' }}>Log sets inside Today's Training to establish verified personal records (+20 XP when beaten!).</p>
+              <p style={{ fontSize: 13, color: 'var(--text-secondary)' }}>Log sets inside Today's Training to establish verified personal records. Any record bonus is awarded only when the full workout is validly completed.</p>
             ) : (
               <div className="table-wrap">
                 <table className="rpg-table">
