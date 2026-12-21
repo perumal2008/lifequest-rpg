@@ -10,6 +10,7 @@ import {
   Clock,
   Dumbbell,
   Flame,
+  Pause,
   Play,
   SkipForward,
   Timer,
@@ -18,6 +19,15 @@ import {
 import { useGameUi } from '../context/GameUiContext';
 import { useToast } from '../context/ToastContext';
 import { apiClient, extractErrorMessage } from '../services/apiClient';
+
+const SECTOR_BY_FOCUS = {
+  PUSH: 'PUSH',
+  PULL_BACK: 'PULL',
+  LOWER_BODY: 'LEGS',
+  CORE: 'CORE',
+  REST: 'REST',
+  ACTIVE_RECOVERY: 'REST',
+};
 
 export default function TodayTrainingSection() {
   const { addToast } = useToast();
@@ -98,9 +108,41 @@ export default function TodayTrainingSection() {
     setBusy(true);
     try {
       await apiClient.post(`/training/sessions/${sid}/warmup`);
-      addToast('Warm-up completed! +5 XP awarded.', 'success');
+      const noXpRecovery = ['REST', 'ACTIVE_RECOVERY'].includes(data?.todaySession?.focusType);
+      addToast(noXpRecovery ? 'Recovery warm-up logged; no XP is awarded for recovery.' : 'Warm-up completed! +5 XP awarded.', noXpRecovery ? 'info' : 'success');
       await load();
       refreshGameHud();
+    } catch (err) {
+      addToast(extractErrorMessage(err), 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handlePauseResume = async () => {
+    const sid = data?.todaySession?.id;
+    if (!sid || busy) return;
+    const action = data.todaySession.status === 'PAUSED' ? 'resume' : 'pause';
+    setBusy(true);
+    try {
+      await apiClient.post(`/training/sessions/${sid}/${action}`);
+      addToast(action === 'pause' ? 'Workout paused; your progress is saved.' : 'Workout resumed.', 'success');
+      await load();
+    } catch (err) {
+      addToast(extractErrorMessage(err), 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSelectSector = async (sector, difficultyTier = data?.todaySession?.difficultyTier) => {
+    const status = data?.todaySession?.status;
+    if (status === 'IN_PROGRESS' || status === 'COMPLETED' || busy) return;
+    setBusy(true);
+    try {
+      await apiClient.put('/training/today/selection', { sector, difficultyTier });
+      addToast(`Today's training selection saved: ${sector}${difficultyTier ? ` · ${difficultyTier}` : ''}.`, 'success');
+      await load();
     } catch (err) {
       addToast(extractErrorMessage(err), 'error');
     } finally {
@@ -146,13 +188,16 @@ export default function TodayTrainingSection() {
 
   const handleSkip = async (ex) => {
     const sid = data?.todaySession?.id;
-    if (!sid) return;
+    if (!sid || busy) return;
+    setBusy(true);
     try {
       await apiClient.post(`/training/sessions/${sid}/exercises/${ex.exerciseCode}/skip`);
       addToast(`Skipped ${ex.name} (0 XP).`, 'info');
       await load();
     } catch (err) {
       addToast(extractErrorMessage(err), 'error');
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -231,6 +276,16 @@ export default function TodayTrainingSection() {
   const ladders = data?.ladders || {};
   const prs = data?.personalRecords || [];
   const calendar = data?.weeklyCalendar || [];
+  const selectedSector = today
+    ? today.selectedSector || SECTOR_BY_FOCUS[today.focusType] || ''
+    : state.selectedStrengthSector || '';
+  const selectedTier = today?.difficultyTier || state.selectedDifficultyTier || 'BEGINNER';
+  const sectorSelectionLocked = ['IN_PROGRESS', 'PAUSED', 'COMPLETED'].includes(today?.status);
+  const isRestDay = today?.focusType === 'REST';
+  const isRecoverySession = ['REST', 'ACTIVE_RECOVERY'].includes(today?.focusType);
+  const completedExerciseExists = (today?.exercises || []).some((exercise) => exercise.completed);
+  const allExercisesResolved = (today?.exercises || []).length > 0
+    && (today?.exercises || []).every((exercise) => exercise.completed || exercise.skipped);
 
   return (
     <div style={{ display: 'grid', gap: 14 }}>
@@ -273,6 +328,19 @@ export default function TodayTrainingSection() {
       {/* TAB 1: TODAY'S TRAINING */}
       {subTab === 'TODAY' && today && (
         <div style={{ display: 'grid', gap: 14 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(125px, 1fr))', gap: 8 }}>
+            {[
+              { label: 'Training Level', value: state.trainingStage || 'FOUNDATION' },
+              { label: 'This Week', value: `${data?.weeklyWorkoutCount || 0} sessions` },
+              { label: 'This Month', value: `${data?.monthlyWorkoutCount || 0} sessions` },
+              { label: 'Verified Workout XP', value: `${data?.totalWorkoutXp || 0} XP` },
+            ].map((stat) => (
+              <div key={stat.label} className="rpg-card" style={{ padding: '10px 12px' }}>
+                <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{stat.label}</div>
+                <strong style={{ color: '#D5F8FF', fontSize: 14 }}>{stat.value}</strong>
+              </div>
+            ))}
+          </div>
           <div className="rpg-card blue-frame">
             <div className="card-header">
               <div>
@@ -285,8 +353,9 @@ export default function TodayTrainingSection() {
                 <p style={{ fontSize: 13, color: '#C5D9F0', margin: '4px 0 8px' }}>{today.objective}</p>
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                   <span className="badge badge-arcane">{today.trainingStage}</span>
-                  <span className="badge badge-cyan"><Clock size={11} /> ~{today.estimatedMinutes} min</span>
-                  <span className="badge badge-gold">+{today.xpReward} XP</span>
+                  <span className="badge badge-arcane">{selectedTier}</span>
+                  {today.estimatedMinutes > 0 && <span className="badge badge-cyan"><Clock size={11} /> ~{today.estimatedMinutes} min</span>}
+                  <span className={today.xpReward > 0 ? 'badge badge-gold' : 'badge'}>{today.xpReward > 0 ? `+${today.xpReward} XP` : 'No XP'}</span>
                   <span className="badge"><Flame size={11} /> Streak {state.trainingStreakDays || 0}d</span>
                   <span className={`badge ${today.status === 'COMPLETED' ? 'badge-emerald' : today.status === 'IN_PROGRESS' ? 'badge-cyan' : ''}`}>
                     {today.status}
@@ -309,26 +378,70 @@ export default function TodayTrainingSection() {
             <div style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}>
               <strong>Muscle Groups Trained:</strong> {(today.muscleGroups || []).join(' · ')}
             </div>
+            <div style={{ marginTop: 12 }}>
+              <div style={{ fontSize: 12.5, fontWeight: 700, color: '#D5F8FF', marginBottom: 7 }}>
+                Today's Strength Sector
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(88px, 1fr))', gap: 7 }}>
+                {['PUSH', 'PULL', 'LEGS', 'CORE', 'REST'].map((sector) => (
+                  <button
+                    key={sector}
+                    type="button"
+                    className={`btn btn-sm ${selectedSector === sector ? 'btn-cyan' : ''}`}
+                    aria-pressed={selectedSector === sector}
+                    disabled={busy || sectorSelectionLocked}
+                    onClick={() => handleSelectSector(sector)}
+                  >
+                    {sector}
+                  </button>
+                ))}
+              </div>
+              <div className="form-field" style={{ maxWidth: 260, marginTop: 10, marginBottom: 0 }}>
+                <label htmlFor="training-difficulty-tier">Training difficulty</label>
+                <select
+                  id="training-difficulty-tier"
+                  className="select"
+                  value={selectedTier}
+                  disabled={busy || sectorSelectionLocked || !selectedSector}
+                  onChange={(event) => handleSelectSector(selectedSector || 'PUSH', event.target.value)}
+                >
+                  {['BEGINNER', 'INTERMEDIATE', 'ADVANCED', 'EXPERT'].map((tier) => (
+                    <option key={tier} value={tier}>{tier.charAt(0) + tier.slice(1).toLowerCase()}</option>
+                  ))}
+                  <option value="IMPOSSIBLE" disabled={!data?.impossibleChallengeUnlocked}>
+                    Impossible Challenge{data?.impossibleChallengeUnlocked ? '' : ' (locked)'}
+                  </option>
+                </select>
+                {!data?.impossibleChallengeUnlocked && (
+                  <small style={{ color: 'var(--text-muted)' }}>Unlock: Advanced readiness, 12 completed sessions, and no active limitations.</small>
+                )}
+              </div>
+              {sectorSelectionLocked && (
+                <div style={{ fontSize: 11.5, color: 'var(--text-secondary)', marginTop: 6 }}>
+                  Sector selection is locked once today's session has started.
+                </div>
+              )}
+            </div>
           </div>
 
           {/* Warm-up Card */}
-          <div className={`rpg-card ${today.warmupCompleted ? 'emerald-frame' : ''}`}>
+          {!isRestDay && <div className={`rpg-card ${today.warmupCompleted ? 'emerald-frame' : ''}`}>
             <div className="card-header" style={{ marginBottom: 6 }}>
               <strong className="rpg-title" style={{ fontSize: 15.5, color: '#D5F8FF' }}>
-                1. Mandatory Warm-Up (+5 XP)
+                {isRecoverySession ? '1. Gentle Recovery Warm-Up (No XP)' : '1. Mandatory Warm-Up (+5 XP)'}
               </strong>
               {today.warmupCompleted ? (
                 <span className="badge badge-emerald"><CheckCircle2 size={12} /> Warm-Up Done</span>
               ) : (
-                <button type="button" className="btn btn-sm btn-cyan" onClick={handleWarmup} disabled={busy}>
-                  <Play size={13} /> Complete Warm-Up (+5 XP)
+                <button type="button" className="btn btn-sm btn-cyan" onClick={handleWarmup} disabled={busy || today.status === 'PAUSED'}>
+                  <Play size={13} /> {isRecoverySession ? 'Log Recovery Warm-Up' : 'Complete Warm-Up (+5 XP)'}
                 </button>
               )}
             </div>
             <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13, color: '#C5D9F0' }}>
               {(today.warmupSteps || []).map((st, idx) => <li key={idx}>{st}</li>)}
             </ul>
-          </div>
+          </div>}
 
           {/* Exercise Instruction Cards */}
           <div style={{ display: 'grid', gap: 12 }}>
@@ -349,7 +462,7 @@ export default function TodayTrainingSection() {
                         <span className="badge badge-cyan">{ex.sets} sets × {ex.targetReps}</span>
                         <span className="badge">Rest {ex.restSeconds}s</span>
                         <span className="badge badge-arcane">Sets: {doneSets}/{ex.sets}</span>
-                        {ex.completed && <span className="badge badge-emerald">+5 XP Done</span>}
+                        {ex.completed && <span className="badge badge-emerald">{ex.exerciseXpAwarded ? '+5 XP Done' : 'Complete · No XP'}</span>}
                         {ex.skipped && <span className="badge">Skipped</span>}
                       </div>
                     </div>
@@ -389,7 +502,7 @@ export default function TodayTrainingSection() {
                     </div>
                   )}
 
-                  {today.status !== 'COMPLETED' && !ex.skipped && (
+                  {today.status !== 'COMPLETED' && today.status !== 'PAUSED' && !ex.skipped && !ex.completed && (
                     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
                       <input
                         className="input"
@@ -404,7 +517,7 @@ export default function TodayTrainingSection() {
                       <button type="button" className="btn btn-sm btn-emerald" disabled={busy} onClick={() => handleLogSet(ex)}>
                         <Activity size={13} /> Complete Set {doneSets + 1}
                       </button>
-                      <button type="button" className="btn btn-sm" onClick={() => handleSkip(ex)}>
+                      <button type="button" className="btn btn-sm" disabled={busy} onClick={() => handleSkip(ex)}>
                         <SkipForward size={13} /> Skip
                       </button>
                     </div>
@@ -415,7 +528,14 @@ export default function TodayTrainingSection() {
           </div>
 
           {/* Cooldown & Final Completion */}
-          <div className="rpg-card">
+          {isRestDay ? (
+            <div className="rpg-card">
+              <h4 className="rpg-title" style={{ fontSize: 15, color: '#D5F8FF', marginBottom: 6 }}>Rest & Recovery</h4>
+              <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: 13 }}>
+                Rest is part of training. No completion action or XP is needed today.
+              </p>
+            </div>
+          ) : <div className="rpg-card">
             <h4 className="rpg-title" style={{ fontSize: 15, color: '#D5F8FF', marginBottom: 6 }}>3. Cooldown & Recovery</h4>
             <ul style={{ margin: '0 0 12px', paddingLeft: 18, fontSize: 13, color: '#C5D9F0' }}>
               {(today.cooldownSteps || []).map((st, idx) => <li key={idx}>{st}</li>)}
@@ -424,6 +544,10 @@ export default function TodayTrainingSection() {
               <div className="alert alert-success">
                 <strong>WORKOUT COMPLETED!</strong> Total XP earned this session: <strong>+{today.totalXpEarned} XP</strong> (RPE {today.perceivedEffort}/10). Next session reflects progressive overload rules!
               </div>
+            ) : today.status === 'PAUSED' ? (
+              <button type="button" className="btn btn-cyan" disabled={busy} onClick={handlePauseResume}>
+                <Play size={14} /> Resume Workout
+              </button>
             ) : (
               <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'end' }}>
                 <div className="form-field" style={{ marginBottom: 0, width: 150 }}>
@@ -434,12 +558,27 @@ export default function TodayTrainingSection() {
                   <label>Session Notes (Optional)</label>
                   <input className="input" value={sessionNotes} onChange={(e) => setSessionNotes(e.target.value)} placeholder="Form quality, soreness, energy..." />
                 </div>
-                <button type="button" className="btn btn-primary" disabled={busy} onClick={handleCompleteWorkout}>
-                  <CheckCircle2 size={15} /> Complete Workout (+{today.xpReward} XP)
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  disabled={busy || today.status !== 'IN_PROGRESS' || !completedExerciseExists || !allExercisesResolved}
+                  onClick={handleCompleteWorkout}
+                >
+                  <CheckCircle2 size={15} /> {isRecoverySession ? 'Log Recovery Session (No XP)' : `Complete Workout (+${today.xpReward} XP)`}
                 </button>
+                {today.status === 'IN_PROGRESS' && !allExercisesResolved && (
+                  <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                    Complete all prescribed sets or skip remaining exercises to finish.
+                  </span>
+                )}
+                {today.status === 'IN_PROGRESS' && (
+                  <button type="button" className="btn" disabled={busy} onClick={handlePauseResume}>
+                    <Pause size={14} /> Pause
+                  </button>
+                )}
               </div>
             )}
-          </div>
+          </div>}
         </div>
       )}
 
@@ -523,6 +662,7 @@ export default function TodayTrainingSection() {
             {[
               { title: 'Push-Up Ladder (Stages 1–7)', info: ladders.push },
               { title: 'Squat Ladder (Stages 1–7)', info: ladders.squat },
+              { title: 'Core Stability Ladder (Stages 1–4)', info: ladders.core },
               { title: ladders.pull?.hasSafePullupBar ? 'Pull-Up Ladder (Bar Verified)' : 'Pull Ladder (Floor Alternatives Active)', info: ladders.pull },
             ].map(({ title, info }) => (
               <div key={title}>

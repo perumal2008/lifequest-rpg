@@ -166,6 +166,12 @@ public final class RpgDtos {
             String clientSyncId
     ) {}
 
+    public record TrainingSelectionRequest(
+            @NotBlank(message = "Select a workout sector")
+            String sector,
+            String difficultyTier
+    ) {}
+
     public record DayEndRequest(
             @Min(1) @Max(10) Integer productivityRating,
             String summaryNotes

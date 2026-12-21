@@ -19,17 +19,19 @@ public class TrainingSession {
     private LocalDate sessionDate;
     private String dayOfWeek;
     private String sessionTitle;
-    private String focusType; // PUSH, LOWER_BODY, PULL_BACK, ACTIVE_RECOVERY, FULL_BODY, CARDIO_CORE, REST
+    private String focusType; // PUSH, LOWER_BODY, PULL_BACK, CORE, ACTIVE_RECOVERY, FULL_BODY, CARDIO_CORE, REST
+    private String selectedSector;
     private String objective;
     private int estimatedMinutes;
     private String trainingStage;
+    private String difficultyTier = "BEGINNER";
     private List<String> muscleGroups = new ArrayList<>();
     private List<String> warmupSteps = new ArrayList<>();
     private List<String> cooldownSteps = new ArrayList<>();
     private boolean warmupCompleted = false;
     private List<SessionExercise> exercises = new ArrayList<>();
     private String recoveryAdjustment;
-    private String status = "NOT_STARTED"; // NOT_STARTED, IN_PROGRESS, COMPLETED
+    private String status = "NOT_STARTED"; // NOT_STARTED, IN_PROGRESS, PAUSED, COMPLETED
     private long xpReward = 20L;
     private long totalXpEarned = 0L;
     private Integer perceivedEffort; // RPE 1..10
@@ -76,6 +78,7 @@ public class TrainingSession {
         private String equipmentNote;
         private List<LoggedSet> completedSets = new ArrayList<>();
         private boolean exerciseXpAwarded = false;
+        private boolean personalRecordXpAwarded = false;
         private boolean completed = false;
         private boolean skipped = false;
 
@@ -121,6 +124,8 @@ public class TrainingSession {
         public void setCompletedSets(List<LoggedSet> completedSets) { this.completedSets = completedSets; }
         public boolean isExerciseXpAwarded() { return exerciseXpAwarded; }
         public void setExerciseXpAwarded(boolean exerciseXpAwarded) { this.exerciseXpAwarded = exerciseXpAwarded; }
+        public boolean isPersonalRecordXpAwarded() { return personalRecordXpAwarded; }
+        public void setPersonalRecordXpAwarded(boolean personalRecordXpAwarded) { this.personalRecordXpAwarded = personalRecordXpAwarded; }
         public boolean isCompleted() { return completed; }
         public void setCompleted(boolean completed) { this.completed = completed; }
         public boolean isSkipped() { return skipped; }
@@ -139,12 +144,16 @@ public class TrainingSession {
     public void setSessionTitle(String sessionTitle) { this.sessionTitle = sessionTitle; }
     public String getFocusType() { return focusType; }
     public void setFocusType(String focusType) { this.focusType = focusType; }
+    public String getSelectedSector() { return selectedSector; }
+    public void setSelectedSector(String selectedSector) { this.selectedSector = selectedSector; }
     public String getObjective() { return objective; }
     public void setObjective(String objective) { this.objective = objective; }
     public int getEstimatedMinutes() { return estimatedMinutes; }
     public void setEstimatedMinutes(int estimatedMinutes) { this.estimatedMinutes = estimatedMinutes; }
     public String getTrainingStage() { return trainingStage; }
     public void setTrainingStage(String trainingStage) { this.trainingStage = trainingStage; }
+    public String getDifficultyTier() { return difficultyTier; }
+    public void setDifficultyTier(String difficultyTier) { this.difficultyTier = difficultyTier; }
     public List<String> getMuscleGroups() { return muscleGroups; }
     public void setMuscleGroups(List<String> muscleGroups) { this.muscleGroups = muscleGroups; }
     public List<String> getWarmupSteps() { return warmupSteps; }

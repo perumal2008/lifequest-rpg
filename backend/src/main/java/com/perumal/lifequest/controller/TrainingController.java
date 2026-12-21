@@ -1,9 +1,11 @@
 package com.perumal.lifequest.controller;
 
 import com.perumal.lifequest.common.ApiResponse;
+import com.perumal.lifequest.dto.RpgDtos;
 import com.perumal.lifequest.model.TrainingSession;
 import com.perumal.lifequest.service.AuditLogService;
 import com.perumal.lifequest.service.TrainingEngineService;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -27,6 +29,12 @@ public class TrainingController {
         return ResponseEntity.ok(ApiResponse.ok(trainingEngineService.getDashboard(auditLogService.currentUserId())));
     }
 
+    @PutMapping("/today/selection")
+    public ResponseEntity<ApiResponse<TrainingSession>> selectToday(@Valid @RequestBody RpgDtos.TrainingSelectionRequest req) {
+        return ResponseEntity.ok(ApiResponse.ok("Today's workout selection saved",
+                trainingEngineService.selectToday(auditLogService.currentUserId(), req)));
+    }
+
     @PostMapping("/assessment")
     public ResponseEntity<ApiResponse<Map<String, Object>>> saveAssessment(@RequestBody Map<String, Object> req) {
         return ResponseEntity.ok(ApiResponse.ok("Baseline assessment saved",
@@ -35,8 +43,20 @@ public class TrainingController {
 
     @PostMapping("/sessions/{id}/warmup")
     public ResponseEntity<ApiResponse<TrainingSession>> completeWarmup(@PathVariable String id) {
-        return ResponseEntity.ok(ApiResponse.ok("Warm-up completed (+5 XP)",
+        return ResponseEntity.ok(ApiResponse.ok("Warm-up logged",
                 trainingEngineService.completeWarmup(auditLogService.currentUserId(), id)));
+    }
+
+    @PostMapping("/sessions/{id}/pause")
+    public ResponseEntity<ApiResponse<TrainingSession>> pause(@PathVariable String id) {
+        return ResponseEntity.ok(ApiResponse.ok("Workout paused",
+                trainingEngineService.pauseSession(auditLogService.currentUserId(), id)));
+    }
+
+    @PostMapping("/sessions/{id}/resume")
+    public ResponseEntity<ApiResponse<TrainingSession>> resume(@PathVariable String id) {
+        return ResponseEntity.ok(ApiResponse.ok("Workout resumed",
+                trainingEngineService.resumeSession(auditLogService.currentUserId(), id)));
     }
 
     @PostMapping("/sessions/{id}/exercises/{code}/set")

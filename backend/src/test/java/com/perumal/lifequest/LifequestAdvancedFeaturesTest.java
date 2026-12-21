@@ -118,6 +118,106 @@ class LifequestAdvancedFeaturesTest {
     }
 
     @Test
+    void trainingSectorCanBeChangedBeforeStartingAndImpossibleTierIsLocked() throws Exception {
+        mockMvc.perform(put("/api/training/today/selection")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"sector\":\"CORE\",\"difficultyTier\":\"INTERMEDIATE\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.focusType").value("CORE"))
+                .andExpect(jsonPath("$.data.difficultyTier").value("INTERMEDIATE"))
+                .andExpect(jsonPath("$.data.selectedSector").value("CORE"))
+                .andExpect(jsonPath("$.data.exercises[0].sets").value(3))
+                .andExpect(jsonPath("$.data.exercises[0].targetMinReps").value(25))
+                .andExpect(jsonPath("$.data.xpReward").value(20));
+
+        mockMvc.perform(put("/api/training/today/selection")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"sector\":\"PUSH\",\"difficultyTier\":\"IMPOSSIBLE\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message", containsString("12 completed training sessions")));
+
+        mockMvc.perform(put("/api/training/today/selection")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"sector\":\"REST\",\"difficultyTier\":\"IMPOSSIBLE\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message", containsString("12 completed training sessions")));
+    }
+
+    @Test
+    void restSelectionHasNoExercisesXpOrCompletionReward() throws Exception {
+        MvcResult selected = mockMvc.perform(put("/api/training/today/selection")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"sector\":\"REST\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.focusType").value("REST"))
+                .andExpect(jsonPath("$.data.xpReward").value(0))
+                .andExpect(jsonPath("$.data.exercises").isEmpty())
+                .andReturn();
+
+        String sessionId = objectMapper.readTree(selected.getResponse().getContentAsString())
+                .get("data").get("id").asText();
+        mockMvc.perform(post("/api/training/sessions/" + sessionId + "/warmup")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.totalXpEarned").value(0));
+        mockMvc.perform(post("/api/training/sessions/" + sessionId + "/warmup")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.totalXpEarned").value(0));
+        mockMvc.perform(post("/api/training/sessions/" + sessionId + "/complete")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"perceivedEffort\":1,\"notes\":\"Rest day\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message", containsString("never award XP")));
+    }
+
+    @Test
+    void pausedWorkoutCannotLogSetsUntilResumed() throws Exception {
+        MvcResult selected = mockMvc.perform(put("/api/training/today/selection")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"sector\":\"CORE\"}"))
+                .andExpect(status().isOk())
+                .andReturn();
+        String sessionId = objectMapper.readTree(selected.getResponse().getContentAsString())
+                .get("data").get("id").asText();
+
+        mockMvc.perform(post("/api/training/sessions/" + sessionId + "/warmup")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk());
+        mockMvc.perform(post("/api/training/sessions/" + sessionId + "/pause")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("PAUSED"));
+        mockMvc.perform(post("/api/training/sessions/" + sessionId + "/exercises/CORE_S1/set")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"value\":20}"))
+                .andExpect(status().isConflict());
+        mockMvc.perform(post("/api/training/sessions/" + sessionId + "/resume")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("IN_PROGRESS"));
+        mockMvc.perform(post("/api/training/sessions/" + sessionId + "/exercises/CORE_S1/set")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"value\":20}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.session.status").value("IN_PROGRESS"));
+        mockMvc.perform(post("/api/training/sessions/" + sessionId + "/complete")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"perceivedEffort\":5}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message", containsString("Complete all prescribed sets")));
+    }
+
+    @Test
     void dailyTrackingReportsAndAiFallbackCommandsAndPrivacyExportWork() throws Exception {
         // START DAY -> UPDATE -> END DAY -> WEEKLY -> MONTHLY
         mockMvc.perform(post("/api/reports/day/start").header("Authorization", "Bearer " + token))

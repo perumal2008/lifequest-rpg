@@ -1,6 +1,7 @@
 package com.perumal.lifequest.service;
 
 import com.perumal.lifequest.common.BusinessException;
+import com.perumal.lifequest.dto.RpgDtos;
 import com.perumal.lifequest.model.Enums;
 import com.perumal.lifequest.model.PersonalRecord;
 import com.perumal.lifequest.model.PhysicalProgressState;
@@ -12,6 +13,7 @@ import com.perumal.lifequest.repository.PhysicalProgressStateRepository;
 import com.perumal.lifequest.repository.PlayerResourceStatusRepository;
 import com.perumal.lifequest.repository.TrainingSessionRepository;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.data.mongodb.core.FindAndReplaceOptions;
 import org.springframework.data.mongodb.core.FindAndModifyOptions;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
@@ -61,6 +63,14 @@ public class TrainingEngineService {
             "Pull-Ups (Added Volume)",
             "Slow-Tempo / L-Sit Pull-Up Progression"
     );
+    public static final List<String> CORE_LADDER = List.of(
+            "Knee / Elevated Plank",
+            "Forearm Plank",
+            "Knee Side Plank",
+            "Bent-Knee Hollow Hold"
+    );
+    private static final List<String> DIFFICULTY_TIERS =
+            List.of("BEGINNER", "INTERMEDIATE", "ADVANCED", "EXPERT", "IMPOSSIBLE");
 
     private static final List<String> WEEKLY_TEMPLATE = List.of(
             "MONDAY:PUSH:Chest, Shoulders, Triceps & Core",
@@ -119,7 +129,7 @@ public class TrainingEngineService {
         PhysicalProgressState state = getOrCreateState(userId);
         TrainingSession today = getOrGenerateTodaySession(userId, state, LocalDate.now(ZoneOffset.UTC));
         Query historySummaryQ = new Query(Criteria.where("userId").is(userId));
-        historySummaryQ.fields().include("status").include("totalXpEarned");
+        historySummaryQ.fields().include("status").include("totalXpEarned").include("focusType").include("sessionDate");
         List<TrainingSession> history = mongoTemplate.find(historySummaryQ, TrainingSession.class);
         List<PersonalRecord> prs = prRepository.findByUserIdOrderByAchievedAtDesc(userId);
         long totalWorkoutXp = history.stream().mapToLong(TrainingSession::getTotalXpEarned).sum();
@@ -138,6 +148,7 @@ public class TrainingEngineService {
         Map<String, Object> ladders = new LinkedHashMap<>();
         ladders.put("push", Map.of("currentStage", state.getPushStage(), "steps", PUSH_LADDER));
         ladders.put("squat", Map.of("currentStage", state.getSquatStage(), "steps", SQUAT_LADDER));
+        ladders.put("core", Map.of("currentStage", state.getCoreStage(), "steps", CORE_LADDER));
         ladders.put("pull", Map.of(
                 "currentStage", state.getPullStage(),
                 "hasSafePullupBar", state.isHasSafePullupBar(),
@@ -152,6 +163,37 @@ public class TrainingEngineService {
         res.put("personalRecords", prs);
         res.put("historyCount", history.size());
         res.put("completedSessionsCount", history.stream().filter(s -> "COMPLETED".equals(s.getStatus())).count());
+        long completedTrainingSessions = history.stream()
+                .filter(s -> "COMPLETED".equals(s.getStatus()))
+                .filter(s -> !isRecoveryFocus(s.getFocusType()))
+                .count();
+        LocalDate currentDate = LocalDate.now(ZoneOffset.UTC);
+        LocalDate weekStart = currentDate.with(java.time.temporal.TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        LocalDate monthStart = currentDate.withDayOfMonth(1);
+        long weeklyWorkoutCount = history.stream()
+                .filter(s -> "COMPLETED".equals(s.getStatus()) && !isRecoveryFocus(s.getFocusType()))
+                .filter(s -> s.getSessionDate() != null && !s.getSessionDate().isBefore(weekStart)
+                        && !s.getSessionDate().isAfter(currentDate))
+                .count();
+        long monthlyWorkoutCount = history.stream()
+                .filter(s -> "COMPLETED".equals(s.getStatus()) && !isRecoveryFocus(s.getFocusType()))
+                .filter(s -> s.getSessionDate() != null && !s.getSessionDate().isBefore(monthStart)
+                        && !s.getSessionDate().isAfter(currentDate))
+                .count();
+        res.put("completedTrainingSessionsCount", completedTrainingSessions);
+        res.put("weeklyWorkoutCount", weeklyWorkoutCount);
+        res.put("monthlyWorkoutCount", monthlyWorkoutCount);
+        boolean hasLimitations = state.getLimitations() != null
+                && !state.getLimitations().isBlank()
+                && !state.getLimitations().equalsIgnoreCase("None")
+                && !state.getLimitations().equalsIgnoreCase("None reported");
+        PlayerResourceStatus resources = resourceRepository.findByUserId(userId).orElse(null);
+        boolean recoveryReady = resources == null
+                || ((resources.getPhysicalFatigue() == null || resources.getPhysicalFatigue() < 75)
+                && (resources.getRecoveryFeeling() == null || resources.getRecoveryFeeling() > 30));
+        res.put("impossibleChallengeUnlocked",
+                "ADVANCED".equalsIgnoreCase(state.getTrainingStage())
+                        && completedTrainingSessions >= 12 && !hasLimitations && recoveryReady);
         res.put("totalWorkoutXp", totalWorkoutXp);
         res.put("stats", playerProfileService.getStats(userId));
         return res;
@@ -259,56 +301,182 @@ public class TrainingEngineService {
         return out;
     }
 
+    public TrainingSession selectToday(String userId, RpgDtos.TrainingSelectionRequest req) {
+        String sector = req.sector().trim().toUpperCase(Locale.ROOT);
+        String focus = switch (sector) {
+            case "PUSH" -> "PUSH";
+            case "PULL" -> "PULL_BACK";
+            case "LEGS" -> "LOWER_BODY";
+            case "CORE" -> "CORE";
+            case "REST" -> "REST";
+            default -> throw new BusinessException(HttpStatus.BAD_REQUEST,
+                    "Choose Push, Pull, Legs, Core, or Rest.");
+        };
+
+        PhysicalProgressState state = getOrCreateState(userId);
+        String tier = req.difficultyTier() == null || req.difficultyTier().isBlank()
+                ? (state.getSelectedDifficultyTier() == null ? "BEGINNER" : state.getSelectedDifficultyTier())
+                : req.difficultyTier().trim().toUpperCase(Locale.ROOT);
+        if (!DIFFICULTY_TIERS.contains(tier)) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "Choose a supported training difficulty.");
+        }
+
+        List<TrainingSession> history = sessionRepository.findByUserIdOrderBySessionDateDesc(userId);
+        long completedTrainingSessions = history.stream()
+                .filter(session -> "COMPLETED".equals(session.getStatus()))
+                .filter(session -> !isRecoveryFocus(session.getFocusType()))
+                .count();
+        if ("IMPOSSIBLE".equals(tier)) {
+            boolean hasLimitations = state.getLimitations() != null
+                    && !state.getLimitations().isBlank()
+                    && !state.getLimitations().equalsIgnoreCase("None")
+                    && !state.getLimitations().equalsIgnoreCase("None reported");
+            if (!"ADVANCED".equalsIgnoreCase(state.getTrainingStage())
+                    || completedTrainingSessions < 12 || hasLimitations) {
+                throw new BusinessException(HttpStatus.BAD_REQUEST,
+                        "Impossible Challenge unlocks after Advanced readiness, 12 completed training sessions, and no active limitations.");
+            }
+            if (!"REST".equals(sector)) {
+                PlayerResourceStatus resources = resourceRepository.findByUserId(userId).orElse(null);
+                if (resources != null && ((resources.getPhysicalFatigue() != null && resources.getPhysicalFatigue() >= 75)
+                        || (resources.getRecoveryFeeling() != null && resources.getRecoveryFeeling() <= 30))) {
+                    throw new BusinessException(HttpStatus.CONFLICT,
+                            "Recovery indicators are low. Choose a lower difficulty or Rest today.");
+                }
+            }
+        }
+
+        LocalDate todayDate = LocalDate.now(ZoneOffset.UTC);
+        TrainingSession existing = getOrGenerateTodaySession(userId, state, todayDate);
+        if (!"NOT_STARTED".equals(existing.getStatus())) {
+            throw new BusinessException(HttpStatus.CONFLICT,
+                    "Today's workout can only be changed before warm-up or exercise logging starts.");
+        }
+
+        PlayerResourceStatus resources = resourceRepository.findByUserId(userId).orElse(null);
+        boolean recoveryRecommended = resources != null
+                && ((resources.getPhysicalFatigue() != null && resources.getPhysicalFatigue() >= 75)
+                || (resources.getRecoveryFeeling() != null && resources.getRecoveryFeeling() <= 30));
+        if (recoveryRecommended && !isRecoveryFocus(focus)) {
+            throw new BusinessException(HttpStatus.CONFLICT,
+                    "Your recovery check-in recommends a rest day. Choose Rest or update your recovery check-in first.");
+        }
+
+        state.setSelectedDifficultyTier(tier);
+        TrainingSession selected = buildSessionForFocus(userId, state, todayDate,
+                todayDate.getDayOfWeek().name(), focus, null);
+        selected.setId(existing.getId());
+        selected.setCreatedAt(existing.getCreatedAt());
+        selected.setSelectedSector(sector);
+        state.setSelectedStrengthSector(sector);
+        state.setUpdatedAt(Instant.now());
+        Query replaceQuery = new Query(Criteria.where("_id").is(existing.getId())
+                .and("userId").is(userId).and("status").is("NOT_STARTED"));
+        TrainingSession saved = mongoTemplate.findAndReplace(
+                replaceQuery, selected, FindAndReplaceOptions.options().returnNew());
+        if (saved == null) {
+            throw new BusinessException(HttpStatus.CONFLICT,
+                    "Today's workout started while you were changing it. Refresh and try again.");
+        }
+        stateRepository.save(state);
+        return saved;
+    }
+
     public TrainingSession getOrGenerateTodaySession(String userId, PhysicalProgressState state, LocalDate date) {
-        return sessionRepository.findByUserIdAndSessionDate(userId, date).orElseGet(() -> {
-            DayOfWeek dow = date.getDayOfWeek();
-            String focusType = switch (dow) {
-                case MONDAY -> "PUSH";
-                case TUESDAY -> "LOWER_BODY";
-                case WEDNESDAY -> "PULL_BACK";
-                case THURSDAY -> "ACTIVE_RECOVERY";
-                case FRIDAY -> "FULL_BODY";
-                case SATURDAY -> "CARDIO_CORE";
-                case SUNDAY -> "REST";
-            };
-
-            // Recovery-aware adaptation from player check-in resources
-            PlayerResourceStatus res = resourceRepository.findByUserId(userId).orElse(null);
-            String recoveryNote = null;
-            if (res != null && ((res.getPhysicalFatigue() != null && res.getPhysicalFatigue() >= 75)
-                    || (res.getRecoveryFeeling() != null && res.getRecoveryFeeling() <= 30))) {
-                focusType = "ACTIVE_RECOVERY";
-                recoveryNote = "Adapted to Active Recovery today because fatigue is high or recovery check-in is low. Listen to your body.";
+        TrainingSession existing = sessionRepository.findByUserIdAndSessionDate(userId, date).orElse(null);
+        if (existing != null) {
+            if (!"COMPLETED".equals(existing.getStatus()) && isRecoveryFocus(existing.getFocusType())
+                    && existing.getXpReward() != 0L) {
+                existing.setXpReward(0L);
+                return sessionRepository.save(existing);
             }
+            return existing;
+        }
+        DayOfWeek dow = date.getDayOfWeek();
+        String focusType = switch (dow) {
+            case MONDAY -> "PUSH";
+            case TUESDAY -> "LOWER_BODY";
+            case WEDNESDAY -> "PULL_BACK";
+            case THURSDAY -> "ACTIVE_RECOVERY";
+            case FRIDAY -> "FULL_BODY";
+            case SATURDAY -> "CARDIO_CORE";
+            case SUNDAY -> "REST";
+        };
 
-            TrainingSession session = buildSessionForFocus(userId, state, date, dow.name(), focusType, recoveryNote);
-            try {
-                return sessionRepository.save(session);
-            } catch (DuplicateKeyException ignored) {
-                return sessionRepository.findByUserIdAndSessionDate(userId, date).orElse(session);
-            }
-        });
+        PlayerResourceStatus res = resourceRepository.findByUserId(userId).orElse(null);
+        String recoveryNote = null;
+        if (res != null && ((res.getPhysicalFatigue() != null && res.getPhysicalFatigue() >= 75)
+                || (res.getRecoveryFeeling() != null && res.getRecoveryFeeling() <= 30))) {
+            focusType = "ACTIVE_RECOVERY";
+            recoveryNote = "Adapted to Active Recovery today because fatigue is high or recovery check-in is low. Listen to your body.";
+        }
+
+        TrainingSession session = buildSessionForFocus(userId, state, date, dow.name(), focusType, recoveryNote);
+        try {
+            return sessionRepository.save(session);
+        } catch (DuplicateKeyException ignored) {
+            return sessionRepository.findByUserIdAndSessionDate(userId, date).orElse(session);
+        }
     }
 
     public TrainingSession completeWarmup(String userId, String sessionId) {
         TrainingSession session = sessionRepository.findByIdAndUserId(sessionId, userId)
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "Training session not found"));
+        if ("COMPLETED".equals(session.getStatus())) {
+            throw new BusinessException(HttpStatus.CONFLICT, "Completed workouts cannot be changed.");
+        }
+        if ("PAUSED".equals(session.getStatus())) {
+            throw new BusinessException(HttpStatus.CONFLICT, "Resume the workout before logging warm-up.");
+        }
         if (session.isWarmupCompleted()) {
             return session;
         }
-        Query q = new Query(Criteria.where("_id").is(sessionId).and("userId").is(userId).and("warmupCompleted").ne(true));
-        Update u = new Update().set("warmupCompleted", true).set("status", "COMPLETED".equals(session.getStatus()) ? "COMPLETED" : "IN_PROGRESS");
+        Query q = new Query(Criteria.where("_id").is(sessionId).and("userId").is(userId)
+                .and("warmupCompleted").ne(true).and("status").nin("COMPLETED", "PAUSED"));
+        Update u = new Update().set("warmupCompleted", true).set("status", "IN_PROGRESS");
         TrainingSession updated = mongoTemplate.findAndModify(q, u, FindAndModifyOptions.options().returnNew(true), TrainingSession.class);
         if (updated == null) return session;
 
-        xpLedgerService.awardVerifiedXp(
-                userId, null, sessionId, Enums.ActivityCategory.FITNESS, 5L,
-                "Completed warm-up for " + updated.getSessionTitle(),
-                "WU:" + sessionId,
-                "Warm-Up Completed: " + updated.getSessionTitle()
-        );
-        updated.setTotalXpEarned(updated.getTotalXpEarned() + 5L);
+        if (!isRecoveryFocus(updated.getFocusType())) {
+            xpLedgerService.awardVerifiedXp(
+                    userId, null, sessionId, Enums.ActivityCategory.FITNESS, 5L,
+                    "Completed warm-up for " + updated.getSessionTitle(),
+                    "WU:" + sessionId,
+                    "Warm-Up Completed: " + updated.getSessionTitle()
+            );
+            updated.setTotalXpEarned(updated.getTotalXpEarned() + 5L);
+        }
         return sessionRepository.save(updated);
+    }
+
+    public TrainingSession pauseSession(String userId, String sessionId) {
+        TrainingSession session = sessionRepository.findByIdAndUserId(sessionId, userId)
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "Training session not found"));
+        if (!"IN_PROGRESS".equals(session.getStatus())) {
+            throw new BusinessException(HttpStatus.CONFLICT, "Only an in-progress workout can be paused.");
+        }
+        Query q = new Query(Criteria.where("_id").is(sessionId).and("userId").is(userId).and("status").is("IN_PROGRESS"));
+        TrainingSession updated = mongoTemplate.findAndModify(q, new Update().set("status", "PAUSED"),
+                FindAndModifyOptions.options().returnNew(true), TrainingSession.class);
+        if (updated == null) {
+            throw new BusinessException(HttpStatus.CONFLICT, "Workout status changed. Refresh and try again.");
+        }
+        return updated;
+    }
+
+    public TrainingSession resumeSession(String userId, String sessionId) {
+        TrainingSession session = sessionRepository.findByIdAndUserId(sessionId, userId)
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "Training session not found"));
+        if (!"PAUSED".equals(session.getStatus())) {
+            throw new BusinessException(HttpStatus.CONFLICT, "Only a paused workout can be resumed.");
+        }
+        Query q = new Query(Criteria.where("_id").is(sessionId).and("userId").is(userId).and("status").is("PAUSED"));
+        TrainingSession updated = mongoTemplate.findAndModify(q, new Update().set("status", "IN_PROGRESS"),
+                FindAndModifyOptions.options().returnNew(true), TrainingSession.class);
+        if (updated == null) {
+            throw new BusinessException(HttpStatus.CONFLICT, "Workout status changed. Refresh and try again.");
+        }
+        return updated;
     }
 
     public Map<String, Object> logExerciseSet(String userId, String sessionId, String exerciseCode, int actualValue) {
@@ -317,10 +485,28 @@ public class TrainingEngineService {
         }
         TrainingSession session = sessionRepository.findByIdAndUserId(sessionId, userId)
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "Training session not found"));
+        if ("PAUSED".equals(session.getStatus()) || "COMPLETED".equals(session.getStatus())) {
+            throw new BusinessException(HttpStatus.CONFLICT, "Resume the workout before recording another set.");
+        }
         TrainingSession.SessionExercise target = session.getExercises().stream()
                 .filter(e -> exerciseCode.equals(e.getExerciseCode()))
                 .findFirst()
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "Exercise not found in session"));
+        if (target.isSkipped()) {
+            throw new BusinessException(HttpStatus.CONFLICT, "Skipped exercises cannot accept set records.");
+        }
+        if (target.getCompletedSets().size() >= target.getSets()) {
+            throw new BusinessException(HttpStatus.CONFLICT, "All prescribed sets for this exercise are already logged.");
+        }
+        int maxActualValue = switch (target.getUnit()) {
+            case "seconds" -> Math.min(3600, target.getTargetMinReps() + 30);
+            case "minutes" -> Math.min(3600, target.getTargetMinReps() + 15);
+            default -> Math.min(3600, target.getTargetMinReps() + 10);
+        };
+        if (actualValue > maxActualValue) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST,
+                    "Recorded value is outside the safe range for this exercise target.");
+        }
 
         TrainingSession.LoggedSet set = new TrainingSession.LoggedSet();
         set.setSetNumber(target.getCompletedSets().size() + 1);
@@ -336,20 +522,23 @@ public class TrainingEngineService {
         // Award +5 XP once when all prescribed sets for this exercise are actually logged
         if (target.getCompletedSets().size() >= target.getSets() && !target.isExerciseXpAwarded()) {
             target.setCompleted(true);
-            target.setExerciseXpAwarded(true);
-            xpLedgerService.awardVerifiedXp(
-                    userId, null, sessionId + ":" + exerciseCode, Enums.ActivityCategory.FITNESS, 5L,
-                    "Completed " + target.getCompletedSets().size() + " sets of " + target.getName(),
-                    "EX:" + sessionId + ":" + exerciseCode,
-                    "Exercise Completed: " + target.getName()
-            );
-            xpDelta += 5L;
+            if (!isRecoveryFocus(session.getFocusType())) {
+                target.setExerciseXpAwarded(true);
+                xpLedgerService.awardVerifiedXp(
+                        userId, null, sessionId + ":" + exerciseCode, Enums.ActivityCategory.FITNESS, 5L,
+                        "Completed " + target.getCompletedSets().size() + " sets of " + target.getName(),
+                        "EX:" + sessionId + ":" + exerciseCode,
+                        "Exercise Completed: " + target.getName()
+                );
+                xpDelta += 5L;
+            }
         }
 
         // Verified Personal Record check (only strictly greater than previous verified PR!)
         boolean newPr = false;
-        PersonalRecord existingPr = prRepository.findByUserIdAndExerciseKey(userId, target.getExerciseCode()).orElse(null);
-        if (existingPr == null || actualValue > existingPr.getBestValue()) {
+        PersonalRecord existingPr = isRecoveryFocus(session.getFocusType()) ? null
+                : prRepository.findByUserIdAndExerciseKey(userId, target.getExerciseCode()).orElse(null);
+        if (!isRecoveryFocus(session.getFocusType()) && (existingPr == null || actualValue > existingPr.getBestValue())) {
             boolean beatenExisting = existingPr != null;
             PersonalRecord pr = existingPr != null ? existingPr : new PersonalRecord();
             pr.setUserId(userId);
@@ -361,8 +550,9 @@ public class TrainingEngineService {
             pr.setAchievedAt(Instant.now());
             prRepository.save(pr);
 
-            if (beatenExisting) {
+            if (beatenExisting && !target.isPersonalRecordXpAwarded()) {
                 newPr = true;
+                target.setPersonalRecordXpAwarded(true);
                 xpLedgerService.awardVerifiedXp(
                         userId, null, pr.getId(), Enums.ActivityCategory.FITNESS, 20L,
                         "New verified PR in " + target.getName() + ": " + actualValue + " " + target.getUnit() + " (prev " + pr.getPreviousValue() + ")",
@@ -387,23 +577,40 @@ public class TrainingEngineService {
     public TrainingSession skipExercise(String userId, String sessionId, String exerciseCode) {
         TrainingSession session = sessionRepository.findByIdAndUserId(sessionId, userId)
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "Training session not found"));
-        session.getExercises().stream()
+        if ("PAUSED".equals(session.getStatus()) || "COMPLETED".equals(session.getStatus())) {
+            throw new BusinessException(HttpStatus.CONFLICT, "Resume the workout before changing exercise status.");
+        }
+        TrainingSession.SessionExercise target = session.getExercises().stream()
                 .filter(e -> exerciseCode.equals(e.getExerciseCode()))
                 .findFirst()
-                .ifPresent(e -> e.setSkipped(true));
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "Exercise not found in session"));
+        if (target.isCompleted()) {
+            throw new BusinessException(HttpStatus.CONFLICT, "Completed exercises cannot be skipped.");
+        }
+        target.setSkipped(true);
+        session.setStatus("IN_PROGRESS");
         return sessionRepository.save(session);
     }
 
     public Map<String, Object> completeSession(String userId, String sessionId, Integer rpe, String notes) {
         TrainingSession existing = sessionRepository.findByIdAndUserId(sessionId, userId)
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "Training session not found"));
+        if ("REST".equals(existing.getFocusType())) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "Rest days do not need completion and never award XP.");
+        }
+        if ("PAUSED".equals(existing.getStatus())) {
+            throw new BusinessException(HttpStatus.CONFLICT, "Resume the workout before completing it.");
+        }
         if ("COMPLETED".equals(existing.getStatus())) {
             throw new BusinessException(HttpStatus.CONFLICT, "Workout session already completed; duplicate XP blocked.");
         }
         int totalLoggedSets = existing.getExercises().stream().mapToInt(e -> e.getCompletedSets().size()).sum();
-        if (totalLoggedSets == 0 && !existing.isWarmupCompleted()) {
+        boolean hasCompletedExercise = existing.getExercises().stream().anyMatch(TrainingSession.SessionExercise::isCompleted);
+        boolean allExercisesResolved = !existing.getExercises().isEmpty()
+                && existing.getExercises().stream().allMatch(e -> e.isCompleted() || e.isSkipped());
+        if (totalLoggedSets == 0 || !hasCompletedExercise || !allExercisesResolved) {
             throw new BusinessException(HttpStatus.BAD_REQUEST,
-                    "Record at least one completed set or warm-up before finishing this workout.");
+                    "Complete all prescribed sets or explicitly skip remaining exercises before finishing the workout.");
         }
 
         Query q = new Query(Criteria.where("_id").is(sessionId).and("userId").is(userId).and("status").ne("COMPLETED"));
@@ -417,36 +624,40 @@ public class TrainingEngineService {
             throw new BusinessException(HttpStatus.CONFLICT, "Workout session already completed; duplicate XP blocked.");
         }
 
-        long sessionBonus = updated.getXpReward();
-        XpTransaction tx = xpLedgerService.awardVerifiedXp(
-                userId, null, sessionId, Enums.ActivityCategory.FITNESS, sessionBonus,
-                "Completed " + updated.getSessionTitle() + " (" + totalLoggedSets + " sets logged)",
-                "WK:" + sessionId,
-                "Workout Completed: " + updated.getSessionTitle()
-        );
-        updated.setRewardTransactionUid(tx.getTransactionUid());
-        updated.setTotalXpEarned(updated.getTotalXpEarned() + sessionBonus);
+        long sessionBonus = isRecoveryFocus(updated.getFocusType()) ? 0L : updated.getXpReward();
+        if (sessionBonus > 0) {
+            XpTransaction tx = xpLedgerService.awardVerifiedXp(
+                    userId, null, sessionId, Enums.ActivityCategory.FITNESS, sessionBonus,
+                    "Completed " + updated.getSessionTitle() + " (" + totalLoggedSets + " sets logged)",
+                    "WK:" + sessionId,
+                    "Workout Completed: " + updated.getSessionTitle()
+            );
+            updated.setRewardTransactionUid(tx.getTransactionUid());
+            updated.setTotalXpEarned(updated.getTotalXpEarned() + sessionBonus);
+        }
         sessionRepository.save(updated);
 
         // Update muscle-group history, streak, and conservative progressive overload
         PhysicalProgressState state = getOrCreateState(userId);
         LocalDate today = updated.getSessionDate() != null ? updated.getSessionDate() : LocalDate.now(ZoneOffset.UTC);
-        for (String mg : updated.getMuscleGroups()) {
-            state.getMuscleLastTrained().put(mg, today);
+        if (!isRecoveryFocus(updated.getFocusType())) {
+            for (String mg : updated.getMuscleGroups()) {
+                state.getMuscleLastTrained().put(mg, today);
+            }
+            if (state.getLastCompletedDate() == null) {
+                state.setTrainingStreakDays(1);
+            } else if (state.getLastCompletedDate().equals(today.minusDays(1))) {
+                state.setTrainingStreakDays(state.getTrainingStreakDays() + 1);
+            } else if (!state.getLastCompletedDate().equals(today)) {
+                state.setTrainingStreakDays(1);
+            }
+            state.setLastCompletedDate(today);
         }
-        if (state.getLastCompletedDate() == null) {
-            state.setTrainingStreakDays(1);
-        } else if (state.getLastCompletedDate().equals(today.minusDays(1))) {
-            state.setTrainingStreakDays(state.getTrainingStreakDays() + 1);
-        } else if (!state.getLastCompletedDate().equals(today)) {
-            state.setTrainingStreakDays(1);
-        }
-        state.setLastCompletedDate(today);
 
         // Controlled Progressive Overload: advance at most 1 stage only if controlled form (RPE <= 8) and target sets hit
         List<String> advancements = new ArrayList<>();
         boolean controlledRpe = rpe == null || rpe <= 8;
-        if (controlledRpe) {
+        if (controlledRpe && !isRecoveryFocus(updated.getFocusType())) {
             for (TrainingSession.SessionExercise ex : updated.getExercises()) {
                 boolean metAllSets = ex.getCompletedSets().size() >= ex.getSets()
                         && ex.getCompletedSets().stream().allMatch(ls -> ls.getValue() >= ex.getTargetMinReps());
@@ -466,8 +677,34 @@ public class TrainingEngineService {
                         String msg = "Pull progression unlocked Stage " + state.getPullStage() + ": " + PULL_LADDER_BAR.get(state.getPullStage() - 1);
                         advancements.add(msg);
                         state.getProgressionLog().add(0, today + ": " + msg);
+                    } else if ("CORE".equals(ex.getLadderType()) && state.getCoreStage() < CORE_LADDER.size() && ex.getProgressionStage() == state.getCoreStage()) {
+                        state.setCoreStage(state.getCoreStage() + 1);
+                        String msg = "Core progression unlocked Stage " + state.getCoreStage() + ": " + CORE_LADDER.get(state.getCoreStage() - 1);
+                        advancements.add(msg);
+                        state.getProgressionLog().add(0, today + ": " + msg);
                     }
                 }
+            }
+        }
+        if (!isRecoveryFocus(updated.getFocusType())) {
+            long completedTrainingSessions = sessionRepository.findByUserIdOrderBySessionDateDesc(userId).stream()
+                    .filter(session -> "COMPLETED".equals(session.getStatus()))
+                    .filter(session -> !isRecoveryFocus(session.getFocusType()))
+                    .count();
+            boolean noActiveLimitations = state.getLimitations() == null
+                    || state.getLimitations().isBlank()
+                    || state.getLimitations().equalsIgnoreCase("None")
+                    || state.getLimitations().equalsIgnoreCase("None reported");
+            if (!"ADVANCED".equalsIgnoreCase(state.getTrainingStage())
+                    && completedTrainingSessions >= 12
+                    && state.getPushStage() >= 5
+                    && state.getSquatStage() >= 4
+                    && state.getCoreStage() >= 2
+                    && noActiveLimitations) {
+                state.setTrainingStage("ADVANCED");
+                String msg = "Advanced training level unlocked after verified session and progression milestones.";
+                advancements.add(msg);
+                state.getProgressionLog().add(0, today + ": " + msg);
             }
         }
         state.setUpdatedAt(Instant.now());
@@ -499,7 +736,9 @@ public class TrainingEngineService {
         s.setSessionDate(date);
         s.setDayOfWeek(dayName);
         s.setFocusType(focus);
+        s.setSelectedSector(sectorForFocus(focus));
         s.setTrainingStage(state.getTrainingStage());
+        s.setDifficultyTier(state.getSelectedDifficultyTier() == null ? "BEGINNER" : state.getSelectedDifficultyTier());
         s.setEstimatedMinutes(state.getAvailableMinutesPerDay());
         s.setRecoveryAdjustment(recoveryNote);
         s.setWarmupSteps(List.of(
@@ -575,15 +814,36 @@ public class TrainingEngineService {
                 s.getExercises().add(coreExercise(state.getCoreStage(), sets));
                 s.getExercises().add(birdDogExercise(2));
             }
+            case "CORE" -> {
+                s.setSessionTitle("Core Stability & Endurance");
+                s.setObjective("Build controlled trunk endurance with stable breathing and pain-free form.");
+                s.setMuscleGroups(List.of("Deep Core", "Abdominals", "Obliques", "Lower Back Stability"));
+                s.setXpReward(20L);
+                s.getExercises().add(coreExercise(state.getCoreStage(), sets));
+                s.getExercises().add(birdDogExercise(2));
+            }
+            case "REST" -> {
+                s.setSessionTitle("Rest & Recovery Day");
+                s.setObjective("Prioritize rest, sleep, hydration, and recovery. No workout or XP is required.");
+                s.setMuscleGroups(List.of("Recovery"));
+                s.setEstimatedMinutes(0);
+                s.setWarmupSteps(List.of());
+                s.setCooldownSteps(List.of("Optional comfortable movement only; stop if uncomfortable."));
+                s.setXpReward(0L);
+            }
             default -> {
                 s.setSessionTitle("Rest & Weekly Recovery Review");
                 s.setObjective("Prioritize sleep, hydration, light walking, and next-week readiness.");
                 s.setMuscleGroups(List.of("Recovery", "Mobility"));
                 s.setEstimatedMinutes(15);
-                s.setXpReward(10L);
+                s.setXpReward(0L);
                 s.getExercises().add(walkExercise("Optional Gentle Walk", 10, "MOBILITY"));
             }
         }
+        if (isRecoveryFocus(focus)) {
+            s.setXpReward(0L);
+        }
+        applyDifficultyTier(s, s.getDifficultyTier());
         return s;
     }
 
@@ -819,23 +1079,32 @@ public class TrainingEngineService {
 
     private TrainingSession.SessionExercise coreExercise(int stage, int sets) {
         TrainingSession.SessionExercise e = new TrainingSession.SessionExercise();
-        boolean knee = stage <= 1;
-        e.setExerciseCode(knee ? "PLANK_KNEE" : "PLANK_FULL");
-        e.setName(knee ? "Knee / Elevated Plank" : "Forearm Plank");
+        int clamped = Math.max(1, Math.min(CORE_LADDER.size(), stage));
+        e.setExerciseCode("CORE_S" + clamped);
+        e.setName(CORE_LADDER.get(clamped - 1));
         e.setLadderType("CORE");
-        e.setProgressionStage(stage);
+        e.setProgressionStage(clamped);
         e.setPrimaryMuscles("Deep Core, Abdominals");
         e.setSupportingMuscles("Obliques, Shoulders, Glutes, Lower Back Stability");
-        e.setStartingPosition(knee ? "Forearms under shoulders, knees or elevated hands supporting straight torso." : "Forearms under shoulders, toes grounded, straight line head-to-heels.");
-        e.setSteps(List.of("Tuck ribs gently toward hips.", "Squeeze glutes and push floor away through forearms.", "Hold steadily without sagging lower back."));
+        e.setStartingPosition(switch (clamped) {
+            case 1 -> "Forearms under shoulders with knees or elevated hands supporting a straight torso.";
+            case 2 -> "Forearms under shoulders, toes grounded, body aligned without sagging.";
+            case 3 -> "Lie on one side with knees bent, elbow under shoulder, and hips stacked.";
+            default -> "Lie on your back with knees bent and arms by your sides; keep lower back comfortable.";
+        });
+        e.setSteps(switch (clamped) {
+            case 1, 2 -> List.of("Tuck ribs gently toward hips.", "Squeeze glutes and push the floor away.", "Hold steadily without sagging or arching the lower back.");
+            case 3 -> List.of("Lift hips while keeping shoulders and knees aligned.", "Keep the neck relaxed and breathe smoothly.", "Complete both sides without forcing the hold.");
+            default -> List.of("Brace gently and keep the lower back comfortably supported.", "Lift shoulders slightly only if comfortable.", "Breathe normally; stop if the back arches or discomfort begins.");
+        });
         e.setBreathing("Short calm nasal breaths throughout hold.");
         e.setSets(sets);
-        e.setTargetReps(knee ? "20-30 seconds" : "30-45 seconds");
-        e.setTargetMinReps(knee ? 20 : 30);
+        e.setTargetReps(clamped == 1 ? "20-30 seconds" : clamped == 2 ? "30-45 seconds" : "15-25 seconds");
+        e.setTargetMinReps(clamped == 1 ? 20 : clamped == 2 ? 30 : 15);
         e.setUnit("seconds");
         e.setRestSeconds(45);
-        e.setBeginnerAlt("Incline forearm plank against wall");
-        e.setProgressionAlt("Side plank or hollow body hold");
+        e.setBeginnerAlt(clamped > 1 ? CORE_LADDER.get(clamped - 2) : "Incline forearm plank against a wall");
+        e.setProgressionAlt(clamped < CORE_LADDER.size() ? CORE_LADDER.get(clamped) : "Controlled longer holds, without maximal effort");
         e.setCommonMistakes("Sagging hips, hiking hips high, holding breath.");
         e.setSafetyNotes("End set early if lower back begins to sag or ache.");
         e.setEquipmentNote("No equipment required (optional mat).");
@@ -888,6 +1157,55 @@ public class TrainingEngineService {
         e.setSafetyNotes("Stop immediately on chest discomfort, dizziness, or unusual breathlessness.");
         e.setEquipmentNote("No equipment required.");
         return e;
+    }
+
+    private boolean isRecoveryFocus(String focus) {
+        return "REST".equals(focus) || "ACTIVE_RECOVERY".equals(focus);
+    }
+
+    private String sectorForFocus(String focus) {
+        return switch (focus) {
+            case "PUSH" -> "PUSH";
+            case "PULL_BACK" -> "PULL";
+            case "LOWER_BODY" -> "LEGS";
+            case "CORE" -> "CORE";
+            case "REST", "ACTIVE_RECOVERY" -> "REST";
+            default -> null;
+        };
+    }
+
+    private void applyDifficultyTier(TrainingSession session, String tier) {
+        String normalized = DIFFICULTY_TIERS.contains(tier) ? tier : "BEGINNER";
+        session.setDifficultyTier(normalized);
+        if (isRecoveryFocus(session.getFocusType())) return;
+
+        int sets = switch (normalized) {
+            case "INTERMEDIATE", "ADVANCED" -> 3;
+            case "EXPERT", "IMPOSSIBLE" -> 4;
+            default -> 2;
+        };
+        int progression = switch (normalized) {
+            case "INTERMEDIATE" -> 1;
+            case "ADVANCED" -> 2;
+            case "EXPERT" -> 3;
+            case "IMPOSSIBLE" -> 4;
+            default -> 0;
+        };
+        for (TrainingSession.SessionExercise exercise : session.getExercises()) {
+            exercise.setSets(sets);
+            if ("reps".equals(exercise.getUnit())) {
+                int target = Math.min(40, exercise.getTargetMinReps() + progression);
+                exercise.setTargetMinReps(target);
+                String qualifier = exercise.getTargetReps() == null ? "controlled reps"
+                        : exercise.getTargetReps().replaceFirst("^\\d+(?:-\\d+)?\\s*", "").trim();
+                if (qualifier.isBlank()) qualifier = "controlled reps";
+                exercise.setTargetReps(target + "-" + Math.min(45, target + 4) + " " + qualifier);
+            } else if ("seconds".equals(exercise.getUnit())) {
+                int target = Math.min(120, exercise.getTargetMinReps() + progression * 5);
+                exercise.setTargetMinReps(target);
+                exercise.setTargetReps(target + "-" + Math.min(130, target + 10) + " seconds");
+            }
+        }
     }
 
     private TrainingSession.SessionExercise mobilityOpenBookExercise() {

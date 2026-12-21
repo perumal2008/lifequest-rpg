@@ -19,6 +19,8 @@ public class PhysicalProgressState {
 
     private String userId;
     private String trainingStage = "FOUNDATION"; // FOUNDATION, BEGINNER, INTERMEDIATE, ADVANCED
+    private String selectedStrengthSector = "PUSH";
+    private String selectedDifficultyTier = "BEGINNER";
     private int pushStage = 1;  // 1..7
     private int squatStage = 1; // 1..7
     private int pullStage = 1;  // 1..6 (only used if hasSafePullupBar)
@@ -47,6 +49,10 @@ public class PhysicalProgressState {
     public void setUserId(String userId) { this.userId = userId; }
     public String getTrainingStage() { return trainingStage; }
     public void setTrainingStage(String trainingStage) { this.trainingStage = trainingStage; }
+    public String getSelectedStrengthSector() { return selectedStrengthSector; }
+    public void setSelectedStrengthSector(String selectedStrengthSector) { this.selectedStrengthSector = selectedStrengthSector; }
+    public String getSelectedDifficultyTier() { return selectedDifficultyTier; }
+    public void setSelectedDifficultyTier(String selectedDifficultyTier) { this.selectedDifficultyTier = selectedDifficultyTier; }
     public int getPushStage() { return pushStage; }
     public void setPushStage(int pushStage) { this.pushStage = pushStage; }
     public int getSquatStage() { return squatStage; }
