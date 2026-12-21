@@ -34,36 +34,92 @@ import {
 const CATEGORY_OPTIONS = [
   'WAKE_UP', 'FRESH_UP', 'MEDITATION', 'BREAK', 'LEARNING', 'PODCAST',
   'READING', 'WORKOUT', 'GOV_PREP', 'TRANSITION', 'COLLEGE', 'FLEXIBLE_DEV', 'COLLEGE_FREE_SLOT',
-  'COLLEGE_WRITING', 'YOUTUBE', 'PHARMACY_WORK', 'REST', 'SLEEP', 'MEAL_HYDRATION', 'REVISION', 'CUSTOM',
+  'COLLEGE_STUDY', 'COLLEGE_WRITING', 'YOUTUBE', 'TECHNICAL_LEARNING', 'PROGRAMMING',
+  'CYBERSECURITY', 'APTITUDE', 'PERSONAL_DEVELOPMENT', 'SKILL_DEVELOPMENT',
+  'PHARMACY_WORK', 'REST', 'SLEEP', 'MEAL_HYDRATION', 'TRAVEL', 'COMMUTE',
+  'WAITING', 'HYDRATION', 'MEAL', 'SNACK', 'FREE_TIME', 'RECOVERY', 'REVISION', 'CUSTOM',
 ];
 
+const NO_XP_CATS = new Set([
+  'BREAK', 'REST', 'SLEEP', 'TRANSITION', 'MEAL_HYDRATION', 'WAKE_UP', 'FRESH_UP',
+  'TRAVEL', 'COMMUTE', 'WAITING', 'HYDRATION', 'MEAL', 'SNACK', 'FREE_TIME',
+  'RECOVERY', 'COLLEGE', 'FLEXIBLE_DEV', 'COLLEGE_FREE_SLOT', 'CUSTOM',
+]);
+const XP_ELIGIBLE_CATS = new Set([
+  'MEDITATION', 'READING', 'PODCAST', 'GOV_PREP', 'WORKOUT', 'COLLEGE_STUDY',
+  'COLLEGE_WRITING', 'YOUTUBE', 'LEARNING', 'TECHNICAL_LEARNING', 'PROGRAMMING',
+  'CYBERSECURITY', 'APTITUDE', 'PERSONAL_DEVELOPMENT', 'SKILL_DEVELOPMENT',
+  'PHARMACY_WORK', 'REVISION',
+]);
+const NO_XP_TITLE = /^(?:wake(?:\s+up)?|fresh(?:en(?:\s+up|ing)?)?|bath(?:ing)?|get(?:ting)?\s+ready|short\s+break|long\s+break|break|rest|sleep|nap|meal|snack|hydration|water|travel|commut(?:e|ing)|waiting|transition|recovery|general\s+free\s+time|free\s+time)(?:\b|\s|$)/i;
+
 const SATURDAY_FLEX_PRESETS = [
-  { title: 'Government Exam Preparation', category: 'GOV_PREP', xpReward: 8 },
-  { title: 'Book Reading', category: 'READING', xpReward: 3 },
-  { title: 'Workout', category: 'WORKOUT', xpReward: 5 },
+  { title: 'Government Exam Preparation', category: 'GOV_PREP', xpReward: 10 },
+  { title: 'Book Reading', category: 'READING', xpReward: 5 },
+  { title: 'Workout', category: 'WORKOUT', xpReward: 8 },
   { title: 'Podcast Listening', category: 'PODCAST', xpReward: 3 },
   { title: 'YouTube Script Writing', category: 'YOUTUBE', xpReward: 5 },
   { title: 'YouTube Video Creation and Editing', category: 'YOUTUBE', xpReward: 5 },
-  { title: 'College Assignments and Writing', category: 'COLLEGE_WRITING', xpReward: 4 },
-  { title: 'Technical Learning', category: 'LEARNING', xpReward: 4 },
+  { title: 'College Assignments and Writing', category: 'COLLEGE_WRITING', xpReward: 6 },
+  { title: 'Technical Learning', category: 'TECHNICAL_LEARNING', xpReward: 8 },
   { title: 'Short Nap', category: 'REST', xpReward: 0 },
   { title: 'Rest and Meals', category: 'MEAL_HYDRATION', xpReward: 0 },
 ];
 
 const COLLEGE_FREE_PRESETS = [
-  { title: 'Government Job Prep (Free Period)', category: 'GOV_PREP', xpReward: 8 },
-  { title: 'Book Reading (Free Period)', category: 'READING', xpReward: 3 },
-  { title: 'College Writing & Assignments', category: 'COLLEGE_WRITING', xpReward: 4 },
-  { title: 'Workout or Mobility Break', category: 'WORKOUT', xpReward: 5 },
+  { title: 'Government Job Prep (Free Period)', category: 'GOV_PREP', xpReward: 10 },
+  { title: 'Book Reading (Free Period)', category: 'READING', xpReward: 5 },
+  { title: 'College Writing & Assignments', category: 'COLLEGE_WRITING', xpReward: 6 },
+  { title: 'Workout or Mobility Break', category: 'WORKOUT', xpReward: 8 },
   { title: 'Podcast Listening', category: 'PODCAST', xpReward: 3 },
   { title: 'YouTube Script Writing', category: 'YOUTUBE', xpReward: 5 },
   { title: 'YouTube Video Creation', category: 'YOUTUBE', xpReward: 5 },
   { title: 'Video Editing', category: 'YOUTUBE', xpReward: 5 },
   { title: 'Short Recovery Nap', category: 'REST', xpReward: 0 },
-  { title: 'Quick Topic Revision', category: 'REVISION', xpReward: 4 },
+  { title: 'Quick Topic Revision', category: 'REVISION', xpReward: 6 },
 ];
 
-const REST_CATS = new Set(['BREAK', 'REST', 'SLEEP', 'TRANSITION', 'MEAL_HYDRATION']);
+function canEarnScheduleXp(category, title) {
+  const normalizedCategory = String(category || '').toUpperCase();
+  return !NO_XP_CATS.has(normalizedCategory)
+    && !NO_XP_TITLE.test(String(title || '').trim())
+    && XP_ELIGIBLE_CATS.has(normalizedCategory);
+}
+
+function defaultXpForCategory(category) {
+  const defaults = {
+    MEDITATION: 3,
+    READING: 5,
+    PODCAST: 3,
+    GOV_PREP: 10,
+    WORKOUT: 8,
+    COLLEGE_STUDY: 6,
+    COLLEGE_WRITING: 6,
+    YOUTUBE: 5,
+    LEARNING: 6,
+    TECHNICAL_LEARNING: 8,
+    PROGRAMMING: 8,
+    CYBERSECURITY: 8,
+    APTITUDE: 6,
+    PERSONAL_DEVELOPMENT: 5,
+    SKILL_DEVELOPMENT: 6,
+    PHARMACY_WORK: 5,
+    REVISION: 6,
+  };
+  return defaults[category] || 0;
+}
+
+function activityXpReward(activity) {
+  if (!canEarnScheduleXp(activity?.category, activity?.title)) return 0;
+  if ((activity?.subItems || []).some((sub) => sub.enabled !== false)) return 0;
+  return Math.max(0, Number(activity?.xpReward) || 0);
+}
+
+function subItemXpReward(activity, sub) {
+  if (!canEarnScheduleXp(activity?.category, activity?.title)
+      || !canEarnScheduleXp(sub?.category, sub?.title)) return 0;
+  return Math.max(0, Number(sub?.xpReward) || 0);
+}
 
 function format12h(hhmm) {
   if (!hhmm || !hhmm.includes(':')) return hhmm || '';
@@ -102,7 +158,7 @@ const EMPTY_FORM = {
   category: 'CUSTOM',
   startTime: '12:00',
   endTime: '12:30',
-  xpReward: 4,
+  xpReward: 0,
   enabled: true,
   flexibleSlot: false,
   notificationEnabled: true,
@@ -287,6 +343,12 @@ export default function DailySchedulePage() {
   const handleConfirmComplete = async () => {
     if (!completeModal) return;
     const { activity, subKey, notes, durationMinutes, breakMinutesTaken, practiceQuestionsSolved, syllabusTopicsText, muscleGroup } = completeModal;
+    const sub = (activity.subItems || []).find((item) => item.key === subKey);
+    const rewardXp = subKey ? subItemXpReward(activity, sub) : activityXpReward(activity);
+    if (rewardXp > 0 && notes.trim().length < 8) {
+      addToast('Describe what you completed in at least 8 characters before claiming XP.', 'error');
+      return;
+    }
     setBusyId(activity.id);
     try {
       const payload = {
@@ -355,7 +417,10 @@ export default function DailySchedulePage() {
         category: editor.category,
         startTime: editor.startTime,
         endTime: editor.endTime,
-        xpReward: Number(editor.xpReward) || 0,
+        xpReward: canEarnScheduleXp(editor.category, editor.title)
+          && !(editor.subItems || []).some((sub) => sub.enabled !== false)
+          ? Number(editor.xpReward) || 0
+          : 0,
         enabled: editor.enabled !== false,
         flexibleSlot: Boolean(editor.flexibleSlot),
         notificationEnabled: Boolean(editor.notificationEnabled),
@@ -366,7 +431,12 @@ export default function DailySchedulePage() {
         endNotificationMessage: editor.endNotificationMessage || '',
         muscleGroupHint: editor.muscleGroupHint || '',
         checklistSteps: editor.checklistText ? editor.checklistText.split('\n').map((s) => s.trim()).filter(Boolean) : [],
-        subItems: editor.subItems || [],
+        subItems: (editor.subItems || []).map((sub) => ({
+          ...sub,
+          xpReward: canEarnScheduleXp(editor.category, editor.title)
+            ? subItemXpReward(editor, sub)
+            : 0,
+        })),
       };
       const res = editor.id
         ? await apiClient.put(`/schedule/activities/${editor.id}`, body)
@@ -517,7 +587,7 @@ export default function DailySchedulePage() {
       category: act.category || 'CUSTOM',
       startTime: act.startTime || '12:00',
       endTime: act.endTime || '12:30',
-      xpReward: act.xpReward || 0,
+      xpReward: activityXpReward(act),
       enabled: act.enabled !== false,
       flexibleSlot: Boolean(act.flexibleSlot),
       notificationEnabled: act.notificationEnabled !== false,
@@ -540,6 +610,9 @@ export default function DailySchedulePage() {
   const dp = view?.dailyProgress || {};
   const activities = view?.activities || [];
   const completions = view?.completions || {};
+  const editorXpEnabled = Boolean(editor
+    && canEarnScheduleXp(editor.category, editor.title)
+    && !(editor.subItems || []).some((sub) => sub.enabled !== false));
 
   return (
     <AppShell title="Daily Schedule & Smart Focus">
@@ -727,7 +800,7 @@ export default function DailySchedulePage() {
             {!loading && activities.map((act) => {
               const comp = completions[act.id];
               const status = comp?.status || 'PENDING';
-              const isRest = REST_CATS.has(act.category);
+              const activityXp = activityXpReward(act);
               const isCurrent = view?.currentActivity?.id === act.id;
               return (
                 <div
@@ -742,10 +815,10 @@ export default function DailySchedulePage() {
                           {format12h(act.startTime)} – {format12h(act.endTime)}
                         </span>
                         <span className="badge">{act.category}</span>
-                        {act.xpReward > 0 && !isRest ? (
-                          <span className="badge badge-gold">+{act.xpReward} XP</span>
+                        {activityXp > 0 ? (
+                          <span className="badge badge-gold">+{activityXp} XP</span>
                         ) : (
-                          <span className="badge">Rest / 0 XP</span>
+                          <span className="badge">No XP</span>
                         )}
                         {status === 'COMPLETED' && <span className="badge badge-emerald"><CheckCircle2 size={11} /> Completed</span>}
                         {status === 'IN_PROGRESS' && <span className="badge badge-cyan">In Progress</span>}
@@ -769,7 +842,7 @@ export default function DailySchedulePage() {
                             return (
                               <div key={sub.key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, padding: '6px 10px', borderRadius: 8, background: 'rgba(0, 18, 46, 0.72)', border: '1px solid rgba(36, 206, 255, 0.25)' }}>
                                 <span style={{ fontSize: 12.5, color: '#EAF6FF' }}>
-                                  <strong>{sub.title}</strong> · {sub.durationMinutes} min · {sub.xpReward > 0 ? `+${sub.xpReward} XP` : '0 XP'}
+                                  <strong>{sub.title}</strong> · {sub.durationMinutes} min · {subItemXpReward(act, sub) > 0 ? `+${subItemXpReward(act, sub)} XP` : 'No XP'}
                                 </span>
                                 {subDone ? (
                                   <span className="badge badge-emerald">Done</span>
@@ -783,7 +856,7 @@ export default function DailySchedulePage() {
                                       breakMinutesTaken: '', practiceQuestionsSolved: '', syllabusTopicsText: '', muscleGroup: '',
                                     })}
                                   >
-                                    Complete {sub.xpReward > 0 ? `+${sub.xpReward} XP` : ''}
+                                    Complete {subItemXpReward(act, sub) > 0 ? `+${subItemXpReward(act, sub)} XP` : ''}
                                   </button>
                                 )}
                               </div>
@@ -1198,21 +1271,40 @@ export default function DailySchedulePage() {
           <div className="modal-panel" style={{ maxWidth: 560, width: '95%' }} onClick={(e) => e.stopPropagation()}>
             <h3 className="rpg-title" style={{ marginTop: 0 }}>{editor.id ? 'Edit Activity' : 'Add Activity'}</h3>
             <div style={{ display: 'grid', gap: 10 }}>
-              <input className="form-control" placeholder="Activity title" value={editor.title} onChange={(e) => setEditor({ ...editor, title: e.target.value })} />
+              <input className="form-control" placeholder="Activity title" value={editor.title} onChange={(e) => {
+                const title = e.target.value;
+                setEditor({
+                  ...editor,
+                  title,
+                  xpReward: canEarnScheduleXp(editor.category, title) ? editor.xpReward : 0,
+                });
+              }} />
               <div className="grid-2" style={{ gap: 8 }}>
                 <select className="form-control" value={editor.dayGroup} onChange={(e) => setEditor({ ...editor, dayGroup: e.target.value })}>
                   <option value="WEEKDAY">Mon–Fri (Weekday)</option>
                   <option value="SATURDAY">Saturday</option>
                   <option value="SUNDAY">Sunday</option>
                 </select>
-                <select className="form-control" value={editor.category} onChange={(e) => setEditor({ ...editor, category: e.target.value })}>
+                <select className="form-control" value={editor.category} onChange={(e) => {
+                  const category = e.target.value;
+                  setEditor({
+                    ...editor,
+                    category,
+                    xpReward: canEarnScheduleXp(category, editor.title)
+                      ? editor.xpReward || defaultXpForCategory(category)
+                      : 0,
+                  });
+                }}>
                   {CATEGORY_OPTIONS.map((c) => <option key={c} value={c}>{c}</option>)}
                 </select>
               </div>
               <div className="grid-3" style={{ gap: 8 }}>
                 <input type="time" className="form-control" value={editor.startTime} onChange={(e) => setEditor({ ...editor, startTime: e.target.value })} />
                 <input type="time" className="form-control" value={editor.endTime} onChange={(e) => setEditor({ ...editor, endTime: e.target.value })} />
-                <input type="number" min={0} max={50} className="form-control" placeholder="XP" value={editor.xpReward} onChange={(e) => setEditor({ ...editor, xpReward: e.target.value })} />
+                <input type="number" min={0} max={50} className="form-control" placeholder="XP"
+                  value={editorXpEnabled ? editor.xpReward : 0}
+                  disabled={!editorXpEnabled}
+                  onChange={(e) => setEditor({ ...editor, xpReward: e.target.value })} />
               </div>
               <textarea className="form-control" rows={2} placeholder="Description" value={editor.description} onChange={(e) => setEditor({ ...editor, description: e.target.value })} />
               <textarea className="form-control" rows={3} placeholder="Checklist steps (one per line)" value={editor.checklistText} onChange={(e) => setEditor({ ...editor, checklistText: e.target.value })} />

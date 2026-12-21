@@ -129,10 +129,23 @@ describe('DailySchedulePage UI & Permission Checks', () => {
           category: 'MEDITATION',
           startTime: '04:30',
           endTime: '04:40',
-          xpReward: 5,
+          xpReward: 3,
           enabled: true,
           notificationEnabled: true,
           checklistSteps: ['Sit comfortably.', 'Breathe naturally.'],
+          subItems: [],
+        },
+        {
+          id: 'break1',
+          dayGroup: 'WEEKDAY',
+          title: 'Short Break',
+          category: 'BREAK',
+          startTime: '04:40',
+          endTime: '05:00',
+          xpReward: 99,
+          enabled: true,
+          notificationEnabled: true,
+          checklistSteps: [],
           subItems: [],
         },
       ],
@@ -156,7 +169,9 @@ describe('DailySchedulePage UI & Permission Checks', () => {
       expect(screen.getByText('Meditation and focus training')).toBeInTheDocument();
     });
     expect(screen.getByText(/Six hours may be insufficient for many adults/i)).toBeInTheDocument();
-    expect(screen.getByText(/\+5 XP/i)).toBeInTheDocument();
+    expect(screen.getByText(/\+3 XP/i)).toBeInTheDocument();
+    expect(screen.getByText('No XP')).toBeInTheDocument();
+    expect(screen.queryByText(/\+99 XP/i)).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByText(/Restore Defaults/i));
     expect(screen.getByText(/Confirm Restore Defaults/i)).toBeInTheDocument();

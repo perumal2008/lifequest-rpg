@@ -42,6 +42,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 @Service
 public class ScheduleService {
@@ -50,7 +51,24 @@ public class ScheduleService {
     public static final ZoneId IST = ZoneId.of("Asia/Kolkata");
     private static final DateTimeFormatter TIME_FMT = DateTimeFormatter.ofPattern("HH:mm");
     private static final Set<String> VALID_DAY_GROUPS = Set.of("WEEKDAY", "SATURDAY", "SUNDAY");
-    private static final Set<String> REST_CATEGORIES = Set.of("BREAK", "REST", "SLEEP", "TRANSITION", "MEAL_HYDRATION");
+    private static final int XP_REWARD_POLICY_VERSION = 1;
+    private static final Set<String> NO_XP_CATEGORIES = Set.of(
+            "BREAK", "REST", "SLEEP", "TRANSITION", "MEAL_HYDRATION",
+            "WAKE_UP", "FRESH_UP", "TRAVEL", "COMMUTE", "WAITING",
+            "HYDRATION", "MEAL", "SNACK", "FREE_TIME", "RECOVERY",
+            "COLLEGE", "FLEXIBLE_DEV", "COLLEGE_FREE_SLOT", "CUSTOM"
+    );
+    private static final Set<String> XP_ELIGIBLE_CATEGORIES = Set.of(
+            "MEDITATION", "READING", "PODCAST", "GOV_PREP", "WORKOUT",
+            "COLLEGE_STUDY", "COLLEGE_WRITING", "YOUTUBE", "LEARNING",
+            "TECHNICAL_LEARNING", "PROGRAMMING", "CYBERSECURITY", "APTITUDE",
+            "PERSONAL_DEVELOPMENT", "SKILL_DEVELOPMENT", "PHARMACY_WORK", "REVISION"
+    );
+    private static final Pattern NO_XP_TITLE = Pattern.compile(
+            "(?i)^(?:wake(?:\\s+up)?|fresh(?:en(?:\\s+up|ing)?)?|bath(?:ing)?|get(?:ting)?\\s+ready|" +
+                    "short\\s+break|long\\s+break|break|rest|sleep|nap|meal|snack|hydration|water|" +
+                    "travel|commut(?:e|ing)|waiting|transition|recovery|general\\s+free\\s+time|free\\s+time)(?:\\b|\\s|$)"
+    );
 
     private final PersonalScheduleRepository scheduleRepository;
     private final ScheduleActivityRepository activityRepository;
@@ -139,7 +157,64 @@ public class ScheduleService {
             schedule.setUpdatedAt(Instant.now());
             scheduleRepository.save(schedule);
         }
+        if (schedule.getXpRewardPolicyVersion() < XP_REWARD_POLICY_VERSION) {
+            normalizeStoredActivityRewards(userId);
+            schedule.setXpRewardPolicyVersion(XP_REWARD_POLICY_VERSION);
+            schedule.setUpdatedAt(Instant.now());
+            scheduleRepository.save(schedule);
+        }
         return schedule;
+    }
+
+    private void normalizeStoredActivityRewards(String userId) {
+        List<ScheduleActivity> activities = activityRepository.findByUserIdOrderByDayGroupAscStartTimeAsc(userId);
+        for (ScheduleActivity activity : activities) {
+            if (normalizeActivityRewards(activity)) {
+                activity.setUpdatedAt(Instant.now());
+                activityRepository.save(activity);
+            }
+        }
+    }
+
+    private boolean normalizeActivityRewards(ScheduleActivity activity) {
+        boolean changed = false;
+        long allowedActivityXp = activityXpReward(activity);
+        if (activity.getXpReward() != allowedActivityXp) {
+            activity.setXpReward(allowedActivityXp);
+            changed = true;
+        }
+        for (ScheduleActivity.SubItem sub : subItems(activity)) {
+            long allowedSubXp = subItemXpReward(activity, sub);
+            if (sub.getXpReward() != allowedSubXp) {
+                sub.setXpReward(allowedSubXp);
+                changed = true;
+            }
+        }
+        return changed;
+    }
+
+    private long activityXpReward(ScheduleActivity activity) {
+        if (!isXpEligible(activity.getCategory(), activity.getTitle())) return 0L;
+        if (subItems(activity).stream().anyMatch(ScheduleActivity.SubItem::isEnabled)) return 0L;
+        return Math.max(0L, activity.getXpReward());
+    }
+
+    private long subItemXpReward(ScheduleActivity activity, ScheduleActivity.SubItem sub) {
+        if (!isXpEligible(activity.getCategory(), activity.getTitle())
+                || !isXpEligible(sub.getCategory(), sub.getTitle())) return 0L;
+        return Math.max(0L, sub.getXpReward());
+    }
+
+    private boolean isXpEligible(String category, String title) {
+        String normalizedCategory = category == null ? "" : category.toUpperCase(Locale.ROOT);
+        String normalizedTitle = title == null ? "" : title.trim();
+        return !NO_XP_CATEGORIES.contains(normalizedCategory)
+                && !NO_XP_TITLE.matcher(normalizedTitle).find()
+                && XP_ELIGIBLE_CATEGORIES.contains(normalizedCategory);
+    }
+
+    private List<ScheduleActivity.SubItem> subItems(ScheduleActivity activity) {
+        return activity.getSubItems() == null ? List.of() : activity.getSubItems();
     }
 
     public int getLargestFreeQuestWindowMinutes(String userId, String dayGroup) {
@@ -330,6 +405,7 @@ public class ScheduleService {
         if (req.get("subItems") instanceof List<?> subs) {
             a.setSubItems(parseSubItems(subs));
         }
+        normalizeActivityRewards(a);
         a.setCreatedAt(now);
         a.setUpdatedAt(now);
 
@@ -377,6 +453,7 @@ public class ScheduleService {
         if (req.get("subItems") instanceof List<?> subs) {
             a.setSubItems(parseSubItems(subs));
         }
+        normalizeActivityRewards(a);
         a.setUpdatedAt(Instant.now());
         ScheduleActivity saved = activityRepository.save(a);
         List<ScheduleActivity> allDay = activityRepository.findByUserIdAndDayGroupOrderByStartTimeAsc(userId, saved.getDayGroup());
@@ -459,6 +536,13 @@ public class ScheduleService {
                     "This scheduled activity is already completed for " + dateKey + "; duplicate XP blocked.");
         }
 
+        long awardXp = activityXpReward(a);
+        String evidence = req == null ? "" : str(req.get("notes")).trim();
+        if (awardXp > 0L && evidence.length() < 8) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST,
+                    "Add at least 8 characters describing the completed activity before claiming XP.");
+        }
+
         Instant now = Instant.now();
         Query q = new Query(Criteria.where("userId").is(userId)
                 .and("activityId").is(activityId)
@@ -489,14 +573,9 @@ public class ScheduleService {
                     "This scheduled activity is already completed for " + dateKey + "; duplicate XP blocked.");
         }
 
-        // Rest/sleep/breaks never penalize and award 0 XP
-        long awardXp = REST_CATEGORIES.contains(a.getCategory()) ? 0L : Math.max(0L, a.getXpReward());
         XpTransaction tx = null;
         if (awardXp > 0L) {
             String note = "Schedule Quest: " + a.getTitle() + " (" + dateKey + ")";
-            String evidence = (updated.getNotes() != null && updated.getNotes().length() >= 8)
-                    ? updated.getNotes()
-                    : "Verified completion of scheduled activity: " + a.getTitle() + " on " + dateKey;
             tx = xpLedgerService.awardVerifiedXp(
                     userId, null, a.getId(), Enums.ActivityCategory.SCHEDULE_QUEST,
                     awardXp, evidence, "SCH:" + userId + ":" + a.getId() + ":" + dateKey, note
@@ -539,6 +618,13 @@ public class ScheduleService {
                     "Sub-activity '" + sub.getTitle() + "' already completed for " + dateKey + "; duplicate XP blocked.");
         }
 
+        long awardXp = subItemXpReward(a, sub);
+        String evidence = req == null ? "" : str(req.get("notes")).trim();
+        if (awardXp > 0L && evidence.length() < 8) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST,
+                    "Add at least 8 characters describing the completed activity before claiming XP.");
+        }
+
         Instant now = Instant.now();
         Query q = new Query(Criteria.where("userId").is(userId)
                 .and("activityId").is(a.getId())
@@ -559,13 +645,9 @@ public class ScheduleService {
                     "Sub-activity '" + sub.getTitle() + "' already completed for " + dateKey + "; duplicate XP blocked.");
         }
 
-        long awardXp = Math.max(0L, sub.getXpReward());
         XpTransaction tx = null;
         if (awardXp > 0L) {
             String note = "Schedule Block: " + sub.getTitle() + " (" + dateKey + ")";
-            String evidence = (req != null && str(req.get("notes")).length() >= 8)
-                    ? str(req.get("notes"))
-                    : "Completed " + sub.getTitle() + " (" + sub.getDurationMinutes() + " min) in " + a.getTitle();
             tx = xpLedgerService.awardVerifiedXp(
                     userId, null, a.getId() + ":" + subKey, Enums.ActivityCategory.SCHEDULE_QUEST,
                     awardXp, evidence, "SCHSUB:" + userId + ":" + a.getId() + ":" + subKey + ":" + dateKey, note
@@ -956,8 +1038,8 @@ public class ScheduleService {
 
         List<ScheduleActivity.SubItem> learnSubs = List.of(
                 sub("podcast", "Podcast Listening", "PODCAST", 20, 3L),
-                sub("reading", "Book Reading", "READING", 15, 3L),
-                sub("workout", "Workout", "WORKOUT", 20, 5L),
+                sub("reading", "Book Reading", "READING", 15, 5L),
+                sub("workout", "Workout", "WORKOUT", 20, 8L),
                 sub("micro_breaks", "Short Breaks", "BREAK", 5, 0L)
         );
         List<String> medSteps = List.of(
@@ -978,12 +1060,12 @@ public class ScheduleService {
         );
 
         // MONDAY TO FRIDAY — COLLEGE DAYS (12 clean non-overlapping blocks)
-        list.add(seed(userId, "WEEKDAY", "WD_WAKE_FRESH", "Wake up and fresh up", "WAKE_UP", "04:00", "04:30", 2L,
+        list.add(seed(userId, "WEEKDAY", "WD_WAKE_FRESH", "Wake up and fresh up", "WAKE_UP", "04:00", "04:30", 0L,
                 "Morning wake-up check-in and fresh-up routine before meditation.", false, false,
                 "Wake Up!", "Wake Up! Your LIFEQUEST daily mission has started.",
                 List.of("Drink a glass of water", "Freshen up and wear comfortable clothes"), List.of(), now));
 
-        list.add(seed(userId, "WEEKDAY", "WD_MED", "Meditation and focus training", "MEDITATION", "04:30", "04:40", 5L,
+        list.add(seed(userId, "WEEKDAY", "WD_MED", "Meditation and focus training", "MEDITATION", "04:30", "04:40", 3L,
                 "Gentle 10-minute focus training using a relaxed fixed point and natural breathing.", false, false,
                 "Focus Training", "Focus Training: Begin your 10-minute meditation session.",
                 medSteps, List.of(), now));
@@ -1003,7 +1085,7 @@ public class ScheduleService {
                 "10-Minute Break", "Short break before government exam preparation.",
                 List.of(), List.of(), now));
 
-        list.add(seed(userId, "WEEKDAY", "WD_GOV", "Government job preparation", "GOV_PREP", "06:10", "06:40", 8L,
+        list.add(seed(userId, "WEEKDAY", "WD_GOV", "Government job preparation", "GOV_PREP", "06:10", "06:40", 10L,
                 "Focused 30-minute government exam preparation block.", false, false,
                 "Government Exam Preparation", "Government Exam Preparation: Complete today's study quest.",
                 govSteps, List.of(), now));
@@ -1039,12 +1121,12 @@ public class ScheduleService {
                 List.of(), List.of(), now));
 
         // SATURDAY — WEEKEND PERSONAL DEVELOPMENT (12 clean non-overlapping blocks; inherits morning & night routine)
-        list.add(seed(userId, "SATURDAY", "SAT_WAKE_FRESH", "Wake up and fresh up", "WAKE_UP", "04:00", "04:30", 2L,
+        list.add(seed(userId, "SATURDAY", "SAT_WAKE_FRESH", "Wake up and fresh up", "WAKE_UP", "04:00", "04:30", 0L,
                 "Weekend wake-up check-in and fresh-up routine.", false, false,
                 "Wake Up!", "Wake Up! Your Saturday LIFEQUEST mission has started.",
                 List.of("Drink a glass of water", "Freshen up calmly"), List.of(), now));
 
-        list.add(seed(userId, "SATURDAY", "SAT_MED", "Meditation and focus training", "MEDITATION", "04:30", "04:40", 5L,
+        list.add(seed(userId, "SATURDAY", "SAT_MED", "Meditation and focus training", "MEDITATION", "04:30", "04:40", 3L,
                 "Gentle 10-minute focus training using a relaxed fixed point and natural breathing.", false, false,
                 "Focus Training", "Focus Training: Begin your 10-minute meditation session.",
                 medSteps, List.of(), now));
@@ -1064,7 +1146,7 @@ public class ScheduleService {
                 "10-Minute Break", "Short break before government exam preparation.",
                 List.of(), List.of(), now));
 
-        list.add(seed(userId, "SATURDAY", "SAT_GOV", "Government job preparation", "GOV_PREP", "06:10", "06:40", 8L,
+        list.add(seed(userId, "SATURDAY", "SAT_GOV", "Government job preparation", "GOV_PREP", "06:10", "06:40", 10L,
                 "Focused 30-minute government exam preparation block.", false, false,
                 "Government Exam Preparation", "Government Exam Preparation: Complete today's study quest.",
                 govSteps, List.of(), now));
@@ -1111,12 +1193,12 @@ public class ScheduleService {
                 List.of(), List.of(), now));
 
         // SUNDAY — FULL-TIME PHARMACY WORK (10 clean non-overlapping blocks; NO college, NO 6-9:30 PM shift)
-        list.add(seed(userId, "SUNDAY", "SUN_WAKE_FRESH", "Wake up and fresh up", "WAKE_UP", "04:00", "04:30", 2L,
+        list.add(seed(userId, "SUNDAY", "SUN_WAKE_FRESH", "Wake up and fresh up", "WAKE_UP", "04:00", "04:30", 0L,
                 "Sunday wake-up check-in and fresh-up routine.", false, false,
                 "Wake Up!", "Wake Up! Your Sunday LIFEQUEST mission has started.",
                 List.of("Drink a glass of water", "Freshen up calmly"), List.of(), now));
 
-        list.add(seed(userId, "SUNDAY", "SUN_MED", "Meditation", "MEDITATION", "04:30", "04:40", 5L,
+        list.add(seed(userId, "SUNDAY", "SUN_MED", "Meditation", "MEDITATION", "04:30", "04:40", 3L,
                 "Gentle 10-minute focus meditation before learning.", false, false,
                 "Focus Training", "Focus Training: Begin your 10-minute meditation session.",
                 medSteps, List.of(), now));
@@ -1136,7 +1218,7 @@ public class ScheduleService {
                 "10-Minute Break", "Short break before government exam preparation.",
                 List.of(), List.of(), now));
 
-        list.add(seed(userId, "SUNDAY", "SUN_GOV", "Government job preparation", "GOV_PREP", "06:10", "06:40", 8L,
+        list.add(seed(userId, "SUNDAY", "SUN_GOV", "Government job preparation", "GOV_PREP", "06:10", "06:40", 10L,
                 "Focused 30-minute government exam preparation block.", false, false,
                 "Government Exam Preparation", "Government Exam Preparation: Complete today's study quest.",
                 govSteps, List.of(), now));
@@ -1246,8 +1328,9 @@ public class ScheduleService {
         int skippedCount = 0;
         for (ScheduleActivity a : activities) {
             if (!a.isEnabled()) continue;
-            if (REST_CATEGORIES.contains(a.getCategory())) continue;
-            if (a.getXpReward() > 0 || !a.getSubItems().isEmpty()) {
+            boolean hasRewardableSubItem = subItems(a).stream()
+                    .anyMatch(sub -> sub.isEnabled() && subItemXpReward(a, sub) > 0);
+            if (activityXpReward(a) > 0 || hasRewardableSubItem) {
                 questCount++;
                 ScheduleCompletion c = map.get(a.getId());
                 if (c != null && "COMPLETED".equals(c.getStatus())) completedCount++;
@@ -1349,13 +1432,17 @@ public class ScheduleService {
 
     private long defaultXpForCategory(String cat) {
         return switch (cat) {
-            case "WAKE_UP", "FRESH_UP" -> 2L;
-            case "MEDITATION", "WORKOUT", "YOUTUBE", "PHARMACY_WORK" -> 5L;
-            case "READING", "PODCAST" -> 3L;
-            case "GOV_PREP" -> 8L;
-            case "COLLEGE_WRITING" -> 4L;
-            case "BREAK", "REST", "SLEEP", "TRANSITION", "COLLEGE", "MEAL_HYDRATION" -> 0L;
-            default -> 3L;
+            case "MEDITATION" -> 3L;
+            case "READING" -> 5L;
+            case "PODCAST" -> 3L;
+            case "GOV_PREP" -> 10L;
+            case "WORKOUT" -> 8L;
+            case "COLLEGE_STUDY", "COLLEGE_WRITING", "APTITUDE", "REVISION" -> 6L;
+            case "YOUTUBE", "PERSONAL_DEVELOPMENT" -> 5L;
+            case "LEARNING", "SKILL_DEVELOPMENT" -> 6L;
+            case "TECHNICAL_LEARNING", "PROGRAMMING", "CYBERSECURITY" -> 8L;
+            case "PHARMACY_WORK" -> 5L;
+            default -> 0L;
         };
     }
 

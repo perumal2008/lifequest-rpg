@@ -5,10 +5,13 @@ import com.perumal.lifequest.dto.AuthDtos;
 import com.perumal.lifequest.model.DailyReview;
 import com.perumal.lifequest.model.ScheduleActivity;
 import com.perumal.lifequest.model.XpTransaction;
+import com.perumal.lifequest.model.PersonalSchedule;
 import com.perumal.lifequest.service.AuthService;
 import com.perumal.lifequest.service.PlayerProfileService;
 import com.perumal.lifequest.service.ScheduleService;
 import com.perumal.lifequest.service.XpLedgerService;
+import com.perumal.lifequest.repository.ScheduleActivityRepository;
+import com.perumal.lifequest.repository.PersonalScheduleRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,6 +22,7 @@ import org.springframework.test.context.ActiveProfiles;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -36,6 +40,8 @@ class ScheduleServiceTest {
     @Autowired private PlayerProfileService profileService;
     @Autowired private XpLedgerService xpLedgerService;
     @Autowired private MongoTemplate mongoTemplate;
+    @Autowired private ScheduleActivityRepository activityRepository;
+    @Autowired private PersonalScheduleRepository scheduleRepository;
 
     @BeforeEach
     void resetTestDb() {
@@ -73,10 +79,10 @@ class ScheduleServiceTest {
         ScheduleActivity med = acts.stream().filter(a -> "MEDITATION".equals(a.getCategory())).findFirst().orElseThrow();
         ScheduleActivity learn = acts.stream().filter(a -> "LEARNING".equals(a.getCategory())).findFirst().orElseThrow();
         ScheduleActivity gov = acts.stream().filter(a -> "GOV_PREP".equals(a.getCategory())).findFirst().orElseThrow();
-        assertEquals(5L, med.getXpReward());
+        assertEquals(3L, med.getXpReward());
         assertEquals(6, med.getChecklistSteps().size());
         assertEquals(4, learn.getSubItems().size());
-        assertEquals(8L, gov.getXpReward());
+        assertEquals(10L, gov.getXpReward());
         assertEquals(6, gov.getChecklistSteps().size());
         assertTrue(acts.stream().allMatch(ScheduleActivity::isNotificationEnabled), "Every enabled default activity must have a start notification");
 
@@ -151,7 +157,7 @@ class ScheduleServiceTest {
         assertTrue(unexpected.isEmpty(), "Unexpected errors: " + unexpected);
         assertEquals(1, okCount.get());
         assertEquals(4, conflictCount.get());
-        assertEquals(5L, profileService.getStats(ownerId).get("totalXp"));
+        assertEquals(3L, profileService.getStats(ownerId).get("totalXp"));
         assertEquals(1, profileService.getStats(ownerId).get("level"));
 
         // 7. Sub-item completion (+3 XP once, duplicate blocked)
@@ -168,7 +174,7 @@ class ScheduleServiceTest {
 
         // 8. Skip Gov Prep -> 0 XP; Pause/disable activity prevents completion
         scheduleService.skipActivity(ownerId, gov.getId(), "2026-12-21", "Class quiz");
-        assertEquals(8L, profileService.getStats(ownerId).get("totalXp"));
+        assertEquals(6L, profileService.getStats(ownerId).get("totalXp"));
         ScheduleActivity wake = acts.get(0);
         scheduleService.updateActivity(ownerId, wake.getId(), Map.of("enabled", false, "notificationEnabled", false));
         assertThrows(BusinessException.class, () -> scheduleService.completeActivity(ownerId, wake.getId(), Map.of("date", "2026-12-21")));
@@ -212,11 +218,11 @@ class ScheduleServiceTest {
                 "notes", "Summarized Fundamental Rights cleanly"
         ));
         assertEquals(2L, foc.get("xpAwarded"));
-        assertEquals(10L, profileService.getStats(ownerId).get("totalXp"));
+        assertEquals(8L, profileService.getStats(ownerId).get("totalXp"));
 
         List<XpTransaction> txs = xpLedgerService.getHistory(ownerId, 0, 20).getContent();
         assertEquals(3, txs.size());
-        assertEquals(10L, txs.stream().mapToLong(XpTransaction::getXpAmount).sum());
+        assertEquals(8L, txs.stream().mapToLong(XpTransaction::getXpAmount).sum());
         assertTrue(txs.stream().allMatch(t -> "SCHEDULE_QUEST".equals(t.getActivityCategory().name())));
 
         scheduleService.saveReview(ownerId, Map.of(
@@ -234,10 +240,102 @@ class ScheduleServiceTest {
         assertEquals(1, dr.getDistractions().size());
 
         Map<String, Object> weekly = scheduleService.getWeeklyProgress(ownerId, "2026-12-21");
-        assertEquals(10L, weekly.get("xpEarned"));
+        assertEquals(8L, weekly.get("xpEarned"));
         assertEquals(1, weekly.get("focusSessions"));
         assertEquals(1L, weekly.get("skippedOrMissed"));
         assertEquals(1L, weekly.get("rescheduledCount"));
         assertEquals(1L, weekly.get("reviewsSubmitted"));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void scheduleXpPolicyCleansLegacyRestRewardsAndBlocksRewardsOnAllDayGroups() {
+        AuthDtos.AuthResponse owner = authService.register(new AuthDtos.RegisterRequest(
+                "Schedule Player", "Perumal192008@Gmail.COM", "StrongPass!2026"));
+        String ownerId = owner.userId();
+
+        Map<String, Object> weekday = scheduleService.getScheduleView(ownerId, "2026-12-21", "WEEKDAY");
+        Map<String, Object> saturday = scheduleService.getScheduleView(ownerId, "2026-12-26", "SATURDAY");
+        Map<String, Object> sunday = scheduleService.getScheduleView(ownerId, "2026-12-27", "SUNDAY");
+
+        List<ScheduleActivity> weekdayActivities = (List<ScheduleActivity>) weekday.get("activities");
+        ScheduleActivity oldBreak = weekdayActivities.stream()
+                .filter(activity -> "BREAK".equals(activity.getCategory())).findFirst().orElseThrow();
+        oldBreak.setXpReward(40L);
+        activityRepository.save(oldBreak);
+        ScheduleActivity learningBlock = weekdayActivities.stream()
+                .filter(activity -> "LEARNING".equals(activity.getCategory())).findFirst().orElseThrow();
+        learningBlock.getSubItems().stream().filter(sub -> "BREAK".equals(sub.getCategory()))
+                .findFirst().orElseThrow().setXpReward(20L);
+        activityRepository.save(learningBlock);
+        PersonalSchedule schedule = scheduleRepository.findByUserId(ownerId).orElseThrow();
+        schedule.setXpRewardPolicyVersion(0);
+        scheduleRepository.save(schedule);
+
+        weekday = scheduleService.getScheduleView(ownerId, "2026-12-21", "WEEKDAY");
+        weekdayActivities = (List<ScheduleActivity>) weekday.get("activities");
+        List<ScheduleActivity> saturdayActivities = (List<ScheduleActivity>) saturday.get("activities");
+        List<ScheduleActivity> sundayActivities = (List<ScheduleActivity>) sunday.get("activities");
+
+        for (List<ScheduleActivity> activities : List.of(weekdayActivities, saturdayActivities, sundayActivities)) {
+            assertTrue(activities.stream()
+                    .filter(activity -> Set.of("BREAK", "REST", "SLEEP", "TRANSITION", "WAKE_UP").contains(activity.getCategory()))
+                    .allMatch(activity -> activity.getXpReward() == 0L));
+        }
+        ScheduleActivity normalizedBreak = weekdayActivities.stream()
+                .filter(activity -> "BREAK".equals(activity.getCategory())).findFirst().orElseThrow();
+        assertEquals(0L, normalizedBreak.getXpReward());
+        ScheduleActivity normalizedLearning = weekdayActivities.stream()
+                .filter(activity -> "LEARNING".equals(activity.getCategory())).findFirst().orElseThrow();
+        assertEquals(0L, normalizedLearning.getSubItems().stream()
+                .filter(sub -> "BREAK".equals(sub.getCategory())).findFirst().orElseThrow().getXpReward());
+        assertEquals(0L, activityRepository.findById(oldBreak.getId()).orElseThrow().getXpReward(),
+                "The saved schedule activity must be normalized without touching its completion history");
+        assertEquals(5L, sundayActivities.stream()
+                .filter(activity -> "PHARMACY_WORK".equals(activity.getCategory()))
+                .findFirst().orElseThrow().getXpReward());
+
+        Map<String, Object> created = scheduleService.createActivity(ownerId, Map.of(
+                "dayGroup", "WEEKDAY",
+                "title", "Meal and recovery",
+                "category", "REST",
+                "startTime", "12:00",
+                "endTime", "12:30",
+                "xpReward", 25,
+                "subItems", List.of(Map.of(
+                        "key", "workout",
+                        "title", "Workout",
+                        "category", "WORKOUT",
+                        "durationMinutes", 20,
+                        "xpReward", 8
+                ))
+        ));
+        ScheduleActivity rest = (ScheduleActivity) created.get("activity");
+        assertEquals(0L, rest.getXpReward());
+        assertEquals(0L, rest.getSubItems().get(0).getXpReward());
+
+        Map<String, Object> completed = scheduleService.completeActivity(ownerId, normalizedBreak.getId(),
+                Map.of("date", "2026-12-21"));
+        assertEquals(0L, completed.get("xpAwarded"));
+        assertEquals(0L, profileService.getStats(ownerId).get("totalXp"));
+    }
+
+    @Test
+    void productiveScheduleCompletionRequiresEvidenceBeforeMarkingComplete() {
+        AuthDtos.AuthResponse owner = authService.register(new AuthDtos.RegisterRequest(
+                "Evidence Player", "Perumal192008@Gmail.COM", "StrongPass!2026"));
+        Map<String, Object> view = scheduleService.getScheduleView(owner.userId(), "2026-12-21", "WEEKDAY");
+        @SuppressWarnings("unchecked")
+        List<ScheduleActivity> activities = (List<ScheduleActivity>) view.get("activities");
+        ScheduleActivity meditation = activities.stream()
+                .filter(activity -> "MEDITATION".equals(activity.getCategory())).findFirst().orElseThrow();
+
+        BusinessException error = assertThrows(BusinessException.class, () -> scheduleService.completeActivity(
+                owner.userId(), meditation.getId(), Map.of("date", "2026-12-21", "notes", "done")));
+        assertEquals(HttpStatus.BAD_REQUEST, error.getStatus());
+        assertEquals(0L, profileService.getStats(owner.userId()).get("totalXp"));
+        Map<String, Object> completed = scheduleService.completeActivity(owner.userId(), meditation.getId(),
+                Map.of("date", "2026-12-21", "notes", "Completed mindful focus practice"));
+        assertEquals(3L, completed.get("xpAwarded"));
     }
 }

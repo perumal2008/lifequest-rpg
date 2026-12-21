@@ -17,6 +17,7 @@ public class PersonalSchedule {
     private String timezone = "Asia/Kolkata";
     private String scheduleProfile = "CUSTOM_BLANK";
     private boolean initialized = false;
+    private int xpRewardPolicyVersion = 0;
     private boolean paused = false;
     private boolean healthyBufferHints = true;
     private boolean sleepWarningDismissed = false;
@@ -47,6 +48,8 @@ public class PersonalSchedule {
     public void setScheduleProfile(String scheduleProfile) { this.scheduleProfile = scheduleProfile; }
     public boolean isInitialized() { return initialized; }
     public void setInitialized(boolean initialized) { this.initialized = initialized; }
+    public int getXpRewardPolicyVersion() { return xpRewardPolicyVersion; }
+    public void setXpRewardPolicyVersion(int xpRewardPolicyVersion) { this.xpRewardPolicyVersion = xpRewardPolicyVersion; }
     public boolean isPaused() { return paused; }
     public void setPaused(boolean paused) { this.paused = paused; }
     public boolean isHealthyBufferHints() { return healthyBufferHints; }
