@@ -52,6 +52,13 @@ public class UserAccount {
         private boolean levelUpEvents = true;
         private boolean achievementUnlocks = true;
         private boolean workoutReminders = true;
+        private boolean scheduleRemindersEnabled = true;
+        private boolean examPrepRemindersEnabled = true;
+        private boolean aiMentorRemindersEnabled = true;
+        private boolean quietHoursEnabled = false;
+        private String quietHoursStart = "22:00";
+        private String quietHoursEnd = "04:00";
+        private String timezone = "Asia/Kolkata";
         private String dailyReminderTime = "08:00";
 
         public boolean isPermissionGranted() { return permissionGranted; }
@@ -72,6 +79,20 @@ public class UserAccount {
         public void setWorkoutReminders(boolean workoutReminders) { this.workoutReminders = workoutReminders; }
         public String getDailyReminderTime() { return dailyReminderTime; }
         public void setDailyReminderTime(String dailyReminderTime) { this.dailyReminderTime = dailyReminderTime; }
+        public boolean isScheduleRemindersEnabled() { return scheduleRemindersEnabled; }
+        public void setScheduleRemindersEnabled(boolean scheduleRemindersEnabled) { this.scheduleRemindersEnabled = scheduleRemindersEnabled; }
+        public boolean isExamPrepRemindersEnabled() { return examPrepRemindersEnabled; }
+        public void setExamPrepRemindersEnabled(boolean examPrepRemindersEnabled) { this.examPrepRemindersEnabled = examPrepRemindersEnabled; }
+        public boolean isAiMentorRemindersEnabled() { return aiMentorRemindersEnabled; }
+        public void setAiMentorRemindersEnabled(boolean aiMentorRemindersEnabled) { this.aiMentorRemindersEnabled = aiMentorRemindersEnabled; }
+        public boolean isQuietHoursEnabled() { return quietHoursEnabled; }
+        public void setQuietHoursEnabled(boolean quietHoursEnabled) { this.quietHoursEnabled = quietHoursEnabled; }
+        public String getQuietHoursStart() { return quietHoursStart; }
+        public void setQuietHoursStart(String quietHoursStart) { this.quietHoursStart = quietHoursStart; }
+        public String getQuietHoursEnd() { return quietHoursEnd; }
+        public void setQuietHoursEnd(String quietHoursEnd) { this.quietHoursEnd = quietHoursEnd; }
+        public String getTimezone() { return timezone; }
+        public void setTimezone(String timezone) { this.timezone = timezone; }
     }
 
     public String getId() { return id; }

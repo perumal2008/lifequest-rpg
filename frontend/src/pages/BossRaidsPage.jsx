@@ -12,6 +12,8 @@ import {
   Trophy,
 } from 'lucide-react';
 import AppShell from '../components/AppShell';
+import ConnectionError from '../components/loading/ConnectionError';
+import PageLoading from '../components/loading/PageLoading';
 import { useGameUi } from '../context/GameUiContext';
 import { useToast } from '../context/ToastContext';
 import { apiClient, extractErrorMessage } from '../services/apiClient';
@@ -103,6 +105,9 @@ export default function BossRaidsPage() {
 
   useEffect(() => {
     loadRaids();
+    const onRetry = () => loadRaids();
+    window.addEventListener('lifequest:retry-connection', onRetry);
+    return () => window.removeEventListener('lifequest:retry-connection', onRetry);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -248,16 +253,20 @@ export default function BossRaidsPage() {
         </div>
 
         {error && (
-          <div className="alert alert-danger" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span>{error}</span>
-            <button type="button" className="btn btn-sm" onClick={loadRaids}>Retry</button>
-          </div>
+          <ConnectionError
+            message={error}
+            onRetry={loadRaids}
+            retrying={loading}
+          />
         )}
 
         {loading && !data && (
-          <div className="rpg-card" style={{ height: 260, opacity: 0.65, display: 'grid', placeItems: 'center', color: '#83E7FF' }}>
-            Summoning Raid Chamber...
-          </div>
+          <PageLoading
+            title="Summoning Raid Chamber…"
+            subtitle="Fetching active Boss Raids, HP status, and objective targets."
+            cards={3}
+            compact
+          />
         )}
 
         {/* Active / Selected Boss Chamber */}

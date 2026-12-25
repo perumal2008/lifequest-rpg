@@ -3,6 +3,7 @@ import { Capacitor } from '@capacitor/core';
 import { Link } from 'react-router-dom';
 import { RefreshCw, Settings, Smartphone, Sparkles } from 'lucide-react';
 import AppShell from '../components/AppShell';
+import NotificationCenterWidget from '../components/NotificationCenterWidget';
 import { useAuth } from '../context/AuthContext';
 import { useGameUi } from '../context/GameUiContext';
 import { useOffline } from '../context/OfflineContext';
@@ -52,19 +53,19 @@ export default function SettingsPage() {
             <Sparkles size={18} color="var(--purple)" /> Experience & Accessibility
           </h3>
           <div style={{ display: 'grid', gap: 10, fontSize: 13.5 }}>
-            <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 12px', borderRadius: 10, background: '#090B10' }}>
+            <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 12px', borderRadius: 10, background: 'var(--glass-secondary)' }}>
               <span>Reduced Motion (disables HUD sweeps & pop animations)</span>
               <input type="checkbox" checked={reducedMotion} onChange={(e) => setReducedMotion(e.target.checked)} />
             </label>
-            <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 12px', borderRadius: 10, background: '#090B10' }}>
+            <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 12px', borderRadius: 10, background: 'var(--glass-secondary)' }}>
               <span>Haptic Feedback on Rewards & Navigation (where supported)</span>
               <input type="checkbox" checked={hapticsEnabled} onChange={(e) => setHapticsEnabled(e.target.checked)} />
             </label>
-            <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 12px', borderRadius: 10, background: '#090B10' }}>
+            <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 12px', borderRadius: 10, background: 'var(--glass-secondary)' }}>
               <span>Compact Icon-Only Desktop Sidebar</span>
               <input type="checkbox" checked={sidebarCollapsed} onChange={(e) => setSidebarCollapsed(e.target.checked)} />
             </label>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 10, background: '#090B10', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 10, background: 'var(--glass-secondary)', flexWrap: 'wrap' }}>
               <span>3D Character Rendering Quality</span>
               <select
                 className="input"
@@ -77,7 +78,7 @@ export default function SettingsPage() {
                 <option value="static">Static 2D Crest (Battery Saver)</option>
               </select>
             </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 10, background: '#090B10', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 10, background: 'var(--glass-secondary)', flexWrap: 'wrap' }}>
               <span>3D Character Model (Persisted in Profile)</span>
               <div className="mmorpg-char-switch">
                 <button type="button" className={characterGender === 'male' ? 'active' : ''} onClick={() => setCharacterGender('male', true)}>Male</button>
@@ -97,6 +98,9 @@ export default function SettingsPage() {
             <Link to="/notifications" className="btn btn-sm">Notification Centre</Link>
             <Link to="/privacy" className="btn btn-sm">Privacy & Data Export</Link>
           </div>
+        </div>
+        <div style={{ gridColumn: '1 / -1' }}>
+          <NotificationCenterWidget />
         </div>
       </div>
     </AppShell>

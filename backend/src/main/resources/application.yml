@@ -42,6 +42,11 @@ app:
     auth-rate-limit-per-minute: ${AUTH_RATE_LIMIT_PER_MINUTE:30}
     ai-rate-limit-per-minute: ${AI_RATE_LIMIT_PER_MINUTE:40}
     api-rate-limit-per-minute: ${API_RATE_LIMIT_PER_MINUTE:420}
+  webpush:
+    enabled: ${WEBPUSH_ENABLED:true}
+    public-key: ${VAPID_PUBLIC_KEY:}
+    private-key: ${VAPID_PRIVATE_KEY:}
+    subject: ${VAPID_SUBJECT:mailto:notifications@lifequest-rpg.app}
 
 logging:
   level:

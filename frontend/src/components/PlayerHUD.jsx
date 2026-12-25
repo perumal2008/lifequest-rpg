@@ -1,18 +1,9 @@
 import React from 'react';
-import { Award, Bell, BookOpen, Briefcase, CalendarDays, GitBranch, HeartPulse, Home, RefreshCw, Shield, Target, WifiOff } from 'lucide-react';
+import { Bell, Coins, Flame, Gem, RefreshCw, Shield, WifiOff } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
 import CharacterAvatar from './CharacterAvatar';
-
-const TOP_NAV = [
-  { to: '/dashboard', label: 'Home', icon: Home },
-  { to: '/schedule', label: 'Schedule', icon: CalendarDays },
-  { to: '/career', label: 'Government Jobs', icon: Briefcase },
-  { to: '/ai/modes', label: 'Exam Prep', icon: BookOpen },
-  { to: '/missions', label: 'Quests', icon: Target },
-  { to: '/physical', label: 'Physical', icon: HeartPulse },
-  { to: '/skills', label: 'Skills', icon: GitBranch },
-  { to: '/achievements', label: 'Achievements', icon: Award },
-];
+import ConnectionStatus from './loading/ConnectionStatus';
+import ThemeToggle from './ThemeToggle';
 
 export default function PlayerHUD({
   stats,
@@ -22,41 +13,54 @@ export default function PlayerHUD({
   pendingCount = 0,
   onSyncNow,
 }) {
-  const playerName = stats?.playerName || profileView?.profile?.playerName || 'Player';
+  const playerName = stats?.playerName || profileView?.profile?.playerName || 'Hunter';
   const avatarUrl = profileView?.profile?.avatarUrl;
+  const streak = Number(stats?.currentStreak ?? profileView?.profile?.currentStreak ?? 0);
+  const gems = stats?.gems ?? profileView?.profile?.gems ?? null;
+  const gold = stats?.gold ?? profileView?.profile?.gold ?? null;
 
   return (
     <header className="lq-ref-header">
       {/* Left Brand Crest */}
       <NavLink to="/dashboard" className="lq-ref-brand" style={{ textDecoration: 'none' }}>
         <div className="lq-ref-emblem">
-          <Shield size={24} strokeWidth={2.2} />
+          <Shield size={22} strokeWidth={2.2} />
         </div>
         <div style={{ lineHeight: 1 }}>
           <div className="lq-ref-brand-title">LIFEQUEST</div>
-          <div className="lq-ref-brand-sub">Government Job RPG</div>
+          <div className="lq-ref-brand-sub">Real Life RPG</div>
         </div>
       </NavLink>
 
-      {/* Center 7-Item Bordered Navigation Pill */}
-      <nav className="lq-ref-topnav" aria-label="Primary sections">
-        {TOP_NAV.map((item) => {
-          const Icon = item.icon;
-          return (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              className={({ isActive }) => `lq-ref-topnav-item ${isActive ? 'active' : ''}`}
-            >
-              <Icon size={16} />
-              <span>{item.label}</span>
-            </NavLink>
-          );
-        })}
-      </nav>
+      {/* Center Welcome Message */}
+      <div className="lq-ref-topnav">
+        <div className="lq-dual-welcome">
+          <span className="lq-dual-welcome-title">Welcome back, {playerName}!</span>
+          <span className="lq-dual-welcome-sub">Keep going. You&apos;re doing great!</span>
+        </div>
+      </div>
 
-      {/* Right Utility: Status + Bell + Avatar */}
+      {/* Right Utility: Currencies + Streak + Connection + Theme Toggle + Bell + Avatar */}
       <div className="lq-ref-header-right">
+        {typeof gems === 'number' && (
+          <span className="lq-dual-currency-pill" title="Gems">
+            <Gem size={14} color="var(--primary-purple)" />
+            <span>{gems.toLocaleString()}</span>
+          </span>
+        )}
+        {typeof gold === 'number' && (
+          <span className="lq-dual-currency-pill" title="Gold">
+            <Coins size={14} color="var(--gold)" />
+            <span>{gold.toLocaleString()}</span>
+          </span>
+        )}
+        <span className="lq-dual-currency-pill" title="Current Streak">
+          <Flame size={14} color="#F97316" />
+          <span>{streak} Day Streak</span>
+        </span>
+
+        <ConnectionStatus compact />
+
         {!isOnline && (
           <span className="badge badge-crimson" title="Offline Mode">
             <WifiOff size={12} />
@@ -67,12 +71,16 @@ export default function PlayerHUD({
             <RefreshCw size={13} /> {pendingCount}
           </button>
         )}
+
         <NavLink to="/notifications" className="lq-ref-bell" aria-label="Notifications">
-          <Bell size={19} />
+          <Bell size={18} />
           {unreadNotifs > 0 && <span className="lq-ref-bell-badge">{unreadNotifs > 9 ? '9+' : unreadNotifs}</span>}
         </NavLink>
+
+        <ThemeToggle />
+
         <NavLink to="/profile" className="lq-ref-avatar-link" aria-label="Player Profile">
-          <CharacterAvatar avatarUrl={avatarUrl} playerName={playerName} size={38} />
+          <CharacterAvatar avatarUrl={avatarUrl} playerName={playerName} size={36} />
         </NavLink>
       </div>
     </header>

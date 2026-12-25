@@ -8,8 +8,12 @@ import com.perumal.lifequest.model.CharacterAttribute;
 import com.perumal.lifequest.model.Enums;
 import com.perumal.lifequest.model.Mission;
 import com.perumal.lifequest.model.PlayerProfile;
+import com.perumal.lifequest.model.SkillBranch;
+import com.perumal.lifequest.model.SkillNode;
+import com.perumal.lifequest.model.SkillTree;
 import com.perumal.lifequest.repository.AiConversationRepository;
 import com.perumal.lifequest.repository.AiMessageRepository;
+import com.perumal.lifequest.repository.SkillTreeRepository;
 import com.perumal.lifequest.service.AttributeService;
 import com.perumal.lifequest.service.AuditLogService;
 import com.perumal.lifequest.service.MissionEngineService;
@@ -44,6 +48,7 @@ public class AiGameMasterService {
     private final MissionEngineService missionEngineService;
     private final CommandExecutorService commandExecutorService;
     private final LlmRouterService llmRouterService;
+    private final SkillTreeRepository skillTreeRepository;
     private final AuditLogService auditLogService;
 
     public AiGameMasterService(AiConversationRepository conversationRepository,
@@ -53,6 +58,7 @@ public class AiGameMasterService {
                                MissionEngineService missionEngineService,
                                CommandExecutorService commandExecutorService,
                                LlmRouterService llmRouterService,
+                               SkillTreeRepository skillTreeRepository,
                                AuditLogService auditLogService) {
         this.conversationRepository = conversationRepository;
         this.messageRepository = messageRepository;
@@ -61,6 +67,7 @@ public class AiGameMasterService {
         this.missionEngineService = missionEngineService;
         this.commandExecutorService = commandExecutorService;
         this.llmRouterService = llmRouterService;
+        this.skillTreeRepository = skillTreeRepository;
         this.auditLogService = auditLogService;
     }
 
@@ -307,6 +314,27 @@ public class AiGameMasterService {
                 .reduce((a, b) -> a + ", " + b)
                 .orElse("None assessed yet (all " + attrs.size() + " UNKNOWN)");
 
+        List<SkillTree> customTrees = skillTreeRepository.findByUserIdAndArchivedOrderByUpdatedAtDesc(userId, false);
+        StringBuilder treeContext = new StringBuilder();
+        for (SkillTree t : customTrees) {
+            int total = 0, done = 0, avail = 0, locked = 0;
+            List<String> nextNodes = new ArrayList<>();
+            for (SkillBranch b : t.getBranches()) {
+                for (SkillNode n : b.getNodes()) {
+                    total++;
+                    if ("COMPLETED".equals(n.getStatus()) || "MASTERED".equals(n.getStatus())) done++;
+                    else if ("LOCKED".equals(n.getStatus())) locked++;
+                    else {
+                        avail++;
+                        if (nextNodes.size() < 3) nextNodes.add(n.getSkillName());
+                    }
+                }
+            }
+            treeContext.append(t.getName()).append(" (").append(done).append("/").append(total)
+                    .append(" done, ").append(avail).append(" ready, ").append(locked).append(" locked; next: ")
+                    .append(nextNodes).append("); ");
+        }
+
         return "Player: " + profile.getPlayerName()
                 + " | Class: " + profile.getPrimaryClass().getDisplayName()
                 + " | Level: " + stats.get("level") + " (" + stats.get("rank") + ")"
@@ -317,6 +345,7 @@ public class AiGameMasterService {
                 + "\nInterests: " + profile.getTechnicalInterests()
                 + "\nAcademic Goals: " + profile.getAcademicGoals()
                 + "\nCareer Goals: " + profile.getCareerGoals()
+                + "\nCustom Skill Trees: " + (!treeContext.isEmpty() ? treeContext : "None created yet")
                 + "\nAssessed Attributes: " + assessedSummary
                 + " | UNKNOWN Attributes: " + unknownAttrs + "/" + attrs.size();
     }

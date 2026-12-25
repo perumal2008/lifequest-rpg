@@ -3,6 +3,7 @@ import { Bell, Menu } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
 import CharacterAvatar from './CharacterAvatar';
 import LevelBadge from './LevelBadge';
+import ThemeToggle from './ThemeToggle';
 import XPProgressBar from './XPProgressBar';
 
 export default function MobileHeader({ stats, profileView, unreadNotifs = 0, onOpenDrawer }) {
@@ -32,10 +33,13 @@ export default function MobileHeader({ stats, profileView, unreadNotifs = 0, onO
         </div>
       </div>
 
-      <NavLink to="/notifications" className="btn btn-sm" style={{ padding: '7px 10px' }} aria-label="Notifications">
-        <Bell size={16} />
-        {unreadNotifs > 0 && <span className="badge badge-gold">{unreadNotifs}</span>}
-      </NavLink>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+        <ThemeToggle />
+        <NavLink to="/notifications" className="btn btn-sm" style={{ padding: '7px 10px' }} aria-label="Notifications">
+          <Bell size={16} />
+          {unreadNotifs > 0 && <span className="badge badge-gold">{unreadNotifs}</span>}
+        </NavLink>
+      </div>
     </header>
   );
 }

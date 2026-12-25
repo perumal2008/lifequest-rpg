@@ -1,67 +1,112 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
+  AlertTriangle,
+  ArrowRight,
   Award,
+  BarChart3,
   BookOpen,
+  Bot,
   Brain,
-  Calculator,
   CalendarCheck,
+  CalendarDays,
+  CheckCircle2,
   ChevronRight,
-  Clock,
   Crown,
   Dumbbell,
-  Edit3,
-  FileCheck,
   Flame,
-  Gauge,
-  Globe,
+  GitBranch,
   Heart,
-  Languages,
-  Lightbulb,
-  Puzzle,
+  HeartPulse,
+  Play,
   ScrollText,
   Shield,
   Sparkles,
+  Swords,
   Target,
+  TrendingUp,
+  Trophy,
   Zap,
 } from 'lucide-react';
 import CharacterStage3DWrapper from '../components/3d/CharacterStage3DWrapper';
 import AppShell from '../components/AppShell';
-import DailyProgressWidget from '../components/DailyProgressWidget';
-import MissionCard from '../components/MissionCard';
-import TodayTimetableWidget from '../components/TodayTimetableWidget';
+import ConnectionError from '../components/loading/ConnectionError';
+import PageLoading from '../components/loading/PageLoading';
 import { useGameUi } from '../context/GameUiContext';
 import { useOffline } from '../context/OfflineContext';
 import { useToast } from '../context/ToastContext';
 import { apiClient, extractErrorMessage } from '../services/apiClient';
-import { triggerInstantDeviceNotification } from '../services/notifications';
-import { enqueueOfflineAction } from '../services/offlineQueue';
 import { storage } from '../services/storage';
 
-const CORE_ATTRS = [
-  { key: 'ACADEMIC_INTELLIGENCE', short: 'Academic Intelligence', icon: Brain },
-  { key: 'GENERAL_KNOWLEDGE', short: 'General Knowledge', icon: Globe },
-  { key: 'MEMORY', short: 'Memory', icon: Sparkles },
-  { key: 'CONCENTRATION', short: 'Concentration', icon: Target },
-  { key: 'LOGICAL_REASONING', short: 'Logical Reasoning', icon: Lightbulb },
-  { key: 'PROBLEM_SOLVING', short: 'Problem Solving', icon: Puzzle },
-  { key: 'GENERAL_STUDIES', short: 'General Studies', icon: BookOpen },
-  { key: 'TAMIL_LANGUAGE', short: 'Tamil', icon: Languages },
-  { key: 'ENGLISH_LANGUAGE', short: 'English', icon: Languages },
-  { key: 'QUANTITATIVE_APTITUDE', short: 'Quantitative Aptitude', icon: Calculator },
-  { key: 'DISCIPLINE', short: 'Discipline', icon: Shield },
-  { key: 'CONSISTENCY', short: 'Consistency', icon: Clock },
-];
+const DIFFICULTY_COLORS = {
+  EASY: '#22C55E',
+  MEDIUM: '#F59E0B',
+  HARD: '#EF4444',
+  EXPERT: '#A855F7',
+};
+
+const ATTR_ICONS = {
+  STRENGTH: Dumbbell,
+  ACADEMIC_INTELLIGENCE: Brain,
+  GENERAL_KNOWLEDGE: BookOpen,
+  STAMINA: Heart,
+  ENDURANCE: HeartPulse,
+  AGILITY: Zap,
+  DISCIPLINE: Shield,
+  CONSISTENCY: Flame,
+  COMMUNICATION: Sparkles,
+};
+
+function CircularProgressRing({ percent = 0, size = 96, stroke = 8, gradientId = 'lqRingGrad' }) {
+  const clamped = Math.max(0, Math.min(100, Math.round(percent)));
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  const offset = c - (clamped / 100) * c;
+
+  return (
+    <div className="lq-dual-ring-wrap" style={{ width: size, height: size }}>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ transform: 'rotate(-90deg)' }}>
+        <defs>
+          <linearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="var(--cyan-accent)" />
+            <stop offset="100%" stopColor="var(--primary-purple)" />
+          </linearGradient>
+        </defs>
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          stroke="var(--glass-border)"
+          strokeWidth={stroke}
+          opacity={0.45}
+        />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          stroke={`url(#${gradientId})`}
+          strokeWidth={stroke}
+          strokeLinecap="round"
+          strokeDasharray={c}
+          strokeDashoffset={offset}
+          style={{ transition: 'stroke-dashoffset 0.5s ease' }}
+        />
+      </svg>
+      <span className="lq-dual-ring-label">{clamped}%</span>
+    </div>
+  );
+}
 
 export default function HomeDashboardPage() {
   const navigate = useNavigate();
-  const { isOnline, refreshQueueCount } = useOffline();
+  const { isOnline } = useOffline();
   const { addToast } = useToast();
   const {
     refreshGameHud,
     setHudStats,
     setHudProfile,
-    showReward,
     characterGender,
     setCharacterGender,
     performanceMode,
@@ -73,20 +118,19 @@ export default function HomeDashboardPage() {
   const [stats, setStats] = useState(null);
   const [profileView, setProfileView] = useState(null);
   const [attributes, setAttributes] = useState([]);
-  const [resources, setResources] = useState({});
-  const [govJobs, setGovJobs] = useState([]);
   const [missions, setMissions] = useState([]);
   const [achievements, setAchievements] = useState([]);
   const [todaySchedule, setTodaySchedule] = useState(null);
-  const [topThree, setTopThree] = useState(null);
+  const [skillsProgress, setSkillsProgress] = useState(null);
+  const [customTrees, setCustomTrees] = useState([]);
+  const [analytics, setAnalytics] = useState(null);
+  const [weeklyReport, setWeeklyReport] = useState(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [dailyReportModal, setDailyReportModal] = useState(null);
 
   const loadDashboard = async () => {
     const toList = (val) => (Array.isArray(val) ? val : Array.isArray(val?.content) ? val.content : []);
     try {
-      // STAGE 1 (Critical): Single round-trip bootstrap for identity, level, XP, and today's timetable
       const bootRes = await apiClient.get('/player/dashboard-bootstrap');
       const boot = bootRes.data?.data;
       if (boot?.stats) {
@@ -94,11 +138,8 @@ export default function HomeDashboardPage() {
         setProfileView(boot.profileView || null);
         setHudStats(boot.stats);
         if (boot.profileView) setHudProfile(boot.profileView);
-        if (boot.schedule) {
-          setTodaySchedule(boot.schedule);
-          setTopThree(boot.schedule.todayReview?.topThree || null);
-        }
-        setLoading(false); // Interactive immediately — do not block on secondary widgets!
+        if (boot.schedule) setTodaySchedule(boot.schedule);
+        setLoading(false);
       } else {
         const [sRes, pRes] = await Promise.all([apiClient.get('/player/stats'), apiClient.get('/player/profile')]);
         setStats(sRes.data?.data || null);
@@ -106,37 +147,42 @@ export default function HomeDashboardPage() {
         setLoading(false);
       }
 
-      // STAGE 2 (Parallel core gameplay panels)
-      const [mRes, aRes, rRes] = await Promise.allSettled([
+      const [mRes, aRes, skRes, ctRes, achRes, anRes, wkRes] = await Promise.allSettled([
         apiClient.get('/missions?size=80'),
         apiClient.get('/player/attributes'),
-        apiClient.get('/rpg-status/resources'),
+        apiClient.get('/skills/progress'),
+        apiClient.get('/skill-trees?includeArchived=false'),
+        apiClient.get('/achievements'),
+        apiClient.get('/reports/analytics'),
+        apiClient.get('/reports/weekly'),
       ]);
+
       const nextMissions = mRes.status === 'fulfilled' ? toList(mRes.value.data?.data) : [];
       const nextAttrs = aRes.status === 'fulfilled' ? toList(aRes.value.data?.data) : [];
-      const nextRes = rRes.status === 'fulfilled' ? (rRes.value.data?.data || {}) : {};
+      const nextSkillsProg = skRes.status === 'fulfilled' ? (skRes.value.data?.data || null) : null;
+      const nextTrees = ctRes.status === 'fulfilled' ? toList(ctRes.value.data?.data?.trees) : [];
+      const nextAch = achRes.status === 'fulfilled' ? toList(achRes.value.data?.data) : [];
+      const nextAnalytics = anRes.status === 'fulfilled' ? (anRes.value.data?.data || null) : null;
+      const nextWeekly = wkRes.status === 'fulfilled' ? (wkRes.value.data?.data || null) : null;
+
       setMissions(nextMissions);
       setAttributes(nextAttrs);
-      setResources(nextRes);
-
-      // STAGE 3 (Non-blocking secondary feeds)
-      const [gjRes, achRes] = await Promise.allSettled([
-        apiClient.get('/rpg-status/gov-jobs'),
-        apiClient.get('/achievements'),
-      ]);
-      const nextJobs = gjRes.status === 'fulfilled' ? toList(gjRes.value.data?.data) : [];
-      const nextAch = achRes.status === 'fulfilled' ? toList(achRes.value.data?.data) : [];
-      setGovJobs(nextJobs);
+      setSkillsProgress(nextSkillsProg);
+      setCustomTrees(nextTrees);
       setAchievements(nextAch);
+      setAnalytics(nextAnalytics);
+      setWeeklyReport(nextWeekly);
 
       await storage.setJson('cached_dashboard', {
         stats: boot?.stats || null,
         profileView: boot?.profileView || null,
         attributes: nextAttrs,
-        resources: nextRes,
-        govJobs: nextJobs,
         missions: nextMissions,
         achievements: nextAch,
+        skillsProgress: nextSkillsProg,
+        customTrees: nextTrees,
+        analytics: nextAnalytics,
+        weeklyReport: nextWeekly,
         schedule: boot?.schedule || null,
       });
     } catch (err) {
@@ -145,10 +191,12 @@ export default function HomeDashboardPage() {
         setStats(cached.stats);
         setProfileView(cached.profileView);
         setAttributes(toList(cached.attributes));
-        setResources(cached.resources || {});
-        setGovJobs(toList(cached.govJobs));
         setMissions(toList(cached.missions));
         setAchievements(toList(cached.achievements));
+        setSkillsProgress(cached.skillsProgress || null);
+        setCustomTrees(toList(cached.customTrees));
+        setAnalytics(cached.analytics || null);
+        setWeeklyReport(cached.weeklyReport || null);
         if (cached.schedule) setTodaySchedule(cached.schedule);
       } else {
         addToast(extractErrorMessage(err), 'error');
@@ -159,607 +207,524 @@ export default function HomeDashboardPage() {
 
   useEffect(() => {
     loadDashboard();
+    const onRetry = () => loadDashboard();
+    window.addEventListener('lifequest:retry-connection', onRetry);
+    return () => window.removeEventListener('lifequest:retry-connection', onRetry);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const handleStartDay = async () => {
-    setBusy(true);
-    try {
-      await apiClient.post('/reports/day/start', {});
-      addToast('Daily quests initialized. Complete with real evidence to earn XP.', 'success');
-      await loadDashboard();
-    } catch (err) {
-      addToast(extractErrorMessage(err), 'error');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleEndDay = async () => {
-    setBusy(true);
-    try {
-      const res = await apiClient.post('/reports/day/end', {});
-      setDailyReportModal(res.data.data);
-      addToast('Daily END DAY report persisted.', 'info');
-    } catch (err) {
-      addToast(extractErrorMessage(err), 'error');
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const handleActivate = async (missionId) => {
+    setBusy(true);
     try {
       await apiClient.post(`/missions/${missionId}/activate`);
-      addToast('Quest activated and tracked in your HUD.', 'success');
-      loadDashboard();
+      addToast('Quest activated in your HUD.', 'success');
+      await loadDashboard();
+      refreshGameHud();
     } catch (err) {
       addToast(extractErrorMessage(err), 'error');
+    } finally {
+      setBusy(false);
     }
   };
-
-  const handleComplete = async (missionId, body) => {
-    if (!isOnline) {
-      await enqueueOfflineAction({ type: 'COMPLETE_MISSION', missionId, ...body });
-      await refreshQueueCount();
-      addToast('Offline: completion queued with idempotency ID. XP awards after backend verification.', 'info');
-      return;
-    }
-    const prevLevel = stats?.level || 1;
-    const res = await apiClient.post(`/missions/${missionId}/complete`, body);
-    const tx = res.data.data?.xpTransaction;
-    const unlockedAch = res.data.data?.newlyUnlockedAchievements || [];
-    await loadDashboard();
-    const sRes = await apiClient.get('/player/stats');
-    const leveledUp = sRes.data.data.level > prevLevel;
-
-    showReward({
-      badge: leveledUp ? 'LEVEL UP ASCENSION' : 'QUEST COMPLETED',
-      title: leveledUp ? `Reached Level ${sRes.data.data.level}!` : (res.data.data?.mission?.title || 'Verified Completion'),
-      subtitle: leveledUp
-        ? `You ascended to ${sRes.data.data.rank} rank through genuine verified effort.`
-        : 'Recorded permanently in your immutable XP ledger.',
-      xp: tx?.xpAmount || 0,
-      levelUp: leveledUp,
-      achievements: unlockedAch,
-    });
-
-    if (leveledUp) {
-      triggerInstantDeviceNotification('LIFEQUEST Level Up!', `Reached Level ${sRes.data.data.level} (${sRes.data.data.rank})`);
-    }
-  };
-
-  const safeMissions = Array.isArray(missions) ? missions : [];
-  const safeAttributes = Array.isArray(attributes) ? attributes : [];
-  const safeAchievements = Array.isArray(achievements) ? achievements : [];
-  const safeGovJobs = Array.isArray(govJobs) ? govJobs : [];
-  const profile = profileView?.profile;
-  const attrMap = Object.fromEntries(safeAttributes.map((a) => [a.attributeKey, a]));
-  const dailyQuests = safeMissions.filter((m) => m.category === 'DAILY' && m.status !== 'CANCELLED');
-  const activeOrPending = safeMissions.filter((m) => m.status === 'ACTIVE' || m.status === 'AVAILABLE');
-  const unlockedAchievements = safeAchievements.filter((a) => a.unlocked);
-  const tnJobs = [...safeGovJobs].sort((a, b) => (a.region === 'TAMIL_NADU' && b.region !== 'TAMIL_NADU' ? -1 : 0));
 
   const level = stats?.level || 1;
-  const currentXp = stats?.currentLevelXp || 0;
+  const currentXp = stats?.currentLevelXp ?? 0;
   const xpForNext = stats?.xpForNextLevel || 500;
-  const xpRemaining = Math.max(0, xpForNext - currentXp);
-  const xpPercent = Math.round(stats?.levelProgressPercentage || 0);
-
-  const resourceBars = [
-    { label: 'HP', val: resources.hp, iconColor: '#FF5B9F', barColor: '#38E5A9', icon: Heart },
-    { label: 'MP', val: resources.mp, iconColor: '#FFD34F', barColor: '#34C5FF', icon: Zap },
-    { label: 'Stamina', val: resources.stamina, iconColor: '#FFA640', barColor: '#FFA640', icon: Gauge },
-    { label: 'Energy', val: resources.energy, iconColor: '#FFD34F', barColor: '#FFD34F', icon: Flame },
-    { label: 'Focus', val: resources.focus, iconColor: '#A86CFF', barColor: '#A86CFF', icon: Target },
-  ];
-
+  const xpPercent = Math.min(100, Math.round(stats?.levelProgressPercentage ?? ((currentXp / Math.max(1, xpForNext)) * 100)));
+  const remainingXp = Math.max(0, xpForNext - currentXp);
+  const playerName = stats?.playerName || profileView?.profile?.playerName || 'Hunter';
   const artSrc = characterGender === 'female' ? '/art/hunter-female.jpg' : '/art/hunter-male.jpg';
-  const playerName = stats?.playerName || profile?.playerName || 'Player';
-  const specialization =
-    profile?.careerSpecialization && profile.careerSpecialization !== 'UNKNOWN'
-      ? profile.careerSpecialization
-      : (stats?.primaryClassDisplay || 'Aspirant');
+
+  // Top 5 real backend attributes
+  const topAttributes = useMemo(() => attributes.slice(0, 5), [attributes]);
+
+  // Today's Progress from real schedule or missions
+  const schedProgress = todaySchedule?.dailyProgress;
+  const completedToday = schedProgress?.completedCount ?? missions.filter((m) => m.status === 'COMPLETED').length;
+  const pendingToday = schedProgress
+    ? Math.max(0, (schedProgress.questCount || 0) - (schedProgress.completedCount || 0) - (schedProgress.missedCount || 0))
+    : missions.filter((m) => m.status === 'PENDING' || m.status === 'ACTIVE').length;
+  const missedToday = schedProgress?.missedCount ?? 0;
+  const todayPercent = schedProgress?.completionPercent ?? (
+    completedToday + pendingToday > 0
+      ? Math.round((completedToday / (completedToday + pendingToday)) * 100)
+      : 0
+  );
+
+  // Recommended Missions (active/pending)
+  const recommendedMissions = useMemo(
+    () => missions.filter((m) => m.status === 'PENDING' || m.status === 'ACTIVE' || m.status === 'IN_PROGRESS').slice(0, 3),
+    [missions]
+  );
+
+  // Skill Tree summary (custom AI tree first, or standard skill tree catalog)
+  const featuredTree = customTrees[0] || null;
+  const skillCompleted = featuredTree
+    ? featuredTree.branches?.reduce((acc, b) => acc + (b.nodes || []).filter((n) => n.status === 'COMPLETED' || n.status === 'MASTERED').length, 0) || 0
+    : (skillsProgress?.totalUnlocked || 0);
+  const skillTotal = featuredTree
+    ? featuredTree.branches?.reduce((acc, b) => acc + (b.nodes || []).length, 0) || 0
+    : (skillsProgress?.totalSkills || 76);
+  const skillPercent = skillTotal > 0 ? Math.round((skillCompleted / skillTotal) * 100) : 0;
+
+  // Weekly Stats & SVG sparkline from real analytics
+  const xpTrend = Array.isArray(analytics?.xpTrend14Days) ? analytics.xpTrend14Days.slice(-7) : [];
+  const weeklyXpTotal = weeklyReport?.xpEarned ?? xpTrend.reduce((sum, d) => sum + (d.xp || 0), 0);
+  const weeklyQuestsCount = weeklyReport?.completedMissions ?? stats?.completedMissions ?? 0;
+  const weeklyWorkoutsCount = weeklyReport?.workoutsCompleted ?? analytics?.workoutsCompleted ?? 0;
+  const weeklySuccessRate = weeklyReport?.completionRate ?? todayPercent;
+
+  const sparkPoints = useMemo(() => {
+    const pts = xpTrend.length > 0 ? xpTrend.map((d) => d.xp || 0) : [0, 0, 0, 0, 0, 0, 0];
+    const maxVal = Math.max(10, ...pts);
+    return pts
+      .map((val, idx) => {
+        const x = pts.length === 1 ? 140 : Math.round((idx / (pts.length - 1)) * 280);
+        const y = Math.round(54 - (val / maxVal) * 42);
+        return `${x},${y}`;
+      })
+      .join(' ');
+  }, [xpTrend]);
+
+  // Daily Intelligence Report derived honestly from backend data
+  const goingWell = [];
+  if (completedToday > 0) goingWell.push(`Completed ${completedToday} quest/schedule task${completedToday > 1 ? 's' : ''} today.`);
+  if ((stats?.currentStreak || 0) > 0) goingWell.push(`Active ${stats.currentStreak}-day consistency streak maintained.`);
+  if (weeklyWorkoutsCount > 0) goingWell.push(`${weeklyWorkoutsCount} physical training session${weeklyWorkoutsCount > 1 ? 's' : ''} logged this week.`);
+
+  const needsImprovement = [];
+  if (pendingToday > 0) needsImprovement.push(`${pendingToday} pending mission${pendingToday > 1 ? 's' : ''} waiting for completion.`);
+  if (missedToday > 0) needsImprovement.push(`${missedToday} scheduled block${missedToday > 1 ? 's' : ''} missed today.`);
+  if (achievements.filter((a) => a.unlocked).length === 0) needsImprovement.push('Unlock your first milestone achievement.');
+
+  const topPriority = pendingToday > 0
+    ? recommendedMissions[0]?.title || 'Complete your next pending quest'
+    : 'Review your daily schedule and plan tomorrow’s study block.';
+
+  const nextActionRoute = pendingToday > 0 ? '/missions' : '/schedule';
+  const nextActionLabel = pendingToday > 0 ? 'Complete Next Quest' : 'Open Schedule';
 
   return (
-    <AppShell title="Character Status Window" hideRightPanel>
+    <AppShell title="Hunter Dashboard" hideRightPanel>
       {loading && !stats ? (
-        <div className="lq-ref-panel">Synchronizing Hunter System from backend...</div>
+        <PageLoading
+          title="Synchronizing Hunter System…"
+          subtitle="Loading character stats, attributes, missions, and active quests."
+          cards={4}
+        />
+      ) : !stats ? (
+        <div style={{ maxWidth: 680, margin: '24px auto' }}>
+          <ConnectionError onRetry={loadDashboard} retrying={loading} />
+        </div>
       ) : (
-        <>
-          <div className="lq-ref-canvas">
-            {/* LEFT + CENTER + BOTTOM MAIN COLUMN */}
-            <div className="lq-ref-main-col">
-              <div className="lq-ref-upper-grid">
-                {/* 1. CHARACTER ATTRIBUTES PANEL */}
-                <section className="lq-ref-panel" style={{ display: 'grid', gap: 9, alignContent: 'start' }}>
-                  <div className="lq-ref-panel-head">
-                    <h3 className="lq-ref-panel-title">Character Attributes</h3>
-                    <Link to="/attributes" className="lq-ref-panel-link">
-                      More <ChevronRight size={13} />
-                    </Link>
+        <div className="lq-dual-dashboard">
+          {/* TOP HERO ROW: Character Portrait + Character Level + Attributes + Today's Progress */}
+          <div className="lq-dual-hero-row">
+            {/* 1. Character Portrait / 3D Hero */}
+            <section className="lq-dual-hero-portrait">
+              {performanceMode === 'high' ? (
+                <div style={{ width: '100%', height: 230 }}>
+                  <CharacterStage3DWrapper
+                    gender={characterGender}
+                    playerName={playerName}
+                    playerClass={stats?.primaryClass || profileView?.profile?.primaryClass}
+                    level={level}
+                    action={characterAction}
+                    performanceMode="high"
+                    reducedMotion={reducedMotion}
+                  />
+                </div>
+              ) : (
+                <img src={artSrc} alt={`${playerName} Hunter Avatar`} />
+              )}
+
+              <div className="lq-dual-hero-caption">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+                  <div>
+                    <div style={{ fontFamily: 'var(--font-display)', fontSize: 17, fontWeight: 700 }}>
+                      {playerName}
+                    </div>
+                    <div style={{ fontSize: 11.5, color: '#CBD5E1' }}>
+                      {stats?.rank || 'E-Rank Hunter'}
+                    </div>
                   </div>
-                  {CORE_ATTRS.map(({ key, short, icon: Icon }) => {
-                    const attr = attrMap[key];
-                    const hasScore = typeof attr?.currentScore === 'number';
+                  <div style={{ display: 'flex', gap: 4 }}>
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      style={{ padding: '2px 7px', fontSize: 10.5 }}
+                      onClick={() => setCharacterGender(characterGender === 'male' ? 'female' : 'male')}
+                      title="Switch character model"
+                    >
+                      {characterGender === 'male' ? '♂' : '♀'}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      style={{ padding: '2px 7px', fontSize: 10.5 }}
+                      onClick={() => setPerformanceMode(performanceMode === 'high' ? 'balanced' : 'high')}
+                      title="Toggle 2D Portrait / 3D Model"
+                    >
+                      {performanceMode === 'high' ? '2D' : '3D'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* 2. Character Level & XP Card */}
+            <section className="lq-dual-card">
+              <div className="lq-dual-card-head">
+                <span className="lq-dual-card-title">
+                  <Crown size={17} color="var(--primary-purple)" /> Character Level
+                </span>
+                <span className="badge badge-arcane">{stats?.rank || 'E-Rank'}</span>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 14, margin: '4px 0' }}>
+                <div
+                  style={{
+                    width: 58,
+                    height: 58,
+                    borderRadius: 14,
+                    display: 'grid',
+                    placeItems: 'center',
+                    background: 'linear-gradient(135deg, rgba(139, 92, 246, 0.28), rgba(34, 211, 238, 0.22))',
+                    border: '1px solid var(--glass-highlight-border)',
+                    boxShadow: 'var(--shadow-purple)',
+                    flexShrink: 0,
+                  }}
+                >
+                  <Shield size={28} color="var(--text-accent-cyan)" />
+                </div>
+                <div>
+                  <div style={{ fontFamily: 'var(--font-hud)', fontSize: 30, fontWeight: 800, lineHeight: 1 }}>
+                    Lv. {level}
+                  </div>
+                  <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 4 }}>
+                    Next level in {remainingXp.toLocaleString()} XP
+                  </div>
+                </div>
+              </div>
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 6 }}>
+                  <span className="mono">XP {currentXp.toLocaleString()} / {xpForNext.toLocaleString()}</span>
+                  <strong className="mono">{xpPercent}%</strong>
+                </div>
+                <div className="lq-dual-xp-track">
+                  <div className="lq-dual-xp-fill" style={{ width: `${xpPercent}%` }} />
+                </div>
+              </div>
+            </section>
+
+            {/* 3. Character Attributes Card */}
+            <section className="lq-dual-card">
+              <div className="lq-dual-card-head">
+                <span className="lq-dual-card-title">
+                  <Sparkles size={16} color="var(--cyan-accent)" /> Attributes
+                </span>
+                <Link to="/attributes" style={{ fontSize: 12, fontWeight: 600 }}>
+                  More <ChevronRight size={13} style={{ verticalAlign: 'middle' }} />
+                </Link>
+              </div>
+              {topAttributes.length === 0 ? (
+                <div style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>
+                  No baseline attribute evidence recorded yet.
+                </div>
+              ) : (
+                <div style={{ display: 'grid', gap: 9 }}>
+                  {topAttributes.map((attr) => {
+                    const Icon = ATTR_ICONS[attr.attributeKey] || Target;
+                    const hasScore = typeof attr.currentScore === 'number';
                     return (
-                      <div key={key} className="lq-ref-bar-row">
-                        <div className="lq-ref-bar-icon"><Icon size={14} /></div>
-                        <div>
-                          <div className="lq-ref-bar-meta">
-                            <span style={{ color: '#E8F6FF', fontWeight: 500 }}>{short}</span>
-                            <strong className="mono" style={{ fontSize: 11.5, color: hasScore ? '#D5F8FF' : '#7C98BA' }}>
-                              {hasScore ? `${attr.currentScore}/100` : 'UNKNOWN'}
-                            </strong>
-                          </div>
-                          <div className="lq-ref-bar-track">
-                            <div
-                              className="lq-ref-bar-fill"
-                              style={{
-                                width: `${hasScore ? attr.currentScore : 0}%`,
-                                background: 'linear-gradient(90deg, #087DFF, #24CEFF)',
-                                boxShadow: hasScore ? '0 0 8px rgba(36, 206, 255, 0.55)' : 'none',
-                              }}
-                            />
-                          </div>
+                      <div key={attr.attributeKey || attr.displayName}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12.5, marginBottom: 3 }}>
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--text-primary)' }}>
+                            <Icon size={13} color="var(--text-accent-cyan)" />
+                            {attr.displayName}
+                          </span>
+                          <strong className="mono" style={{ fontSize: 12 }}>
+                            {hasScore ? attr.currentScore : 'UNKNOWN'}
+                          </strong>
+                        </div>
+                        <div className="attr-bar-track">
+                          <div
+                            className="attr-bar-fill"
+                            style={{ width: `${hasScore ? Math.min(100, attr.currentScore) : 0}%` }}
+                          />
                         </div>
                       </div>
                     );
                   })}
-                </section>
+                </div>
+              )}
+            </section>
 
-                {/* 2. CENTRAL CHARACTER STAGE (Open moonlit stage + platform) */}
-                <section className="lq-ref-stage">
-                  {/* Top-Left Player Info Overlay */}
-                  <div className="lq-ref-hud-left">
-                    <div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                        <Crown size={19} color="#FFD36A" />
-                        <h2
-                          style={{
-                            margin: 0,
-                            fontSize: 22,
-                            fontWeight: 700,
-                            color: '#F4FAFF',
-                            textShadow: '0 2px 12px rgba(0, 8, 27, 0.95)',
-                          }}
-                        >
-                          {playerName}
-                        </h2>
-                        <Link to="/profile" title="Edit Profile" style={{ color: '#91AAC8', display: 'inline-flex' }}>
-                          <Edit3 size={13} />
-                        </Link>
-                      </div>
-                      <div style={{ marginTop: 2, fontSize: 17, fontWeight: 700, color: '#F1F8FF', fontFamily: 'var(--font-display)' }}>
-                        Level <span style={{ color: '#FFFFFF', fontFamily: 'var(--font-hud)', fontSize: 16 }}>{level}</span>
-                      </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 4 }}>
-                        <span
-                          style={{
-                            width: 24,
-                            height: 24,
-                            borderRadius: 6,
-                            display: 'grid',
-                            placeItems: 'center',
-                            background: 'linear-gradient(145deg, rgba(163, 78, 255, 0.45), rgba(48, 11, 118, 0.85))',
-                            border: '1px solid #A34EFF',
-                            color: '#CF9AFF',
-                          }}
-                        >
-                          <Shield size={13} />
-                        </span>
-                        <span style={{ fontSize: 13.5, fontWeight: 600, color: '#D5E5FA' }}>
-                          Rank: <strong style={{ color: '#FFD36A' }}>{stats?.rank || 'Beginner'}</strong>
-                        </span>
-                      </div>
-                      <div style={{ marginTop: 8 }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                          <div className="lq-ref-bar-track" style={{ flex: 1, height: 6 }}>
-                            <div
-                              className="lq-ref-bar-fill"
-                              style={{
-                                width: `${xpPercent}%`,
-                                background: 'linear-gradient(90deg, #087DFF, #24CEFF)',
-                                boxShadow: '0 0 8px rgba(36, 206, 255, 0.6)',
-                              }}
-                            />
-                          </div>
-                          <span className="mono" style={{ fontSize: 11.5, color: '#D5F8FF' }}>{xpPercent}%</span>
-                        </div>
-                        <div className="mono" style={{ fontSize: 11.5, color: '#C5D9F0', marginTop: 4 }}>
-                          XP {currentXp.toLocaleString()} / {xpForNext.toLocaleString()}
-                        </div>
-                      </div>
-                      <div
-                        style={{
-                          marginTop: 7,
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: 5,
-                          padding: '4px 10px',
-                          borderRadius: 8,
-                          border: '1px solid rgba(163, 78, 255, 0.72)',
-                          background: 'linear-gradient(90deg, rgba(121, 47, 255, 0.38), rgba(48, 11, 118, 0.56))',
-                          color: '#F1F8FF',
-                          fontSize: 12,
-                          fontWeight: 600,
-                        }}
-                      >
-                        <Shield size={12} color="#CF9AFF" /> {specialization}
-                      </div>
-                    </div>
-
-                    <Link to="/achievements" className="lq-ref-counter-card">
-                      <Award size={26} color="#FFD36A" />
-                      <div>
-                        <div style={{ fontSize: 11.5, color: '#C5D9F0' }}>Achievements</div>
-                        <div className="mono" style={{ fontSize: 19, fontWeight: 700, lineHeight: 1.1 }}>{unlockedAchievements.length}</div>
-                      </div>
-                    </Link>
-
-                    <Link to="/missions" className="lq-ref-counter-card">
-                      <ScrollText size={26} color="#E6C38E" />
-                      <div>
-                        <div style={{ fontSize: 11.5, color: '#C5D9F0' }}>Active Quests</div>
-                        <div className="mono" style={{ fontSize: 19, fontWeight: 700, lineHeight: 1.1 }}>{activeOrPending.length}</div>
-                      </div>
-                    </Link>
-                  </div>
-
-                  {/* Full-Body Character & Glowing Holographic Platform */}
-                  <div className="lq-ref-stage-hero">
-                    {performanceMode === 'high' ? (
-                      <div style={{ width: '100%', height: '100%' }}>
-                        <CharacterStage3DWrapper
-                          gender={characterGender}
-                          playerName={playerName}
-                          playerClass={stats?.primaryClass || profile?.primaryClass}
-                          level={level}
-                          action={characterAction}
-                          performanceMode="high"
-                          reducedMotion={reducedMotion}
-                          height={510}
-                        />
-                      </div>
-                    ) : (
-                      <>
-                        <div className="lq-ref-platform" />
-                        <img
-                          src={artSrc}
-                          alt={`${playerName} (${characterGender === 'female' ? 'Female' : 'Male'} Hunter)`}
-                          className="lq-ref-stage-char"
-                        />
-                      </>
-                    )}
-                  </div>
-
-                  {/* Minimal Bottom Character Toggle */}
-                  <div className="lq-ref-stage-switch">
-                    <button
-                      type="button"
-                      className={`lq-ref-mini-pill ${characterGender === 'male' ? 'active' : ''}`}
-                      onClick={() => setCharacterGender('male', true)}
-                    >
-                      Male
-                    </button>
-                    <button
-                      type="button"
-                      className={`lq-ref-mini-pill ${characterGender === 'female' ? 'active' : ''}`}
-                      onClick={() => setCharacterGender('female', true)}
-                    >
-                      Female
-                    </button>
-                    <button
-                      type="button"
-                      className={`lq-ref-mini-pill ${performanceMode === 'high' ? 'active' : ''}`}
-                      onClick={() => setPerformanceMode(performanceMode === 'high' ? 'balanced' : 'high')}
-                      title="Toggle between layered 2D Hunter art and interactive 3D orbit rig"
-                    >
-                      {performanceMode === 'high' ? '2D Art' : '3D Rig'}
-                    </button>
-                  </div>
-                </section>
-
-                {/* 3. RIGHT PANEL: Player Resources + 2x2 Quick Actions */}
-                <section style={{ display: 'grid', gap: 12, alignContent: 'space-between' }}>
-                  <div className="lq-ref-panel" style={{ display: 'grid', gap: 11 }}>
-                    <div className="lq-ref-panel-head" style={{ marginBottom: 4 }}>
-                      <h3 className="lq-ref-panel-title">Player Resources</h3>
-                      <Link to="/physical" className="lq-ref-panel-link">Check-In</Link>
-                    </div>
-                    {resourceBars.map(({ label, val, iconColor, barColor, icon: Icon }) => (
-                      <div key={label} className="lq-ref-bar-row">
-                        <div className="lq-ref-bar-icon" style={{ color: iconColor, filter: `drop-shadow(0 0 5px ${iconColor}88)` }}>
-                          <Icon size={16} />
-                        </div>
-                        <div>
-                          <div className="lq-ref-bar-meta">
-                            <span style={{ color: '#EAF6FF', fontWeight: 600 }}>{label}</span>
-                            <strong className="mono" style={{ fontSize: 11.5, color: typeof val === 'number' ? '#EAF6FF' : '#7C98BA' }}>
-                              {typeof val === 'number' ? `${val} / 100` : 'UNKNOWN'}
-                            </strong>
-                          </div>
-                          <div className="lq-ref-bar-track">
-                            <div
-                              className="lq-ref-bar-fill"
-                              style={{
-                                width: `${typeof val === 'number' ? val : 0}%`,
-                                background: barColor,
-                                boxShadow: typeof val === 'number' ? `0 0 8px ${barColor}99` : 'none',
-                              }}
-                            />
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 10, borderTop: '1px solid rgba(18, 181, 255, 0.25)', fontSize: 13 }}>
-                      <span style={{ color: '#C5D9F0' }}>Physical Condition</span>
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                        <svg width="38" height="18" viewBox="0 0 38 18" aria-hidden="true">
-                          <polyline
-                            fill="none"
-                            stroke="#38E5A9"
-                            strokeWidth="2"
-                            points="0,10 8,10 12,2 17,16 21,6 25,10 38,10"
-                          />
-                        </svg>
-                        <strong style={{ color: typeof resources.hp === 'number' ? '#38E5A9' : '#7C98BA', fontSize: 13.5 }}>
-                          {typeof resources.hp === 'number' ? (resources.hp >= 65 ? 'Good' : 'Recovering') : 'Unassessed'}
-                        </strong>
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="lq-ref-panel">
-                    <div className="lq-ref-panel-head" style={{ marginBottom: 10 }}>
-                      <h3 className="lq-ref-panel-title">Quick Actions</h3>
-                    </div>
-                    <div className="lq-ref-qa-grid">
-                      <button type="button" className="lq-ref-qa-btn" onClick={handleStartDay} disabled={busy}>
-                        <CalendarCheck size={24} />
-                        <span>Start Day</span>
-                      </button>
-                      <button type="button" className="lq-ref-qa-btn" onClick={() => navigate('/career')}>
-                        <FileCheck size={24} />
-                        <span>Take Mock Test</span>
-                      </button>
-                      <button type="button" className="lq-ref-qa-btn" onClick={() => navigate('/physical')}>
-                        <Dumbbell size={24} />
-                        <span>Workout</span>
-                      </button>
-                      <button type="button" className="lq-ref-qa-btn" onClick={() => navigate('/syllabus')}>
-                        <BookOpen size={24} />
-                        <span>View Syllabus</span>
-                      </button>
-                    </div>
-                  </div>
-                </section>
+            {/* 4. Today's Progress Card */}
+            <section className="lq-dual-card">
+              <div className="lq-dual-card-head">
+                <span className="lq-dual-card-title">
+                  <CalendarCheck size={16} color="var(--cyan-accent)" /> Today&apos;s Progress
+                </span>
               </div>
-
-              {/* BOTTOM 3-PANEL DOCK */}
-              <div className="lq-ref-bottom-grid">
-                {/* Government Job Tracker */}
-                <div className="lq-ref-panel">
-                  <div className="lq-ref-panel-head" style={{ marginBottom: 8 }}>
-                    <h3 className="lq-ref-panel-title" style={{ fontSize: 15 }}>Government Job Tracker – Tamil Nadu</h3>
-                    <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-                      <Link to="/reading-quests" className="lq-ref-panel-link" style={{ color: '#24CEFF' }}>Reading Quests</Link>
-                      <Link to="/career" className="lq-ref-panel-link">View All <ChevronRight size={13} /></Link>
-                    </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginTop: 4 }}>
+                <CircularProgressRing percent={todayPercent} size={92} stroke={8} gradientId="todayRingGrad" />
+                <div style={{ display: 'grid', gap: 7, fontSize: 12.5 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <CheckCircle2 size={14} color="#22C55E" />
+                    <span>{completedToday} Completed</span>
                   </div>
-                  {tnJobs.length === 0 ? (
-                    <p style={{ fontSize: 12.5, color: '#9FC0E3', margin: 0 }}>
-                      No verified recruitments tracked yet. Add TNPSC, TNUSRB, TRB, MRB, SSC, or UPSC notices in Government Jobs.
-                    </p>
-                  ) : (
-                    (() => {
-                      const j = tnJobs[0];
-                      return (
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-                            <div
-                              style={{
-                                width: 42,
-                                height: 42,
-                                borderRadius: '50%',
-                                flexShrink: 0,
-                                display: 'grid',
-                                placeItems: 'center',
-                                border: '1.5px solid #38E5A9',
-                                background: 'rgba(0, 143, 115, 0.2)',
-                                color: '#38E5A9',
-                                fontSize: 10.5,
-                                fontWeight: 700,
-                              }}
-                            >
-                              {String(j.board || 'TN').slice(0, 5)}
-                            </div>
-                            <div style={{ minWidth: 0 }}>
-                              <div style={{ fontWeight: 700, fontSize: 13.5, color: '#FFD36A' }}>{j.recruitmentName}</div>
-                              <div style={{ fontSize: 11.5, color: '#C5D9F0' }}>
-                                {j.applicationStartDate && j.applicationEndDate
-                                  ? `Apply: ${j.applicationStartDate} – ${j.applicationEndDate}`
-                                  : (j.board || 'Details pending verification')}
-                              </div>
-                              <div style={{ fontSize: 11, color: '#91AAC8' }}>
-                                {j.qualification ? `Qualification: ${j.qualification}` : 'Check official notification for criteria'}
-                              </div>
-                            </div>
-                          </div>
-                          <span className="badge badge-emerald" style={{ flexShrink: 0 }}>{j.applicationStatus || 'Tracked'}</span>
-                        </div>
-                      );
-                    })()
-                  )}
-                </div>
-
-                {/* Recent Achievements */}
-                <div className="lq-ref-panel">
-                  <div className="lq-ref-panel-head" style={{ marginBottom: 8 }}>
-                    <h3 className="lq-ref-panel-title" style={{ fontSize: 15 }}>Recent Achievements</h3>
-                    <Link to="/achievements" className="lq-ref-panel-link">View All <ChevronRight size={13} /></Link>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <Target size={14} color="var(--cyan-accent)" />
+                    <span>{pendingToday} Pending</span>
                   </div>
-                  {unlockedAchievements.length === 0 ? (
-                    <p style={{ fontSize: 12.5, color: '#9FC0E3', margin: 0 }}>
-                      No achievements unlocked yet. Complete verified quests or workouts to earn badges.
-                    </p>
-                  ) : (
-                    (() => {
-                      const a = unlockedAchievements[0];
-                      return (
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-                            <Award size={32} color="#FFD36A" style={{ flexShrink: 0 }} />
-                            <div style={{ minWidth: 0 }}>
-                              <div style={{ fontWeight: 700, fontSize: 13, color: '#F1F8FF' }}>{a.name}</div>
-                              <div style={{ fontSize: 11.5, color: '#91AAC8' }}>{a.description}</div>
-                            </div>
-                          </div>
-                          {a.xpReward ? <strong className="mono" style={{ fontSize: 12.5, color: '#FFD36A', flexShrink: 0 }}>+{a.xpReward} XP</strong> : null}
-                        </div>
-                      );
-                    })()
-                  )}
-                </div>
-
-                {/* Upcoming Missions */}
-                <div className="lq-ref-panel">
-                  <div className="lq-ref-panel-head" style={{ marginBottom: 8 }}>
-                    <h3 className="lq-ref-panel-title" style={{ fontSize: 15 }}>Upcoming Missions</h3>
-                    <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-                      <Link to="/schedule" className="lq-ref-panel-link" style={{ color: '#24CEFF' }}>Schedule</Link>
-                      <Link to="/missions" className="lq-ref-panel-link">View All <ChevronRight size={13} /></Link>
-                    </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <AlertTriangle size={14} color="#EF4444" />
+                    <span>{missedToday} Missed</span>
                   </div>
-                  {(topThree?.govExamTask || topThree?.academicOrTechTask || topThree?.personalDevTask) && (
-                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 6, fontSize: 11 }}>
-                      {topThree.govExamTask && <span className={`badge ${topThree.govDone ? 'badge-emerald' : 'badge-cyan'}`}>Gov: {topThree.govExamTask}</span>}
-                      {topThree.academicOrTechTask && <span className={`badge ${topThree.academicDone ? 'badge-emerald' : ''}`}>Acad: {topThree.academicOrTechTask}</span>}
-                      {topThree.personalDevTask && <span className={`badge ${topThree.personalDone ? 'badge-emerald' : 'badge-gold'}`}>Self: {topThree.personalDevTask}</span>}
-                    </div>
-                  )}
-                  {activeOrPending.length === 0 ? (
-                    <p style={{ fontSize: 12.5, color: '#9FC0E3', margin: 0 }}>
-                      No active quests. Click <strong>Start Day</strong> to generate daily missions.
-                    </p>
-                  ) : (
-                    <div style={{ display: 'grid', gap: 7 }}>
-                      {activeOrPending.slice(0, 2).map((m) => (
-                        <Link
-                          key={m.id}
-                          to={`/missions/${m.id}`}
-                          style={{
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            alignItems: 'center',
-                            gap: 8,
-                            fontSize: 12.5,
-                            color: '#EAF6FF',
-                            textDecoration: 'none',
-                            padding: '3px 0',
-                          }}
-                        >
-                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                            <Target size={14} color="#24CEFF" style={{ flexShrink: 0 }} />
-                            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{m.title}</span>
-                          </span>
-                          <strong className="mono" style={{ fontSize: 12, color: '#FFD36A', flexShrink: 0 }}>+{m.xpReward} XP</strong>
-                        </Link>
-                      ))}
-                    </div>
-                  )}
                 </div>
               </div>
-            </div>
+            </section>
+          </div>
 
-            {/* 4. FAR-RIGHT CITADEL TOWER COLUMN */}
-            <aside className="lq-ref-right-tower" aria-label="Next Level and Motivation">
-              <div className="lq-ref-next-level">
+          {/* MIDDLE ROW: Daily Intelligence Report + Recommended Missions */}
+          <div className="lq-dual-mid-row">
+            {/* 5. Daily Intelligence Report */}
+            <section className="lq-dual-card">
+              <div className="lq-dual-card-head">
+                <span className="lq-dual-card-title">
+                  <Bot size={17} color="var(--primary-purple)" /> Daily Intelligence Report
+                </span>
+                <Link to="/ai" style={{ fontSize: 12, fontWeight: 600 }}>Open AI Mentor</Link>
+              </div>
+
+              <div className="grid-2" style={{ gap: 14 }}>
                 <div>
-                  <div style={{ fontSize: 11.5, color: '#E2D0FF', fontFamily: 'var(--font-display)', fontWeight: 600 }}>Next Level in</div>
-                  <div className="mono" style={{ fontSize: 18, fontWeight: 700, color: '#FFFFFF' }}>
-                    {xpRemaining.toLocaleString()} <span style={{ fontSize: 11, color: '#CF9AFF' }}>XP</span>
+                  <div style={{ fontSize: 12.5, fontWeight: 700, color: '#22C55E', marginBottom: 6 }}>
+                    What&apos;s Going Well?
+                  </div>
+                  {goingWell.length === 0 ? (
+                    <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                      Complete a daily activity or quest to generate live highlights.
+                    </div>
+                  ) : (
+                    <ul style={{ margin: 0, paddingLeft: 16, display: 'grid', gap: 5, fontSize: 12.5, color: 'var(--text-secondary)' }}>
+                      {goingWell.map((item, i) => <li key={i}>{item}</li>)}
+                    </ul>
+                  )}
+                </div>
+
+                <div>
+                  <div style={{ fontSize: 12.5, fontWeight: 700, color: '#F59E0B', marginBottom: 6 }}>
+                    What Needs Improvement?
+                  </div>
+                  {needsImprovement.length === 0 ? (
+                    <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                      All tracked daily targets are on schedule.
+                    </div>
+                  ) : (
+                    <ul style={{ margin: 0, paddingLeft: 16, display: 'grid', gap: 5, fontSize: 12.5, color: 'var(--text-secondary)' }}>
+                      {needsImprovement.map((item, i) => <li key={i}>{item}</li>)}
+                    </ul>
+                  )}
+                </div>
+              </div>
+
+              <div
+                style={{
+                  marginTop: 'auto',
+                  padding: '10px 12px',
+                  borderRadius: 12,
+                  background: 'var(--glass-secondary)',
+                  border: '1px solid var(--glass-border)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 12,
+                  flexWrap: 'wrap',
+                }}
+              >
+                <div>
+                  <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase' }}>
+                    Top Priority
+                  </div>
+                  <div style={{ fontSize: 12.5, color: 'var(--text-primary)', fontWeight: 600 }}>
+                    {topPriority}
                   </div>
                 </div>
-                <div className="lq-ref-lv-crest">
-                  Lv.{level + 1}
-                </div>
+                <button
+                  type="button"
+                  className="lq-btn-rpg-primary"
+                  onClick={() => navigate(nextActionRoute)}
+                >
+                  <span>{nextActionLabel}</span>
+                  <ArrowRight size={14} />
+                </button>
+              </div>
+            </section>
+
+            {/* 6. Recommended Missions */}
+            <section className="lq-dual-card">
+              <div className="lq-dual-card-head">
+                <span className="lq-dual-card-title">
+                  <Swords size={17} color="var(--primary-purple)" /> Recommended Missions
+                </span>
+                <Link to="/missions" style={{ fontSize: 12, fontWeight: 600 }}>View All</Link>
               </div>
 
-              <div className="lq-ref-castle-card">
-                <div className="lq-ref-quote-text">
-                  Dream Big...
-                  <br />
-                  Prepare Hard...
-                  <br />
-                  Achieve Greater...
+              {recommendedMissions.length === 0 ? (
+                <div style={{ fontSize: 12.5, color: 'var(--text-muted)', padding: '12px 0' }}>
+                  No pending missions found. Visit Quest Board to add new training quests.
                 </div>
-              </div>
-
-              <div className="lq-ref-violet-msg">
-                Your Journey
-                <br />
-                Towards a
-                <br />
-                Government Job
-                <br />
-                Continues...
-              </div>
-            </aside>
+              ) : (
+                <div style={{ display: 'grid', gap: 10 }}>
+                  {recommendedMissions.map((m) => {
+                    const diffKey = (m.difficulty || 'MEDIUM').toUpperCase();
+                    const diffColor = DIFFICULTY_COLORS[diffKey] || '#F59E0B';
+                    return (
+                      <div key={m.id} className="lq-dual-mission-row">
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ fontWeight: 700, fontSize: 13.5, color: 'var(--text-primary)' }}>
+                            {m.title}
+                          </div>
+                          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 4 }}>
+                            {m.category && (
+                              <span className="badge badge-cyan" style={{ fontSize: 10.5 }}>
+                                {m.category}
+                              </span>
+                            )}
+                            <span
+                              className="lq-diff-badge"
+                              style={{ background: diffColor }}
+                            >
+                              {diffKey}
+                            </span>
+                          </div>
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+                          <span className="mono" style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text-accent-cyan)' }}>
+                            +{m.xpReward || 0} XP
+                          </span>
+                          {m.status === 'PENDING' ? (
+                            <button
+                              type="button"
+                              className="lq-btn-rpg-primary"
+                              disabled={busy || !isOnline}
+                              onClick={() => handleActivate(m.id)}
+                            >
+                              <Play size={12} /> Add
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              className="lq-btn-rpg-primary"
+                              onClick={() => navigate('/missions')}
+                            >
+                              View
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
           </div>
 
-          {/* Below-the-fold Daily Campaign & Execution */}
-          <div style={{ marginTop: 18, display: 'grid', gap: 14 }}>
-            <DailyProgressWidget
-              dailyCompleted={dailyQuests.filter((m) => m.status === 'COMPLETED').length}
-              dailyTotal={dailyQuests.length}
-              dailyXp={stats?.dailyXp ?? 0}
-              onStartDay={handleStartDay}
-              onEndDay={handleEndDay}
-              onRefresh={loadDashboard}
-              busy={busy}
-            />
-
-            <TodayTimetableWidget initialSchedule={todaySchedule} />
-
-            {activeOrPending.length > 0 && (
-              <section>
-                <div className="card-header">
-                  <h3 className="rpg-title" style={{ fontSize: 16, color: 'var(--blue)', display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <Target size={17} /> Active Quest Execution
-                  </h3>
-                  <span className="badge badge-gold"><Flame size={12} /> Streak {stats?.currentStreak ?? 0}d</span>
-                </div>
-                <div className="grid-2">
-                  {activeOrPending.slice(0, 4).map((m) => (
-                    <MissionCard key={m.id} mission={m} onActivate={handleActivate} onComplete={handleComplete} />
-                  ))}
-                </div>
-              </section>
-            )}
-          </div>
-        </>
-      )}
-
-      {dailyReportModal && (
-        <div className="modal-backdrop" onClick={() => setDailyReportModal(null)}>
-          <div className="modal-panel" onClick={(e) => e.stopPropagation()}>
-            <div className="card-header">
-              <h3 className="rpg-title" style={{ color: 'var(--gold-bright)' }}>END DAY Performance Report</h3>
-              <button className="btn btn-sm" onClick={() => setDailyReportModal(null)}>Close</button>
-            </div>
-            <div style={{ display: 'grid', gap: 8, fontSize: 13.5 }}>
-              <div><strong>XP Earned Today:</strong> <span className="mono" style={{ color: 'var(--emerald)' }}>+{dailyReportModal.xpEarned ?? 0} XP</span></div>
-              <div><strong>Completed Missions:</strong> {dailyReportModal.completedMissionIds?.length ?? 0}</div>
-              <div><strong>Missed / Remaining Missions:</strong> {dailyReportModal.missedMissionIds?.length ?? 0}</div>
-              <div><strong>Productivity Rating:</strong> {dailyReportModal.productivityRating ?? 0}/100</div>
-              <div>
-                <strong>Suggestions:</strong>{' '}
-                {Array.isArray(dailyReportModal.improvementSuggestions) && dailyReportModal.improvementSuggestions.length > 0
-                  ? dailyReportModal.improvementSuggestions.join(' · ')
-                  : (dailyReportModal.summaryNotes || 'Keep maintaining consistent verified progress.')}
+          {/* BOTTOM ROW: Skill Tree Progress + Weekly Stats + Quick Access */}
+          <div className="lq-dual-bot-row">
+            {/* 7A. Skill Tree Progress */}
+            <section className="lq-dual-card">
+              <div className="lq-dual-card-head">
+                <span className="lq-dual-card-title">
+                  <GitBranch size={16} color="var(--primary-purple)" /> Skill Tree Progress
+                </span>
               </div>
-            </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+                <CircularProgressRing percent={skillPercent} size={86} stroke={8} gradientId="skillRingGrad" />
+                <div>
+                  <div style={{ fontWeight: 700, fontSize: 15, color: 'var(--text-primary)' }}>
+                    {featuredTree?.name || 'Core Hunter Skill Trees'}
+                  </div>
+                  <div style={{ fontSize: 12, color: 'var(--text-secondary)', margin: '3px 0 8px' }}>
+                    {skillCompleted} / {skillTotal} Skills Unlocked
+                  </div>
+                  <button
+                    type="button"
+                    className="lq-btn-rpg-primary"
+                    onClick={() => navigate('/skills')}
+                  >
+                    <span>View Tree</span>
+                    <ArrowRight size={13} />
+                  </button>
+                </div>
+              </div>
+            </section>
+
+            {/* 7B. Weekly Stats */}
+            <section className="lq-dual-card">
+              <div className="lq-dual-card-head">
+                <span className="lq-dual-card-title">
+                  <BarChart3 size={16} color="var(--cyan-accent)" /> Weekly Stats
+                </span>
+                <Link to="/analytics" style={{ fontSize: 12, fontWeight: 600 }}>Details</Link>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 6, textAlign: 'center' }}>
+                <div>
+                  <div className="mono" style={{ fontSize: 16, fontWeight: 800 }}>{weeklyQuestsCount}</div>
+                  <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Quests</div>
+                </div>
+                <div>
+                  <div className="mono" style={{ fontSize: 16, fontWeight: 800, color: 'var(--text-accent-cyan)' }}>{weeklyXpTotal}</div>
+                  <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>XP</div>
+                </div>
+                <div>
+                  <div className="mono" style={{ fontSize: 16, fontWeight: 800 }}>{weeklyWorkoutsCount}</div>
+                  <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Workouts</div>
+                </div>
+                <div>
+                  <div className="mono" style={{ fontSize: 16, fontWeight: 800, color: '#22C55E' }}>{weeklySuccessRate}%</div>
+                  <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Success</div>
+                </div>
+              </div>
+              <svg viewBox="0 0 280 60" style={{ width: '100%', height: 56, overflow: 'visible' }} aria-label="Weekly XP trend">
+                <polyline
+                  fill="none"
+                  stroke="var(--cyan-accent)"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  points={sparkPoints}
+                />
+              </svg>
+            </section>
+
+            {/* 7C. Quick Access */}
+            <section className="lq-dual-card">
+              <div className="lq-dual-card-head">
+                <span className="lq-dual-card-title">
+                  <TrendingUp size={16} color="var(--gold)" /> Quick Access
+                </span>
+              </div>
+              <div className="lq-dual-quick-grid">
+                <button type="button" className="lq-dual-quick-btn" onClick={() => navigate('/schedule')}>
+                  <CalendarDays size={22} color="var(--cyan-accent)" />
+                  <span>View Schedule</span>
+                </button>
+                <button type="button" className="lq-dual-quick-btn" onClick={() => navigate('/physical')}>
+                  <Dumbbell size={22} color="#22C55E" />
+                  <span>Start Workout</span>
+                </button>
+                <button type="button" className="lq-dual-quick-btn" onClick={() => navigate('/ai')}>
+                  <Bot size={22} color="var(--primary-purple)" />
+                  <span>Open AI Mentor</span>
+                </button>
+                <button type="button" className="lq-dual-quick-btn" onClick={() => navigate('/achievements')}>
+                  <Trophy size={22} color="var(--gold)" />
+                  <span>View Achievements</span>
+                </button>
+              </div>
+            </section>
           </div>
         </div>
       )}

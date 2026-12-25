@@ -1,0 +1,449 @@
+/* ==========================================================================
+   LIFEQUEST RPG — Interactive Loading, Slow Backend & Skeleton Styles
+   Solo Leveling Dark Navy / Cyan / Violet Glassmorphic System
+   ========================================================================== */
+
+.rpg-loading-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: radial-gradient(circle at 50% 38%, rgba(36, 206, 255, 0.12), rgba(4, 8, 23, 0.94) 58%),
+    rgba(4, 8, 23, 0.92);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.rpg-loading-card {
+  position: relative;
+  width: min(490px, 100%);
+  padding: 32px 28px 26px;
+  border-radius: 18px;
+  background: linear-gradient(155deg, rgba(12, 22, 48, 0.88), rgba(7, 13, 32, 0.94));
+  border: 1px solid rgba(54, 200, 255, 0.34);
+  box-shadow:
+    0 0 36px rgba(36, 206, 255, 0.16),
+    0 0 64px rgba(150, 87, 255, 0.14),
+    inset 0 1px 0 rgba(184, 231, 255, 0.16);
+  color: #f3f7ff;
+  text-align: center;
+  overflow: hidden;
+}
+
+.rpg-loading-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 0%, rgba(54, 200, 255, 0.14), transparent 60%);
+  pointer-events: none;
+}
+
+.rpg-loading-brand {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: #83e7ff;
+  margin-bottom: 14px;
+}
+
+.rpg-orb-stage {
+  position: relative;
+  width: 112px;
+  height: 112px;
+  margin: 0 auto 18px;
+  display: grid;
+  place-items: center;
+}
+
+.rpg-orb-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid transparent;
+}
+
+.rpg-orb-ring--outer {
+  border-top-color: #24ceff;
+  border-right-color: rgba(36, 206, 255, 0.35);
+  box-shadow: 0 0 18px rgba(36, 206, 255, 0.32);
+  animation: rpg-spin 2.4s linear infinite;
+}
+
+.rpg-orb-ring--inner {
+  inset: 12px;
+  border-bottom-color: #9657ff;
+  border-left-color: rgba(150, 87, 255, 0.45);
+  box-shadow: 0 0 14px rgba(150, 87, 255, 0.32);
+  animation: rpg-spin-reverse 1.9s linear infinite;
+}
+
+.rpg-orb-core {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 35% 35%, #b8e7ff, #24ceff 45%, #6d3dff 95%);
+  box-shadow:
+    0 0 24px rgba(36, 206, 255, 0.65),
+    0 0 42px rgba(150, 87, 255, 0.42);
+  color: #040817;
+  animation: rpg-core-pulse 2s ease-in-out infinite;
+}
+
+.rpg-orb-stage--sm {
+  width: 56px;
+  height: 56px;
+  margin-bottom: 10px;
+}
+
+.rpg-orb-stage--sm .rpg-orb-ring--inner {
+  inset: 7px;
+}
+
+.rpg-orb-stage--sm .rpg-orb-core {
+  width: 28px;
+  height: 28px;
+}
+
+.rpg-particle {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #83e7ff;
+  box-shadow: 0 0 8px #24ceff;
+  opacity: 0.75;
+  animation: rpg-core-pulse 2.1s ease-in-out infinite;
+}
+
+.rpg-loading-title {
+  margin: 0 0 6px;
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: #f3f7ff;
+  letter-spacing: 0.02em;
+}
+
+.rpg-loading-subtitle {
+  margin: 0 0 16px;
+  font-size: 0.85rem;
+  line-height: 1.48;
+  color: #9baac5;
+}
+
+/* Progress Bar (real determinate OR honest indeterminate sweep) */
+.rpg-progress-track {
+  position: relative;
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(15, 25, 48, 0.9);
+  border: 1px solid rgba(54, 200, 255, 0.22);
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+
+.rpg-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #24ceff, #8b5cff, #39e6a5);
+  box-shadow: 0 0 12px rgba(36, 206, 255, 0.55);
+  transition: width 280ms ease;
+}
+
+.rpg-progress-indeterminate {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 42%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, #24ceff, #9657ff, transparent);
+  box-shadow: 0 0 14px rgba(54, 200, 255, 0.6);
+  animation: rpg-energy-sweep 1.5s ease-in-out infinite;
+}
+
+.rpg-loading-tip {
+  margin: 10px 0 0;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: rgba(36, 206, 255, 0.07);
+  border: 1px solid rgba(36, 206, 255, 0.16);
+  font-size: 0.78rem;
+  color: #b8e7ff;
+  line-height: 1.4;
+}
+
+.rpg-loading-meta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+  font-size: 0.75rem;
+  color: #8ea1c2;
+}
+
+.rpg-loading-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+
+.rpg-btn-primary,
+.rpg-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 15px;
+  border-radius: 10px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 140ms ease, border-color 140ms ease, background 140ms ease;
+}
+
+.rpg-btn-primary {
+  border: 1px solid rgba(54, 200, 255, 0.55);
+  background: linear-gradient(135deg, rgba(36, 206, 255, 0.24), rgba(150, 87, 255, 0.24));
+  color: #f3f7ff;
+}
+
+.rpg-btn-primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: #36c8ff;
+}
+
+.rpg-btn-ghost {
+  border: 1px solid rgba(155, 170, 197, 0.28);
+  background: rgba(15, 25, 45, 0.65);
+  color: #cbd5e1;
+}
+
+.rpg-btn-ghost:hover:not(:disabled) {
+  border-color: rgba(131, 231, 255, 0.45);
+  color: #f3f7ff;
+}
+
+.rpg-btn-primary:disabled,
+.rpg-btn-ghost:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Connection Status Pill */
+.rpg-conn-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  border: 1px solid rgba(54, 200, 255, 0.25);
+  background: rgba(10, 18, 38, 0.75);
+  color: #cbd5e1;
+  white-space: nowrap;
+}
+
+.rpg-conn-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.rpg-conn-pill--connected {
+  border-color: rgba(57, 230, 165, 0.36);
+  color: #7bf5c7;
+}
+.rpg-conn-pill--connected .rpg-conn-dot {
+  background: #39e6a5;
+  box-shadow: 0 0 8px rgba(57, 230, 165, 0.75);
+}
+
+.rpg-conn-pill--connecting {
+  border-color: rgba(54, 200, 255, 0.42);
+  color: #83e7ff;
+}
+.rpg-conn-pill--connecting .rpg-conn-dot {
+  background: #24ceff;
+  box-shadow: 0 0 8px rgba(36, 206, 255, 0.8);
+}
+
+.rpg-conn-pill--slow {
+  border-color: rgba(255, 202, 101, 0.45);
+  color: #ffd98a;
+}
+.rpg-conn-pill--slow .rpg-conn-dot {
+  background: #ffca65;
+  box-shadow: 0 0 8px rgba(255, 202, 101, 0.75);
+}
+
+.rpg-conn-pill--failed,
+.rpg-conn-pill--offline {
+  border-color: rgba(255, 82, 119, 0.45);
+  color: #ff9cb0;
+}
+.rpg-conn-pill--failed .rpg-conn-dot,
+.rpg-conn-pill--offline .rpg-conn-dot {
+  background: #ff5277;
+  box-shadow: 0 0 8px rgba(255, 82, 119, 0.75);
+}
+
+/* Slow Backend Non-Blocking Floating Banner */
+.rpg-slow-banner {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 9000;
+  width: min(390px, calc(100vw - 32px));
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: linear-gradient(150deg, rgba(11, 20, 44, 0.94), rgba(7, 13, 30, 0.96));
+  border: 1px solid rgba(54, 200, 255, 0.42);
+  box-shadow:
+    0 10px 32px rgba(0, 0, 0, 0.55),
+    0 0 22px rgba(36, 206, 255, 0.2);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: #f3f7ff;
+}
+
+.rpg-slow-banner--warn {
+  border-color: rgba(255, 202, 101, 0.5);
+  box-shadow:
+    0 10px 32px rgba(0, 0, 0, 0.55),
+    0 0 22px rgba(255, 202, 101, 0.16);
+}
+
+.rpg-slow-banner--error {
+  border-color: rgba(255, 82, 119, 0.5);
+}
+
+/* Inline Connection Error Card */
+.rpg-conn-error-card {
+  padding: 20px;
+  border-radius: 14px;
+  background: linear-gradient(155deg, rgba(28, 16, 36, 0.85), rgba(10, 16, 34, 0.92));
+  border: 1px solid rgba(255, 82, 119, 0.42);
+  box-shadow: 0 0 24px rgba(255, 82, 119, 0.12);
+  color: #f3f7ff;
+}
+
+/* Reusable Skeleton Placeholders */
+.rpg-skeleton {
+  position: relative;
+  overflow: hidden;
+  border-radius: 8px;
+  background: rgba(22, 34, 66, 0.72);
+  border: 1px solid rgba(54, 200, 255, 0.12);
+}
+
+.rpg-skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(54, 200, 255, 0.14),
+    rgba(150, 87, 255, 0.12),
+    transparent
+  );
+  animation: rpg-shimmer 1.6s infinite;
+}
+
+.rpg-skeleton-card {
+  padding: 18px;
+  border-radius: 14px;
+  background: rgba(12, 22, 46, 0.62);
+  border: 1px solid rgba(54, 200, 255, 0.2);
+  backdrop-filter: blur(8px);
+}
+
+.rpg-skeleton-line {
+  height: 12px;
+  margin-bottom: 10px;
+}
+
+.rpg-skeleton-line--title {
+  height: 18px;
+  width: 58%;
+  margin-bottom: 14px;
+}
+
+.rpg-skeleton-line--short {
+  width: 42%;
+}
+
+.rpg-skeleton-line--medium {
+  width: 74%;
+}
+
+@keyframes rpg-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes rpg-spin-reverse {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+@keyframes rpg-core-pulse {
+  0%,
+  100% {
+    transform: scale(0.96);
+    opacity: 0.9;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+}
+
+@keyframes rpg-energy-sweep {
+  0% {
+    left: -42%;
+  }
+  100% {
+    left: 100%;
+  }
+}
+
+@keyframes rpg-shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+[data-reduced-motion='true'] .rpg-orb-ring--outer,
+[data-reduced-motion='true'] .rpg-orb-ring--inner,
+[data-reduced-motion='true'] .rpg-orb-core,
+[data-reduced-motion='true'] .rpg-progress-indeterminate,
+[data-reduced-motion='true'] .rpg-skeleton::after {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rpg-orb-ring--outer,
+  .rpg-orb-ring--inner,
+  .rpg-orb-core,
+  .rpg-progress-indeterminate,
+  .rpg-skeleton::after {
+    animation: none !important;
+  }
+}

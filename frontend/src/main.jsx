@@ -6,6 +6,8 @@ import './styles/tokens.css';
 import './styles/global.css';
 import './styles/layout.css';
 import './styles/components.css';
+import './styles/loading.css';
+import './styles/dualTheme.css';
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator && !Capacitor.isNativePlatform()) {
   window.addEventListener('load', () => {

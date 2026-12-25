@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import { Bell } from 'lucide-react';
+import { Bell, Moon } from 'lucide-react';
 import AppShell from '../components/AppShell';
+import NotificationCenterWidget from '../components/NotificationCenterWidget';
 import NotificationPanel from '../components/NotificationPanel';
+import ConnectionError from '../components/loading/ConnectionError';
+import PageLoading from '../components/loading/PageLoading';
 import { useGameUi } from '../context/GameUiContext';
 import { useToast } from '../context/ToastContext';
 import { apiClient, extractErrorMessage } from '../services/apiClient';
-import { requestNotificationPermission, scheduleDailyReminder } from '../services/notifications';
 
 export default function NotificationsPage() {
   const { addToast } = useToast();
@@ -32,27 +34,20 @@ export default function NotificationsPage() {
     }
   };
 
-  useEffect(() => { load(); }, []);
-
-  const enableOsPermission = async () => {
-    const granted = await requestNotificationPermission();
-    const updated = { ...(prefs || {}), permissionGranted: granted };
-    await apiClient.put('/notifications/preferences', updated);
-    if (granted) {
-      await scheduleDailyReminder(8, 0);
-      addToast('Notification permission granted.', 'success');
-    } else {
-      addToast('Notification permission denied or unsupported in current browser.', 'info');
-    }
+  useEffect(() => {
     load();
-  };
+    const onPush = () => load();
+    window.addEventListener('lifequest:push-received', onPush);
+    return () => window.removeEventListener('lifequest:push-received', onPush);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-  const togglePref = async (key) => {
-    const updated = { ...prefs, [key]: !prefs[key] };
+  const patchPref = async (patch) => {
+    const updated = { ...(prefs || {}), ...patch };
     setPrefs(updated);
     try {
-      await apiClient.put('/notifications/preferences', updated);
-      addToast('Reminder preference updated.', 'info');
+      await apiClient.patch('/notifications/preferences', patch);
+      addToast('Notification preferences updated.', 'info');
     } catch (err) {
       addToast(extractErrorMessage(err), 'error');
     }
@@ -60,55 +55,118 @@ export default function NotificationsPage() {
 
   return (
     <AppShell title="Notification Centre">
-      {error && (
-        <div className="alert alert-danger" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-          <span>{error}</span>
-          <button type="button" className="btn btn-sm" onClick={load}>Retry</button>
-        </div>
-      )}
-      {loading && items.length === 0 && !prefs ? (
-        <div className="rpg-card" style={{ height: 140, marginBottom: 14, opacity: 0.6 }} />
-      ) : null}
-      <div className="grid-2">
-        <NotificationPanel
-          items={items}
-          onMarkRead={async (id) => {
-            await apiClient.post(`/notifications/${id}/read`);
-            load();
-          }}
-          onMarkAllRead={async () => {
-            await apiClient.post('/notifications/read-all');
-            load();
-          }}
-        />
+      <div style={{ display: 'grid', gap: 16 }}>
+        <NotificationCenterWidget />
 
-        <div className="rpg-card gold-frame">
-          <div className="card-header">
-            <h3 style={{ fontSize: 16, display: 'flex', alignItems: 'center', gap: 8 }}>
-              <Bell size={18} color="var(--gold)" /> Reminder Controls
-            </h3>
-            <button className="btn btn-sm btn-primary" onClick={enableOsPermission}>
-              Request Permission
-            </button>
-          </div>
-          {prefs && (
-            <div style={{ display: 'grid', gap: 10, fontSize: 13.5 }}>
-              {[
-                ['dailyReminders', 'Daily Mission Reminders'],
-                ['missionDeadlines', 'Upcoming Mission Deadlines'],
-                ['streakAlerts', 'Streak Protection Reminders'],
-                ['weeklyReports', 'Weekly Report Availability'],
-                ['levelUpEvents', 'Level-Up Events'],
-                ['achievementUnlocks', 'Achievement Unlocks'],
-                ['workoutReminders', 'Workout Reminders'],
-              ].map(([key, label]) => (
-                <label key={key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 10px', borderRadius: 8, background: '#090B10' }}>
-                  <span>{label}</span>
-                  <input type="checkbox" checked={Boolean(prefs[key])} onChange={() => togglePref(key)} />
-                </label>
-              ))}
+        {error && (
+          <ConnectionError message={error} onRetry={load} retrying={loading} />
+        )}
+
+        {loading && items.length === 0 && !prefs ? (
+          <PageLoading compact cards={2} />
+        ) : null}
+
+        <div className="grid-2">
+          <NotificationPanel
+            items={items}
+            onMarkRead={async (id) => {
+              await apiClient.post(`/notifications/${id}/read`);
+              load();
+            }}
+            onMarkAllRead={async () => {
+              await apiClient.post('/notifications/read-all');
+              load();
+            }}
+          />
+
+          <div className="rpg-card gold-frame">
+            <div className="card-header">
+              <h3 style={{ fontSize: 16, display: 'flex', alignItems: 'center', gap: 8 }}>
+                <Bell size={18} color="var(--gold)" /> Notification Categories & Quiet Hours
+              </h3>
             </div>
-          )}
+            {prefs && (
+              <div style={{ display: 'grid', gap: 9, fontSize: 13.5 }}>
+                {[
+                  ['scheduleRemindersEnabled', 'Schedule & Timetable Reminders'],
+                  ['examPrepRemindersEnabled', 'Government Exam Prep Reminders'],
+                  ['workoutReminders', 'Physical Training Reminders'],
+                  ['missionDeadlines', 'Quest Deadlines & Availability'],
+                  ['levelUpEvents', 'RPG Level-Up Events'],
+                  ['achievementUnlocks', 'Achievement & Milestone Unlocks'],
+                  ['aiMentorRemindersEnabled', 'AI Life Mentor Daily & Weekly Summaries'],
+                  ['streakAlerts', 'Streak Protection Alerts'],
+                ].map(([key, label]) => (
+                  <label
+                    key={key}
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      padding: '9px 12px',
+                      borderRadius: 10,
+                      background: 'var(--glass-secondary)',
+                      border: '1px solid var(--glass-border)',
+                    }}
+                  >
+                    <span>{label}</span>
+                    <input
+                      type="checkbox"
+                      checked={Boolean(prefs[key])}
+                      onChange={() => patchPref({ [key]: !prefs[key] })}
+                    />
+                  </label>
+                ))}
+
+                <div
+                  style={{
+                    marginTop: 4,
+                    padding: '10px 12px',
+                    borderRadius: 10,
+                    background: 'var(--glass-secondary)',
+                    border: '1px solid var(--glass-border)',
+                    display: 'grid',
+                    gap: 8,
+                  }}
+                >
+                  <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 600 }}>
+                      <Moon size={14} color="var(--primary-purple)" /> Quiet Hours
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={Boolean(prefs.quietHoursEnabled)}
+                      onChange={() => patchPref({ quietHoursEnabled: !prefs.quietHoursEnabled })}
+                    />
+                  </label>
+                  {prefs.quietHoursEnabled && (
+                    <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', fontSize: 12.5 }}>
+                      <label>
+                        Start:{' '}
+                        <input
+                          type="time"
+                          className="input"
+                          style={{ width: 'auto', padding: '4px 8px' }}
+                          value={prefs.quietHoursStart || '22:00'}
+                          onChange={(e) => patchPref({ quietHoursStart: e.target.value })}
+                        />
+                      </label>
+                      <label>
+                        End:{' '}
+                        <input
+                          type="time"
+                          className="input"
+                          style={{ width: 'auto', padding: '4px 8px' }}
+                          value={prefs.quietHoursEnd || '04:00'}
+                          onChange={(e) => patchPref({ quietHoursEnd: e.target.value })}
+                        />
+                      </label>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </AppShell>

@@ -210,6 +210,7 @@ class ScheduleServiceTest {
 
         // 11. Focus session (+2 XP), Daily Review, Distraction, Weekly Progress & centralized XP ledger verification
         Map<String, Object> foc = scheduleService.saveFocusSession(ownerId, Map.of(
+                "sessionDate", "2026-12-21",
                 "mode", "POMODORO_25",
                 "plannedMinutes", 25,
                 "actualMinutes", 25,

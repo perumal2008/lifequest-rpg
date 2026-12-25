@@ -1,11 +1,15 @@
 import React, { Suspense, lazy, useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import BackendConnectingPill from './components/BackendConnectingPill';
+import GlobalLoadingScreen from './components/loading/GlobalLoadingScreen';
+import PageLoading from './components/loading/PageLoading';
 import ProtectedRoute from './components/ProtectedRoute';
 import { AuthProvider } from './context/AuthContext';
+import { ConnectionProvider } from './context/ConnectionContext';
+import { ThemeProvider } from './context/ThemeContext';
 import { GameUiProvider } from './context/GameUiContext';
 import { OfflineProvider } from './context/OfflineContext';
-import { ToastProvider } from './context/ToastContext';
+import { ToastProvider, useToast } from './context/ToastContext';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import HomeDashboardPage from './pages/HomeDashboardPage';
 import LoginPage from './pages/LoginPage';
@@ -43,8 +47,8 @@ const WorkoutsPage = lazy(() => import('./pages/WorkoutsPage'));
 
 function RouteLoadingFallback() {
   return (
-    <div style={{ minHeight: '60vh', display: 'grid', placeItems: 'center', color: '#83E7FF', fontSize: 13, letterSpacing: '0.08em' }}>
-      LOADING MODULE…
+    <div style={{ padding: '24px 16px', maxWidth: 960, margin: '0 auto' }}>
+      <PageLoading compact cards={3} />
     </div>
   );
 }
@@ -61,16 +65,40 @@ function CapacitorBackBridge() {
   return null;
 }
 
+function PushForegroundBridge() {
+  const { addToast } = useToast();
+  useEffect(() => {
+    if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return undefined;
+    const onMessage = (event) => {
+      const msg = event?.data;
+      if (!msg) return;
+      if (msg.type === 'LIFEQUEST_PUSH_FOREGROUND' && msg.payload) {
+        addToast(`${msg.payload.title || 'LIFEQUEST'}: ${msg.payload.body || ''}`, 'info');
+        window.dispatchEvent(new CustomEvent('lifequest:push-received', { detail: msg.payload }));
+      } else if (msg.type === 'LIFEQUEST_PUSH_BACKGROUND' && msg.payload) {
+        window.dispatchEvent(new CustomEvent('lifequest:push-received', { detail: msg.payload }));
+      }
+    };
+    navigator.serviceWorker.addEventListener('message', onMessage);
+    return () => navigator.serviceWorker.removeEventListener('message', onMessage);
+  }, [addToast]);
+  return null;
+}
+
 export default function App() {
   return (
-    <AuthProvider>
-      <OfflineProvider>
-        <GameUiProvider>
-          <ToastProvider>
-            <BrowserRouter>
-              <CapacitorBackBridge />
-              <BackendConnectingPill />
-              <Suspense fallback={<RouteLoadingFallback />}>
+    <ThemeProvider>
+      <AuthProvider>
+      <ConnectionProvider>
+        <OfflineProvider>
+          <GameUiProvider>
+            <ToastProvider>
+              <BrowserRouter>
+                <CapacitorBackBridge />
+                <PushForegroundBridge />
+                <GlobalLoadingScreen />
+                <BackendConnectingPill />
+                <Suspense fallback={<RouteLoadingFallback />}>
                 <Routes>
                   <Route path="/splash" element={<SplashPage />} />
                   <Route path="/" element={<WelcomePage />} />
@@ -115,6 +143,8 @@ export default function App() {
           </ToastProvider>
         </GameUiProvider>
       </OfflineProvider>
+      </ConnectionProvider>
     </AuthProvider>
+    </ThemeProvider>
   );
 }

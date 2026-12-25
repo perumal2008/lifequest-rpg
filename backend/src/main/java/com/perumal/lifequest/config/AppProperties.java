@@ -12,6 +12,7 @@ public class AppProperties {
     private Rpg rpg = new Rpg();
     private Ai ai = new Ai();
     private Security security = new Security();
+    private WebPush webpush = new WebPush();
 
     public Jwt getJwt() { return jwt; }
     public void setJwt(Jwt jwt) { this.jwt = jwt; }
@@ -23,6 +24,8 @@ public class AppProperties {
     public void setAi(Ai ai) { this.ai = ai; }
     public Security getSecurity() { return security; }
     public void setSecurity(Security security) { this.security = security; }
+    public WebPush getWebpush() { return webpush; }
+    public void setWebpush(WebPush webpush) { this.webpush = webpush; }
 
     public static class Jwt {
         private String secret;
@@ -87,5 +90,21 @@ public class AppProperties {
         public void setAiRateLimitPerMinute(int aiRateLimitPerMinute) { this.aiRateLimitPerMinute = aiRateLimitPerMinute; }
         public int getApiRateLimitPerMinute() { return apiRateLimitPerMinute; }
         public void setApiRateLimitPerMinute(int apiRateLimitPerMinute) { this.apiRateLimitPerMinute = apiRateLimitPerMinute; }
+    }
+
+    public static class WebPush {
+        private boolean enabled = true;
+        private String publicKey = "";
+        private String privateKey = "";
+        private String subject = "mailto:notifications@lifequest-rpg.app";
+
+        public boolean isEnabled() { return enabled; }
+        public void setEnabled(boolean enabled) { this.enabled = enabled; }
+        public String getPublicKey() { return publicKey; }
+        public void setPublicKey(String publicKey) { this.publicKey = publicKey; }
+        public String getPrivateKey() { return privateKey; }
+        public void setPrivateKey(String privateKey) { this.privateKey = privateKey; }
+        public String getSubject() { return subject; }
+        public void setSubject(String subject) { this.subject = subject; }
     }
 }

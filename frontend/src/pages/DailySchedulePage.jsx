@@ -23,6 +23,8 @@ import {
 } from 'lucide-react';
 import AppShell from '../components/AppShell';
 import FocusModePanel from '../components/FocusModePanel';
+import ConnectionError from '../components/loading/ConnectionError';
+import PageLoading from '../components/loading/PageLoading';
 import { useGameUi } from '../context/GameUiContext';
 import { useToast } from '../context/ToastContext';
 import { apiClient, extractErrorMessage } from '../services/apiClient';
@@ -623,17 +625,19 @@ export default function DailySchedulePage() {
     <AppShell title="Daily Schedule & Smart Focus">
       <div style={{ display: 'grid', gap: 16 }}>
         {loadError && !view && (
-          <div className="alert alert-danger" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
-            <span>{loadError}</span>
-            <button type="button" className="btn btn-sm btn-cyan" onClick={() => loadSchedule(selectedDate, dayGroup)}>
-              Retry
-            </button>
-          </div>
+          <ConnectionError
+            message={loadError}
+            onRetry={() => loadSchedule(selectedDate, dayGroup)}
+            retrying={loading}
+          />
         )}
         {loading && !view && (
-          <div className="rpg-card blue-frame" style={{ height: 150, opacity: 0.65, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#83E7FF' }}>
-            Loading schedule from backend...
-          </div>
+          <PageLoading
+            title="Loading Personal Timetable…"
+            subtitle="Fetching your daily activities, focus quests, and completion history."
+            cards={3}
+            compact
+          />
         )}
         {/* Header Hero Summary */}
         <div className="rpg-card blue-frame">
@@ -1005,17 +1009,19 @@ export default function DailySchedulePage() {
         {tab === 'FOCUS' && (
           <div style={{ display: 'grid', gap: 16 }}>
         {loadError && !view && (
-          <div className="alert alert-danger" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
-            <span>{loadError}</span>
-            <button type="button" className="btn btn-sm btn-cyan" onClick={() => loadSchedule(selectedDate, dayGroup)}>
-              Retry
-            </button>
-          </div>
+          <ConnectionError
+            message={loadError}
+            onRetry={() => loadSchedule(selectedDate, dayGroup)}
+            retrying={loading}
+          />
         )}
         {loading && !view && (
-          <div className="rpg-card blue-frame" style={{ height: 150, opacity: 0.65, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#83E7FF' }}>
-            Loading schedule from backend...
-          </div>
+          <PageLoading
+            title="Loading Personal Timetable…"
+            subtitle="Fetching your daily activities, focus quests, and completion history."
+            cards={3}
+            compact
+          />
         )}
             <div className="rpg-card blue-frame">
               <div className="card-header" style={{ marginBottom: 8 }}>

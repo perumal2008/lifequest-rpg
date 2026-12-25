@@ -24,16 +24,24 @@ public class NotificationService {
     private final NotificationRepository notificationRepository;
     private final UserAccountRepository userAccountRepository;
     private final MongoTemplate mongoTemplate;
+    private final WebPushService webPushService;
 
     public NotificationService(NotificationRepository notificationRepository,
                                UserAccountRepository userAccountRepository,
-                               MongoTemplate mongoTemplate) {
+                               MongoTemplate mongoTemplate,
+                               WebPushService webPushService) {
         this.notificationRepository = notificationRepository;
         this.userAccountRepository = userAccountRepository;
         this.mongoTemplate = mongoTemplate;
+        this.webPushService = webPushService;
     }
 
     public void notifyIfEnabled(String userId, Enums.NotificationType type, String title, String message, String actionRoute) {
+        notifyIfEnabledWithPush(userId, type, title, message, actionRoute, null);
+    }
+
+    public void notifyIfEnabledWithPush(String userId, Enums.NotificationType type, String title,
+                                        String message, String actionRoute, String idempotencyKey) {
         UserAccount user = userAccountRepository.findById(userId).orElse(null);
         if (user != null) {
             UserAccount.NotificationPreferences prefs = user.getNotificationPreferences();
@@ -50,6 +58,18 @@ public class NotificationService {
         record.setActionRoute(actionRoute);
         record.setCreatedAt(Instant.now());
         notificationRepository.save(record);
+
+        if (webPushService != null && webPushService.isConfigured()) {
+            webPushService.sendToUser(
+                    userId,
+                    title,
+                    message,
+                    actionRoute,
+                    type.name(),
+                    idempotencyKey,
+                    false
+            );
+        }
     }
 
     private boolean isTypeEnabled(UserAccount.NotificationPreferences prefs, Enums.NotificationType type) {
@@ -57,11 +77,11 @@ public class NotificationService {
             case DAILY_REMINDER -> prefs.isDailyReminders();
             case MISSION_DEADLINE -> prefs.isMissionDeadlines();
             case STREAK_REMINDER -> prefs.isStreakAlerts();
-            case WEEKLY_REPORT -> prefs.isWeeklyReports();
+            case WEEKLY_REPORT -> prefs.isWeeklyReports() || prefs.isAiMentorRemindersEnabled();
             case LEVEL_UP -> prefs.isLevelUpEvents();
             case ACHIEVEMENT_UNLOCK -> prefs.isAchievementUnlocks();
             case WORKOUT_REMINDER -> prefs.isWorkoutReminders();
-            case SCHEDULE_REMINDER -> prefs.isDailyReminders();
+            case SCHEDULE_REMINDER -> prefs.isScheduleRemindersEnabled() && prefs.isDailyReminders();
             case BOSS_DEFEATED -> prefs.isAchievementUnlocks();
             case WEEKLY_CHALLENGE -> prefs.isWeeklyReports();
         };
@@ -106,5 +126,35 @@ public class NotificationService {
         user.setUpdatedAt(Instant.now());
         userAccountRepository.save(user);
         return user.getNotificationPreferences();
+    }
+
+    public UserAccount.NotificationPreferences patchPreferences(String userId, Map<String, Object> patch) {
+        UserAccount user = userAccountRepository.findById(userId)
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "User not found"));
+        UserAccount.NotificationPreferences prefs = user.getNotificationPreferences();
+        if (prefs == null) {
+            prefs = new UserAccount.NotificationPreferences();
+        }
+        if (patch.containsKey("permissionGranted")) prefs.setPermissionGranted(Boolean.TRUE.equals(patch.get("permissionGranted")));
+        if (patch.containsKey("dailyReminders")) prefs.setDailyReminders(Boolean.TRUE.equals(patch.get("dailyReminders")));
+        if (patch.containsKey("missionDeadlines")) prefs.setMissionDeadlines(Boolean.TRUE.equals(patch.get("missionDeadlines")));
+        if (patch.containsKey("streakAlerts")) prefs.setStreakAlerts(Boolean.TRUE.equals(patch.get("streakAlerts")));
+        if (patch.containsKey("weeklyReports")) prefs.setWeeklyReports(Boolean.TRUE.equals(patch.get("weeklyReports")));
+        if (patch.containsKey("levelUpEvents")) prefs.setLevelUpEvents(Boolean.TRUE.equals(patch.get("levelUpEvents")));
+        if (patch.containsKey("achievementUnlocks")) prefs.setAchievementUnlocks(Boolean.TRUE.equals(patch.get("achievementUnlocks")));
+        if (patch.containsKey("workoutReminders")) prefs.setWorkoutReminders(Boolean.TRUE.equals(patch.get("workoutReminders")));
+        if (patch.containsKey("scheduleRemindersEnabled")) prefs.setScheduleRemindersEnabled(Boolean.TRUE.equals(patch.get("scheduleRemindersEnabled")));
+        if (patch.containsKey("examPrepRemindersEnabled")) prefs.setExamPrepRemindersEnabled(Boolean.TRUE.equals(patch.get("examPrepRemindersEnabled")));
+        if (patch.containsKey("aiMentorRemindersEnabled")) prefs.setAiMentorRemindersEnabled(Boolean.TRUE.equals(patch.get("aiMentorRemindersEnabled")));
+        if (patch.containsKey("quietHoursEnabled")) prefs.setQuietHoursEnabled(Boolean.TRUE.equals(patch.get("quietHoursEnabled")));
+        if (patch.get("quietHoursStart") instanceof String s && !s.isBlank()) prefs.setQuietHoursStart(s.trim());
+        if (patch.get("quietHoursEnd") instanceof String s && !s.isBlank()) prefs.setQuietHoursEnd(s.trim());
+        if (patch.get("timezone") instanceof String s && !s.isBlank()) prefs.setTimezone(s.trim());
+        if (patch.get("dailyReminderTime") instanceof String s && !s.isBlank()) prefs.setDailyReminderTime(s.trim());
+
+        user.setNotificationPreferences(prefs);
+        user.setUpdatedAt(Instant.now());
+        userAccountRepository.save(user);
+        return prefs;
     }
 }

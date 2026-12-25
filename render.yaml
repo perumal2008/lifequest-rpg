@@ -21,3 +21,11 @@ services:
         sync: false
       - key: AI_MODEL
         value: gemini-2.0-flash
+      - key: WEBPUSH_ENABLED
+        value: "true"
+      - key: VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      - key: VAPID_SUBJECT
+        value: mailto:notifications@lifequest-rpg.app
