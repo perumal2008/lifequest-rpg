@@ -22,6 +22,8 @@ public class UserSkill {
     private String assessmentAnswer;
     private String completionEvidence;
     private Instant unlockedAt;
+    private boolean deleted = false;
+    private Instant deletedAt;
 
     public String getId() { return id; }
     public void setId(String id) { this.id = id; }
@@ -41,4 +43,8 @@ public class UserSkill {
     public void setCompletionEvidence(String completionEvidence) { this.completionEvidence = completionEvidence; }
     public Instant getUnlockedAt() { return unlockedAt; }
     public void setUnlockedAt(Instant unlockedAt) { this.unlockedAt = unlockedAt; }
+    public boolean isDeleted() { return deleted; }
+    public void setDeleted(boolean deleted) { this.deleted = deleted; }
+    public Instant getDeletedAt() { return deletedAt; }
+    public void setDeletedAt(Instant deletedAt) { this.deletedAt = deletedAt; }
 }

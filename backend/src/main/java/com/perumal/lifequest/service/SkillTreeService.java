@@ -62,14 +62,25 @@ public class SkillTreeService {
                 .collect(Collectors.toMap(UserSkill::getSkillCode, s -> s, (a, b) -> a));
 
         Set<String> unlockedCodes = userMap.values().stream()
-                .filter(s -> s.getStatus() == Enums.SkillStatus.UNLOCKED)
+                .filter(s -> !s.isDeleted() && s.getStatus() == Enums.SkillStatus.UNLOCKED)
+                .map(UserSkill::getSkillCode)
+                .collect(Collectors.toSet());
+
+        Set<String> deletedCodes = userMap.values().stream()
+                .filter(UserSkill::isDeleted)
                 .map(UserSkill::getSkillCode)
                 .collect(Collectors.toSet());
 
         List<Map<String, Object>> nodes = new ArrayList<>();
         for (SkillCatalog item : catalog) {
             UserSkill us = userMap.get(item.getCode());
-            boolean prereqsMet = item.getPrerequisites().stream().allMatch(unlockedCodes::contains);
+            if (us != null && us.isDeleted()) {
+                continue;
+            }
+            List<String> activePrereqs = item.getPrerequisites().stream()
+                    .filter(p -> !deletedCodes.contains(p))
+                    .toList();
+            boolean prereqsMet = activePrereqs.stream().allMatch(unlockedCodes::contains);
             Enums.SkillStatus status = us != null ? us.getStatus() : Enums.SkillStatus.LOCKED;
 
             Map<String, Object> node = new LinkedHashMap<>();
@@ -79,7 +90,7 @@ public class SkillTreeService {
             node.put("name", item.getName());
             node.put("description", item.getDescription());
             node.put("tier", item.getTier());
-            node.put("prerequisites", item.getPrerequisites());
+            node.put("prerequisites", activePrereqs);
             node.put("prerequisitesMet", prereqsMet);
             node.put("learningMilestones", item.getLearningMilestones());
             node.put("practicalChallenge", item.getPracticalChallenge());
@@ -97,14 +108,23 @@ public class SkillTreeService {
 
     public Map<String, Object> getProgressSummary(String userId) {
         List<SkillCatalog> catalog = getCatalog();
-        Set<String> unlockedCodes = userSkillRepository.findByUserId(userId).stream()
-                .filter(s -> s.getStatus() == Enums.SkillStatus.UNLOCKED)
+        List<UserSkill> userSkills = userSkillRepository.findByUserId(userId);
+        Set<String> deletedCodes = userSkills.stream()
+                .filter(UserSkill::isDeleted)
+                .map(UserSkill::getSkillCode)
+                .collect(Collectors.toSet());
+        Set<String> unlockedCodes = userSkills.stream()
+                .filter(s -> !s.isDeleted() && s.getStatus() == Enums.SkillStatus.UNLOCKED)
                 .map(UserSkill::getSkillCode)
                 .collect(Collectors.toSet());
 
+        List<SkillCatalog> activeCatalog = catalog.stream()
+                .filter(s -> !deletedCodes.contains(s.getCode()))
+                .toList();
+
         Map<String, Map<String, Object>> byTree = new LinkedHashMap<>();
         for (Enums.SkillTreeCategory cat : Enums.SkillTreeCategory.values()) {
-            List<SkillCatalog> treeSkills = catalog.stream().filter(s -> s.getTreeCategory() == cat).toList();
+            List<SkillCatalog> treeSkills = activeCatalog.stream().filter(s -> s.getTreeCategory() == cat).toList();
             long unlocked = treeSkills.stream().filter(s -> unlockedCodes.contains(s.getCode())).count();
             double pct = treeSkills.isEmpty() ? 0.0 : Math.round((unlocked * 1000.0) / treeSkills.size()) / 10.0;
             Map<String, Object> row = new LinkedHashMap<>();
@@ -117,7 +137,7 @@ public class SkillTreeService {
         }
 
         Map<String, Object> res = new LinkedHashMap<>();
-        res.put("totalSkills", catalog.size());
+        res.put("totalSkills", activeCatalog.size());
         res.put("totalUnlocked", unlockedCodes.size());
         res.put("trees", byTree.values());
         return res;
@@ -132,14 +152,19 @@ public class SkillTreeService {
             throw new BusinessException(HttpStatus.CONFLICT, "Skill is already unlocked");
         }
 
-        // Enforce prerequisite verification (XP alone NEVER unlocks skills)
-        Set<String> unlockedCodes = userSkillRepository.findByUserId(userId).stream()
-                .filter(s -> s.getStatus() == Enums.SkillStatus.UNLOCKED)
+        // Enforce prerequisite verification (deleted prerequisites are treated as waived for this user)
+        List<UserSkill> userSkills = userSkillRepository.findByUserId(userId);
+        Set<String> unlockedCodes = userSkills.stream()
+                .filter(s -> !s.isDeleted() && s.getStatus() == Enums.SkillStatus.UNLOCKED)
+                .map(UserSkill::getSkillCode)
+                .collect(Collectors.toSet());
+        Set<String> deletedCodes = userSkills.stream()
+                .filter(UserSkill::isDeleted)
                 .map(UserSkill::getSkillCode)
                 .collect(Collectors.toSet());
 
         List<String> missingPrereqs = skill.getPrerequisites().stream()
-                .filter(p -> !unlockedCodes.contains(p))
+                .filter(p -> !deletedCodes.contains(p) && !unlockedCodes.contains(p))
                 .toList();
         if (!missingPrereqs.isEmpty()) {
             throw new BusinessException(HttpStatus.BAD_REQUEST,
@@ -178,6 +203,32 @@ public class SkillTreeService {
         result.put("userSkill", userSkill);
         result.put("xpTransaction", tx);
         result.put("newlyUnlockedAchievements", unlockedAchievements);
+        return result;
+    }
+
+    /** Marks a default/preloaded skill deleted for this user only, preserving historical XP records. */
+    public Map<String, Object> deleteDefaultSkill(String userId, String skillCode) {
+        SkillCatalog skill = skillCatalogRepository.findByCode(skillCode)
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "Default skill not found: " + skillCode));
+
+        UserSkill userSkill = userSkillRepository.findByUserIdAndSkillCode(userId, skillCode)
+                .orElseGet(UserSkill::new);
+        if (userSkill.getId() == null) {
+            userSkill.setUserId(userId);
+            userSkill.setSkillCode(skillCode);
+        }
+        userSkill.setDeleted(true);
+        userSkill.setDeletedAt(Instant.now());
+        userSkillRepository.save(userSkill);
+
+        auditLogService.record(userId, "DEFAULT_SKILL_DELETED", "user_skills", userSkill.getId(),
+                "Deleted default skill " + skill.getName() + " (" + skillCode + ") for user");
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("code", skillCode);
+        result.put("name", skill.getName());
+        result.put("deleted", true);
+        result.put("progress", getProgressSummary(userId));
         return result;
     }
 }

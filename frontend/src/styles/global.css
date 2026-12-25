@@ -23,8 +23,13 @@ body {
   font-size: 14px;
   line-height: 1.45;
   -webkit-font-smoothing: antialiased;
-  overflow-x: hidden;
+  overflow-wrap: break-word;
+  scroll-padding-bottom: calc(var(--bottom-nav-height) + var(--safe-bottom) + 12px);
   transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+:where(a, code) {
+  overflow-wrap: anywhere;
 }
 
 [data-theme='light'] html,

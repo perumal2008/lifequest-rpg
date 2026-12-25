@@ -540,3 +540,25 @@
     text-shadow: 0 0 14px rgba(166, 107, 255, 0.6);
   }
 }
+
+/* Modern Web Guidance: 44x44 touch targets on coarse pointers + clean toolbar wrapping */
+@media (pointer: coarse) {
+  :where(button, select, .btn, .tab-btn, .game-nav-link) {
+    min-block-size: 44px;
+  }
+}
+
+:where(.tabs, .card-header) {
+  flex-wrap: wrap;
+}
+
+@media (max-width: 430px) {
+  .three-zone-grid {
+    padding: 10px 10px 22px;
+  }
+  .rpg-card,
+  .lq-dual-card,
+  .lq-rpg-hud-panel {
+    padding: 14px 12px;
+  }
+}

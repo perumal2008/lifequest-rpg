@@ -82,6 +82,7 @@ export default function SkillTreesPage() {
   const [addNodeModal, setAddNodeModal] = useState(null);
   const [regenPreview, setRegenPreview] = useState(null);
   const [deleteConfirm, setDeleteConfirm] = useState(null);
+  const [deleteDefaultSkillConfirm, setDeleteDefaultSkillConfirm] = useState(null);
   const [collapsedBranches, setCollapsedBranches] = useState({});
 
   // Standard catalog unlock state
@@ -484,6 +485,22 @@ export default function SkillTreesPage() {
     }
   };
 
+  const handleConfirmDeleteDefaultSkill = async () => {
+    if (!deleteDefaultSkillConfirm) return;
+    setSubmitting(true);
+    try {
+      await apiClient.delete(`/skills/${encodeURIComponent(deleteDefaultSkillConfirm.code)}`);
+      addToast(`Deleted "${deleteDefaultSkillConfirm.name}". Historical XP preserved.`, 'info');
+      setDeleteDefaultSkillConfirm(null);
+      if (selectedSkill?.code === deleteDefaultSkillConfirm.code) setSelectedSkill(null);
+      await loadAll();
+    } catch (err) {
+      addToast(extractErrorMessage(err), 'error');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const openUnlock = (skill) => {
     setSelectedSkill(skill);
     setCheckedMilestones(skill.learningMilestones || []);
@@ -853,7 +870,14 @@ export default function SkillTreesPage() {
           </div>
 
           <div className="grid-2">
-            {treeSkills.map((skill) => <SkillTreeNode key={skill.code} skill={skill} onSelect={openUnlock} />)}
+            {treeSkills.map((skill) => (
+              <SkillTreeNode
+                key={skill.code}
+                skill={skill}
+                onSelect={openUnlock}
+                onDelete={(sk) => setDeleteDefaultSkillConfirm(sk)}
+              />
+            ))}
           </div>
         </>
       )}
@@ -1104,6 +1128,23 @@ export default function SkillTreesPage() {
               <button type="button" className="btn" onClick={() => setDeleteConfirm(null)}>Cancel</button>
               <button type="button" className="btn btn-danger" disabled={submitting} onClick={handleConfirmDelete}>
                 Permanently Delete Tree
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {deleteDefaultSkillConfirm && (
+        <div className="modal-backdrop" onClick={() => setDeleteDefaultSkillConfirm(null)}>
+          <div className="modal-panel" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 440 }}>
+            <h3 className="rpg-title" style={{ color: 'var(--red)', marginTop: 0 }}>Confirm Skill Deletion</h3>
+            <p style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
+              Delete <strong>{deleteDefaultSkillConfirm.name}</strong> from your skill tree? Historical XP records remain intact and dependent prerequisites will be updated safely.
+            </p>
+            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+              <button type="button" className="btn" onClick={() => setDeleteDefaultSkillConfirm(null)}>Cancel</button>
+              <button type="button" className="btn btn-danger" disabled={submitting} onClick={handleConfirmDeleteDefaultSkill}>
+                Delete Skill
               </button>
             </div>
           </div>

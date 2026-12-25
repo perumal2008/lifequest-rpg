@@ -39,4 +39,10 @@ public class SkillController {
         return ResponseEntity.ok(ApiResponse.ok("Skill unlocked via verified evidence",
                 skillTreeService.unlockSkill(auditLogService.currentUserId(), code, req)));
     }
+
+    @DeleteMapping("/{code}")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> deleteDefaultSkill(@PathVariable String code) {
+        return ResponseEntity.ok(ApiResponse.ok("Skill removed from your skill tree",
+                skillTreeService.deleteDefaultSkill(auditLogService.currentUserId(), code)));
+    }
 }

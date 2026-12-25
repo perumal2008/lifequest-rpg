@@ -91,4 +91,75 @@ describe('SkillTreesPage (AI & Custom Skill Trees)', () => {
       expect(postSpy).toHaveBeenCalledWith('/skill-trees/generate-preview', expect.objectContaining({ skillName: 'Japanese Language' }));
     });
   });
+
+  it('allows deleting individual default/preloaded skills with confirmation and updates UI', async () => {
+    mockSession();
+    let defaultSkills = [
+      {
+        code: 'KNOW_BASE_1',
+        name: 'Active Recall Fundamentals',
+        description: 'Core memory retention technique',
+        treeCategory: 'COMPUTER_SCIENCE',
+        treeDisplayName: 'Computer Science',
+        tier: 1,
+        prerequisites: [],
+        prerequisitesMet: true,
+        xpReward: 20,
+        status: 'LOCKED',
+        practicalChallenge: 'Write 3 recall questions',
+      },
+    ];
+
+    vi.spyOn(apiClient, 'get').mockImplementation((url) => {
+      if (url.startsWith('/skill-trees')) {
+        return Promise.resolve({ data: { data: { trees: [], archivedTrees: [], history: [] } } });
+      }
+      if (url === '/skills') {
+        return Promise.resolve({ data: { data: defaultSkills } });
+      }
+      if (url === '/skills/progress') {
+        return Promise.resolve({
+          data: {
+            data: {
+              totalUnlocked: 0,
+              totalSkills: defaultSkills.length,
+              trees: [{ treeCategory: 'KNOWLEDGE', displayName: 'Knowledge Tree', unlocked: 0, total: defaultSkills.length }],
+            },
+          },
+        });
+      }
+      if (url === '/player/dashboard-bootstrap') {
+        return Promise.resolve({
+          data: { data: { stats: { level: 1, rank: 'Beginner', totalXp: 0 }, profileView: { profile: { playerName: 'SkillTester' } } } },
+        });
+      }
+      return Promise.resolve({ data: { data: [] } });
+    });
+
+    const delSpy = vi.spyOn(apiClient, 'delete').mockImplementation(async (url) => {
+      if (url === '/skills/KNOW_BASE_1') {
+        defaultSkills = [];
+      }
+      return { data: { data: { code: 'KNOW_BASE_1', deleted: true } } };
+    });
+
+    window.history.pushState({}, '', '/skills');
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByText(/Standard Catalog/i)).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByText(/Standard Catalog/i));
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /Delete Active Recall Fundamentals/i })).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Delete Active Recall Fundamentals/i }));
+    expect(screen.getByText(/Confirm Skill Deletion/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /^Delete Skill$/i }));
+    await waitFor(() => {
+      expect(delSpy).toHaveBeenCalledWith('/skills/KNOW_BASE_1');
+    });
+  });
 });
