@@ -643,10 +643,10 @@ export default function DailySchedulePage() {
         <div className="rpg-card blue-frame">
           <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, alignItems: 'flex-start' }}>
             <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#24CEFF', fontSize: 12, fontWeight: 700, letterSpacing: '0.08em' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--cyan-accent)', fontSize: 12, fontWeight: 700, letterSpacing: '0.08em' }}>
                 <CalendarClock size={15} /> ASIA/KOLKATA · {istClock} IST
               </div>
-              <h2 className="rpg-title" style={{ fontSize: 22, color: '#F1F8FF', margin: '4px 0' }}>
+              <h2 className="rpg-title" style={{ fontSize: 22, color: 'var(--text-primary)', margin: '4px 0' }}>
                 {view?.dayOfWeek || 'TODAY'} — {view?.selectedDate || ''}
               </h2>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 6 }}>
@@ -677,25 +677,25 @@ export default function DailySchedulePage() {
 
           {/* Current / Next / Countdown */}
           <div className="grid-3" style={{ gap: 10, marginTop: 12 }}>
-            <div style={{ padding: '10px 12px', borderRadius: 10, background: 'rgba(0, 22, 54, 0.78)', border: '1px solid rgba(36, 206, 255, 0.35)' }}>
-              <div style={{ fontSize: 11, color: '#83E7FF', fontWeight: 700 }}>CURRENT ACTIVITY</div>
-              <div style={{ fontSize: 14, color: '#F1F8FF', fontWeight: 700, marginTop: 3 }}>
+            <div style={{ padding: '10px 12px', borderRadius: 10, background: 'var(--glass-secondary)', border: '1px solid rgba(36, 206, 255, 0.35)' }}>
+              <div style={{ fontSize: 11, color: 'var(--text-accent-cyan)', fontWeight: 700 }}>CURRENT ACTIVITY</div>
+              <div style={{ fontSize: 14, color: 'var(--text-primary)', fontWeight: 700, marginTop: 3 }}>
                 {view?.currentActivity ? view.currentActivity.title : 'Open / Flexible Time'}
               </div>
-              <div style={{ fontSize: 11.5, color: '#91AAC8' }}>
+              <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
                 {view?.currentActivity ? `${format12h(view.currentActivity.startTime)} – ${format12h(view.currentActivity.endTime)}` : 'No active block right now'}
               </div>
             </div>
-            <div style={{ padding: '10px 12px', borderRadius: 10, background: 'rgba(0, 22, 54, 0.78)', border: '1px solid rgba(163, 78, 255, 0.35)' }}>
-              <div style={{ fontSize: 11, color: '#CF9AFF', fontWeight: 700 }}>NEXT ACTIVITY</div>
-              <div style={{ fontSize: 14, color: '#F1F8FF', fontWeight: 700, marginTop: 3 }}>
+            <div style={{ padding: '10px 12px', borderRadius: 10, background: 'var(--glass-secondary)', border: '1px solid rgba(163, 78, 255, 0.35)' }}>
+              <div style={{ fontSize: 11, color: 'var(--text-accent-purple)', fontWeight: 700 }}>NEXT ACTIVITY</div>
+              <div style={{ fontSize: 14, color: 'var(--text-primary)', fontWeight: 700, marginTop: 3 }}>
                 {view?.nextActivity ? view.nextActivity.title : 'None scheduled'}
               </div>
-              <div style={{ fontSize: 11.5, color: '#91AAC8' }}>
+              <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
                 {view?.nextActivity ? `${format12h(view.nextActivity.startTime)} – ${format12h(view.nextActivity.endTime)}` : 'Add activities anytime'}
               </div>
             </div>
-            <div style={{ padding: '10px 12px', borderRadius: 10, background: 'rgba(0, 22, 54, 0.78)', border: '1px solid rgba(255, 211, 106, 0.35)' }}>
+            <div style={{ padding: '10px 12px', borderRadius: 10, background: 'var(--glass-secondary)', border: '1px solid rgba(255, 211, 106, 0.35)' }}>
               <div style={{ fontSize: 11, color: '#FFD36A', fontWeight: 700 }}>COUNTDOWN TO NEXT</div>
               <div className="mono" style={{ fontSize: 22, color: '#FFD36A', fontWeight: 800, marginTop: 2 }}>
                 {formatCountdown(countdown)}
@@ -724,7 +724,7 @@ export default function DailySchedulePage() {
 
         {/* Notification Status Banner */}
         {permStatus !== 'granted' && permStatus !== 'native' && (
-          <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, alignItems: 'center', padding: '10px 14px', borderRadius: 10, background: 'rgba(0, 32, 72, 0.72)', border: '1px solid rgba(36, 206, 255, 0.38)', fontSize: 12.5, color: '#C5D9F0' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, alignItems: 'center', padding: '10px 14px', borderRadius: 10, background: 'rgba(0, 32, 72, 0.72)', border: '1px solid rgba(36, 206, 255, 0.38)', fontSize: 12.5, color: 'var(--text-secondary)' }}>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
               <Bell size={16} color="#24CEFF" />
               {permStatus === 'denied'
@@ -792,10 +792,10 @@ export default function DailySchedulePage() {
             {!loading && activities.length === 0 && (
               <div className="rpg-card blue-frame" style={{ textAlign: 'center', padding: 26 }}>
                 <Sparkles size={26} color="#24CEFF" />
-                <h3 className="rpg-title" style={{ marginTop: 8, color: '#F1F8FF' }}>
+                <h3 className="rpg-title" style={{ marginTop: 8, color: 'var(--text-primary)' }}>
                   {view?.dayGroup === 'SATURDAY' ? 'Saturday Weekend Schedule Is Open' : 'Your Schedule Is Ready to Customize'}
                 </h3>
-                <p style={{ fontSize: 13, color: '#91AAC8', maxWidth: 520, margin: '6px auto 14px' }}>
+                <p style={{ fontSize: 13, color: 'var(--text-muted)', maxWidth: 520, margin: '6px auto 14px' }}>
                   {view?.dayGroup === 'SATURDAY'
                     ? 'Saturday is intentionally separate from your Monday–Friday timetable. Add full-time work, study blocks, YouTube tasks, or recovery whenever you are ready.'
                     : 'This account starts with its own independent blank timetable. Click Add Activity to build your day hour by hour.'}
@@ -835,8 +835,8 @@ export default function DailySchedulePage() {
                         {status === 'SKIPPED' && <span className="badge">Skipped (0 XP)</span>}
                         {isCurrent && <span className="badge badge-arcane">NOW</span>}
                       </div>
-                      <h4 style={{ fontSize: 16, color: '#F1F8FF', margin: '6px 0 3px' }}>{act.title}</h4>
-                      {act.description && <p style={{ fontSize: 12.5, color: '#C5D9F0', margin: 0 }}>{act.description}</p>}
+                      <h4 style={{ fontSize: 16, color: 'var(--text-primary)', margin: '6px 0 3px' }}>{act.title}</h4>
+                      {act.description && <p style={{ fontSize: 12.5, color: 'var(--text-secondary)', margin: 0 }}>{act.description}</p>}
 
                       {(act.checklistSteps || []).length > 0 && (
                         <ul style={{ margin: '8px 0 0', paddingLeft: 18, fontSize: 12, color: '#9FC0E3' }}>
@@ -878,7 +878,7 @@ export default function DailySchedulePage() {
                       {/* Flexible Free-Period quick-add presets for College block */}
                       {act.category === 'COLLEGE' && (
                         <div style={{ marginTop: 10 }}>
-                          <div style={{ fontSize: 11.5, color: '#83E7FF', marginBottom: 6 }}>Add a flexible activity during an actual free period (does not overwrite class):</div>
+                          <div style={{ fontSize: 11.5, color: 'var(--text-accent-cyan)', marginBottom: 6 }}>Add a flexible activity during an actual free period (does not overwrite class):</div>
                           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                             {COLLEGE_FREE_PRESETS.map((pr) => (
                               <button
@@ -906,7 +906,7 @@ export default function DailySchedulePage() {
                       {/* Flexible Saturday personal-development quick-add presets */}
                       {act.category === 'FLEXIBLE_DEV' && (
                         <div style={{ marginTop: 10 }}>
-                          <div style={{ fontSize: 11.5, color: '#CF9AFF', marginBottom: 6 }}>Add custom blocks inside this open weekend window:</div>
+                          <div style={{ fontSize: 11.5, color: 'var(--text-accent-purple)', marginBottom: 6 }}>Add custom blocks inside this open weekend window:</div>
                           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                             {SATURDAY_FLEX_PRESETS.map((pr) => (
                               <button
@@ -991,15 +991,15 @@ export default function DailySchedulePage() {
 
             {/* Upcoming Reminders panel */}
             <div className="rpg-card">
-              <strong className="rpg-title" style={{ fontSize: 14.5, color: '#D5F8FF' }}>Upcoming Reminders ({upcomingReminders.length})</strong>
+              <strong className="rpg-title" style={{ fontSize: 14.5, color: 'var(--text-primary)' }}>Upcoming Reminders ({upcomingReminders.length})</strong>
               <div style={{ display: 'grid', gap: 6, marginTop: 8, fontSize: 12.5 }}>
                 {upcomingReminders.map((a) => (
-                  <div key={a.id} style={{ display: 'flex', justifyContent: 'space-between', color: '#C5D9F0' }}>
+                  <div key={a.id} style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-secondary)' }}>
                     <span>{format12h(a.startTime)} — {a.title}</span>
-                    <span style={{ color: '#91AAC8' }}>offset {a.reminderOffsetMinutes || 0}m</span>
+                    <span style={{ color: 'var(--text-muted)' }}>offset {a.reminderOffsetMinutes || 0}m</span>
                   </div>
                 ))}
-                {upcomingReminders.length === 0 && <span style={{ color: '#91AAC8' }}>No reminders enabled for this day.</span>}
+                {upcomingReminders.length === 0 && <span style={{ color: 'var(--text-muted)' }}>No reminders enabled for this day.</span>}
               </div>
             </div>
           </div>
@@ -1057,7 +1057,7 @@ export default function DailySchedulePage() {
 
             <div className="rpg-card">
               <div className="card-header" style={{ marginBottom: 8 }}>
-                <strong className="rpg-title" style={{ fontSize: 15, color: '#D5F8FF' }}>Distraction Tracker (Awareness, No Penalty)</strong>
+                <strong className="rpg-title" style={{ fontSize: 15, color: 'var(--text-primary)' }}>Distraction Tracker (Awareness, No Penalty)</strong>
               </div>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
                 <select className="form-control" style={{ width: 190 }} value={distractionForm.type} onChange={(e) => setDistractionForm((f) => ({ ...f, type: e.target.value }))}>
@@ -1071,11 +1071,11 @@ export default function DailySchedulePage() {
                 <button type="button" className="btn btn-sm btn-cyan" onClick={handleAddDistraction}>Log</button>
               </div>
               {(view?.todayReview?.distractions || []).length === 0 ? (
-                <p style={{ fontSize: 12.5, color: '#91AAC8', margin: 0 }}>No distractions logged today.</p>
+                <p style={{ fontSize: 12.5, color: 'var(--text-muted)', margin: 0 }}>No distractions logged today.</p>
               ) : (
                 <div style={{ display: 'grid', gap: 6, fontSize: 12.5 }}>
                   {view.todayReview.distractions.map((d) => (
-                    <div key={d.id} style={{ display: 'flex', justifyContent: 'space-between', color: '#C5D9F0' }}>
+                    <div key={d.id} style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-secondary)' }}>
                       <span>{d.type} — {d.minutes}m{d.note ? ` · ${d.note}` : ''}</span>
                     </div>
                   ))}
@@ -1088,7 +1088,7 @@ export default function DailySchedulePage() {
         {/* TAB 3: END-OF-DAY REVIEW */}
         {tab === 'REVIEW' && (
           <div className="rpg-card blue-frame" style={{ display: 'grid', gap: 12 }}>
-            <h3 className="rpg-title" style={{ fontSize: 17, color: '#D5F8FF', margin: 0 }}>
+            <h3 className="rpg-title" style={{ fontSize: 17, color: 'var(--text-primary)', margin: 0 }}>
               End-of-Day Review ({view?.selectedDate})
             </h3>
             {[
@@ -1099,7 +1099,7 @@ export default function DailySchedulePage() {
               ['tomorrowTopTask', "What is tomorrow's most important task?"],
             ].map(([field, label]) => (
               <div key={field}>
-                <label style={{ display: 'block', fontSize: 12.5, color: '#C5D9F0', marginBottom: 4 }}>{label}</label>
+                <label style={{ display: 'block', fontSize: 12.5, color: 'var(--text-secondary)', marginBottom: 4 }}>{label}</label>
                 <textarea
                   className="form-control"
                   rows={2}
@@ -1118,7 +1118,7 @@ export default function DailySchedulePage() {
         {tab === 'WEEKLY' && (
           <div className="rpg-card blue-frame" style={{ display: 'grid', gap: 12 }}>
             <div className="card-header" style={{ marginBottom: 4 }}>
-              <h3 className="rpg-title" style={{ fontSize: 17, display: 'flex', alignItems: 'center', gap: 8, color: '#D5F8FF' }}>
+              <h3 className="rpg-title" style={{ fontSize: 17, display: 'flex', alignItems: 'center', gap: 8, color: 'var(--text-primary)' }}>
                 <TrendingUp size={18} color="#24CEFF" /> Weekly Progress ({weekly?.startDate || '...'} → {weekly?.endDate || '...'})
               </h3>
               <button type="button" className="btn btn-sm" onClick={loadWeekly}>Refresh</button>
@@ -1141,17 +1141,17 @@ export default function DailySchedulePage() {
                     ['Distraction Time', `${weekly.totalDistractionMinutes} min`],
                   ].map(([lbl, val]) => (
                     <div key={lbl} style={{ padding: '10px 12px', borderRadius: 10, background: 'rgba(0, 18, 46, 0.78)', border: '1px solid rgba(55, 170, 255, 0.3)' }}>
-                      <div style={{ fontSize: 11, color: '#91AAC8' }}>{lbl}</div>
-                      <div className="mono" style={{ fontSize: 18, fontWeight: 800, color: '#F1F8FF', marginTop: 2 }}>{val}</div>
+                      <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{lbl}</div>
+                      <div className="mono" style={{ fontSize: 18, fontWeight: 800, color: 'var(--text-primary)', marginTop: 2 }}>{val}</div>
                     </div>
                   ))}
                 </div>
-                <div style={{ fontSize: 12.5, color: '#C5D9F0' }}>
+                <div style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}>
                   <strong>Weekly Distraction Pattern (gentle awareness):</strong>{' '}
                   Phone: {weekly.distractionCounts?.PHONE || 0} · Social Media: {weekly.distractionCounts?.SOCIAL_MEDIA || 0} · Browsing: {weekly.distractionCounts?.BROWSING || 0} · Interruptions: {weekly.distractionCounts?.INTERRUPTION || 0}
                 </div>
               </>
-            ) : <p style={{ color: '#91AAC8' }}>Loading weekly summary...</p>}
+            ) : <p style={{ color: 'var(--text-muted)' }}>Loading weekly summary...</p>}
           </div>
         )}
 
@@ -1159,7 +1159,7 @@ export default function DailySchedulePage() {
         {tab === 'MONTHLY' && (
           <div className="rpg-card blue-frame" style={{ display: 'grid', gap: 12 }}>
             <div className="card-header" style={{ marginBottom: 4, flexWrap: 'wrap', gap: 8 }}>
-              <h3 className="rpg-title" style={{ fontSize: 17, display: 'flex', alignItems: 'center', gap: 8, color: '#D5F8FF', margin: 0 }}>
+              <h3 className="rpg-title" style={{ fontSize: 17, display: 'flex', alignItems: 'center', gap: 8, color: 'var(--text-primary)', margin: 0 }}>
                 <CalendarClock size={18} color="#24CEFF" /> Monthly Schedule Overview ({monthly?.month || monthKey})
               </h3>
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
@@ -1170,7 +1170,7 @@ export default function DailySchedulePage() {
             </div>
 
             {monthlyLoading && !monthly ? (
-              <div style={{ padding: 24, textAlign: 'center', color: '#83E7FF' }}>Loading monthly progress...</div>
+              <div style={{ padding: 24, textAlign: 'center', color: 'var(--text-accent-cyan)' }}>Loading monthly progress...</div>
             ) : monthly ? (
               <>
                 <div className="grid-4" style={{ gap: 10 }}>
@@ -1183,13 +1183,13 @@ export default function DailySchedulePage() {
                     ['Skipped (No Penalty)', monthly.totalSkipped ?? 0],
                   ].map(([lbl, val]) => (
                     <div key={lbl} style={{ padding: '10px 12px', borderRadius: 10, background: 'rgba(0, 18, 46, 0.78)', border: '1px solid rgba(55, 170, 255, 0.3)' }}>
-                      <div style={{ fontSize: 11, color: '#91AAC8' }}>{lbl}</div>
-                      <div className="mono" style={{ fontSize: 18, fontWeight: 800, color: '#F1F8FF', marginTop: 2 }}>{val}</div>
+                      <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{lbl}</div>
+                      <div className="mono" style={{ fontSize: 18, fontWeight: 800, color: 'var(--text-primary)', marginTop: 2 }}>{val}</div>
                     </div>
                   ))}
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 6, fontSize: 11, color: '#91AAC8', textAlign: 'center', fontWeight: 700 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 6, fontSize: 11, color: 'var(--text-muted)', textAlign: 'center', fontWeight: 700 }}>
                   {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => <div key={d}>{d}</div>)}
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 6 }}>
@@ -1227,7 +1227,7 @@ export default function DailySchedulePage() {
                           borderRadius: 8,
                           background: bg,
                           border,
-                          color: '#F1F8FF',
+                          color: 'var(--text-primary)',
                           cursor: 'pointer',
                           textAlign: 'left',
                           display: 'flex',
@@ -1238,8 +1238,8 @@ export default function DailySchedulePage() {
                       >
                         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, fontWeight: 700 }}>
                           <span>{cell.dayOfMonth}</span>
-                          {cell.dayGroup === 'SATURDAY' && <span style={{ color: '#83E7FF', fontSize: 9 }}>DEV</span>}
-                          {cell.dayGroup === 'SUNDAY' && <span style={{ color: '#CF9AFF', fontSize: 9 }}>FT</span>}
+                          {cell.dayGroup === 'SATURDAY' && <span style={{ color: 'var(--text-accent-cyan)', fontSize: 9 }}>DEV</span>}
+                          {cell.dayGroup === 'SUNDAY' && <span style={{ color: 'var(--text-accent-purple)', fontSize: 9 }}>FT</span>}
                         </div>
                         <div style={{ fontSize: 10, color: cell.xpEarned > 0 ? '#FFD36A' : '#7EA2C6' }}>
                           {cell.xpEarned > 0 ? `+${cell.xpEarned} XP` : cell.completedCount > 0 ? `${cell.completedCount} done` : '—'}
@@ -1248,12 +1248,12 @@ export default function DailySchedulePage() {
                     );
                   })}
                 </div>
-                <div style={{ fontSize: 11.5, color: '#91AAC8' }}>
+                <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
                   Click any calendar day to inspect or edit its schedule. Mon–Fri: College routine · Saturday (DEV): Personal development · Sunday (FT): Full-time pharmacy work.
                 </div>
               </>
             ) : (
-              <p style={{ color: '#91AAC8' }}>No monthly data yet. Complete any scheduled activity to track monthly progress.</p>
+              <p style={{ color: 'var(--text-muted)' }}>No monthly data yet. Complete any scheduled activity to track monthly progress.</p>
             )}
           </div>
         )}
@@ -1262,12 +1262,12 @@ export default function DailySchedulePage() {
         {tab === 'NOTIFICATIONS' && (
           <div className="rpg-card blue-frame" style={{ display: 'grid', gap: 12 }}>
             <div className="card-header">
-              <h3 className="rpg-title" style={{ fontSize: 17, color: '#D5F8FF' }}>Notification & Timezone Settings</h3>
+              <h3 className="rpg-title" style={{ fontSize: 17, color: 'var(--text-primary)' }}>Notification & Timezone Settings</h3>
               <button type="button" className="btn btn-sm btn-cyan" onClick={handleRequestNotifPerm}>Request Permission</button>
             </div>
-            <div style={{ fontSize: 12.5, color: '#C5D9F0' }}>
+            <div style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}>
               Timezone: <strong>Asia/Kolkata (IST)</strong> · Permission status: <strong>{permStatus}</strong>
-              {notifSyncNote && <div style={{ color: '#83E7FF', marginTop: 4 }}>{notifSyncNote}</div>}
+              {notifSyncNote && <div style={{ color: 'var(--text-accent-cyan)', marginTop: 4 }}>{notifSyncNote}</div>}
             </div>
             <div className="alert alert-info" style={{ fontSize: 12 }}>
               <Flame size={14} /> Platform reality: Desktop/mobile browsers & PWAs can show notifications while open or supported by OS push; closed-tab background alarms are guaranteed only inside the Android Capacitor APK via local notifications.
@@ -1376,7 +1376,7 @@ export default function DailySchedulePage() {
         <div className="modal-backdrop" onClick={() => setCompleteModal(null)}>
           <div className="modal-panel" style={{ maxWidth: 460, width: '95%' }} onClick={(e) => e.stopPropagation()}>
             <h3 className="rpg-title" style={{ marginTop: 0 }}>Confirm Completion</h3>
-            <p style={{ fontSize: 13, color: '#C5D9F0' }}>
+            <p style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
               <strong>{completeModal.activity.title}</strong>{completeModal.subKey ? ` → ${completeModal.subKey}` : ''} ({view?.selectedDate})
             </p>
             <div style={{ display: 'grid', gap: 8 }}>
@@ -1435,7 +1435,7 @@ export default function DailySchedulePage() {
         <div className="modal-backdrop" onClick={() => setConfirmRestoreOpen(false)}>
           <div className="modal-panel" style={{ maxWidth: 440, width: '95%' }} onClick={(e) => e.stopPropagation()}>
             <h3 className="rpg-title" style={{ marginTop: 0 }}>Confirm Restore Defaults</h3>
-            <p style={{ fontSize: 13, color: '#C5D9F0' }}>
+            <p style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
               Restore your personal Mon–Fri, Saturday, and Sunday default timetable blocks? Edited default seeded items will be reset, while custom activities you added manually will be preserved.
             </p>
             <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 10 }}>

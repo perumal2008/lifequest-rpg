@@ -200,7 +200,7 @@ export default function ReadingQuestsSection() {
             borderRadius: 12,
             border: '1.5px solid #24CEFF',
             background: 'linear-gradient(90deg, rgba(0, 145, 255, 0.28), rgba(0, 29, 66, 0.92))',
-            color: '#D5F8FF',
+            color: 'var(--text-primary)',
             boxShadow: '0 0 24px rgba(36, 206, 255, 0.45)',
             fontFamily: 'var(--font-display)',
             fontWeight: 700,
@@ -242,7 +242,7 @@ export default function ReadingQuestsSection() {
           </div>
           <div className="rpg-card" style={{ padding: 10 }}>
             <div className="stat-label">Reading XP</div>
-            <div className="stat-value mono" style={{ fontSize: 19, color: '#24CEFF' }}>+{readingXpEarned} XP</div>
+            <div className="stat-value mono" style={{ fontSize: 19, color: 'var(--cyan-accent)' }}>+{readingXpEarned} XP</div>
           </div>
           <div className="rpg-card" style={{ padding: 10 }}>
             <div className="stat-label">Total XP / Level</div>
@@ -250,7 +250,7 @@ export default function ReadingQuestsSection() {
           </div>
           <div className="rpg-card" style={{ padding: 10 }}>
             <div className="stat-label">Next Level In</div>
-            <div className="stat-value mono" style={{ fontSize: 19, color: '#CF9AFF' }}>{xpRemaining} XP</div>
+            <div className="stat-value mono" style={{ fontSize: 19, color: 'var(--text-accent-purple)' }}>{xpRemaining} XP</div>
           </div>
         </div>
         <div className="lq-ref-bar-track" style={{ height: 8 }}>
@@ -268,7 +268,7 @@ export default function ReadingQuestsSection() {
       {/* Custom Quest Creator */}
       {showCustomForm && (
         <form className="rpg-card" onSubmit={handleCreateCustom}>
-          <h4 className="rpg-title" style={{ marginBottom: 10, color: '#24CEFF' }}>Add Custom Reading Quest</h4>
+          <h4 className="rpg-title" style={{ marginBottom: 10, color: 'var(--cyan-accent)' }}>Add Custom Reading Quest</h4>
           <div className="grid-2" style={{ gap: 10 }}>
             <div className="form-field"><label>Quest Title</label><input className="input" required minLength={4} value={customForm.title} onChange={(e) => setCustomForm({ ...customForm, title: e.target.value })} placeholder="e.g. Read TNPSC Group II Polity Notes" /></div>
             <div className="form-field">
@@ -296,7 +296,7 @@ export default function ReadingQuestsSection() {
       {showAdminCfg && (
         <form className="rpg-card arcane-frame" onSubmit={handleSaveRewards}>
           <div className="card-header">
-            <h4 className="rpg-title" style={{ color: '#CF9AFF' }}>Admin XP Reward Configuration</h4>
+            <h4 className="rpg-title" style={{ color: 'var(--text-accent-purple)' }}>Admin XP Reward Configuration</h4>
             <span className="badge badge-arcane">Admin Role Required</span>
           </div>
           <div className="grid-3" style={{ gap: 10 }}>
@@ -349,7 +349,7 @@ export default function ReadingQuestsSection() {
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', gap: 8 }}>
                   <div>
-                    <strong style={{ fontSize: 14.5, color: '#F1F8FF' }}>{q.title}</strong>
+                    <strong style={{ fontSize: 14.5, color: 'var(--text-primary)' }}>{q.title}</strong>
                     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 5 }}>
                       <span className="badge badge-arcane">{q.departmentOrExam}</span>
                       <span className={`badge ${st.cls}`}>{st.label}</span>
@@ -376,7 +376,7 @@ export default function ReadingQuestsSection() {
                 </div>
 
                 {expanded && (
-                  <div style={{ fontSize: 12.5, color: '#C5D9F0', padding: '8px 10px', borderRadius: 8, background: 'rgba(0, 14, 36, 0.72)', border: '1px solid rgba(36, 206, 255, 0.2)' }}>
+                  <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', padding: '8px 10px', borderRadius: 8, background: 'rgba(0, 14, 36, 0.72)', border: '1px solid rgba(36, 206, 255, 0.2)' }}>
                     <div><strong>Reading Material:</strong> {q.readingMaterial}</div>
                     {q.officialReferenceNote && (
                       <div style={{ marginTop: 4, fontSize: 11.5, color: 'var(--text-muted)' }}>{q.officialReferenceNote}</div>
@@ -451,7 +451,7 @@ export default function ReadingQuestsSection() {
                     </td>
                     <td>{row.questName}</td>
                     <td><span className="badge badge-arcane">{row.category}</span></td>
-                    <td className="mono" style={{ color: '#24CEFF', fontWeight: 700 }}>
+                    <td className="mono" style={{ color: 'var(--cyan-accent)', fontWeight: 700 }}>
                       {row.xpEarned >= 0 ? `+${row.xpEarned}` : row.xpEarned} XP
                     </td>
                     <td className="mono">{row.previousTotalXp ?? '—'}</td>

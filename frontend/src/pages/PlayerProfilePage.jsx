@@ -268,7 +268,7 @@ export default function PlayerProfilePage() {
                     <ShieldCheck size={17} color="var(--emerald)" /> Historical Claims ({profile.verifiedAchievements?.length || 0} Verified · {profile.userReportedAchievements?.length || 0} Pending)
                   </h3>
                   {(profile.userReportedAchievements || []).map((c) => (
-                    <div key={c.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, padding: 10, borderRadius: 8, background: '#090B10', marginBottom: 8 }}>
+                    <div key={c.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, padding: 10, borderRadius: 8, background: 'var(--glass-secondary)', marginBottom: 8 }}>
                       <div>
                         <strong>{c.title}</strong>
                         <div className="badge" style={{ marginLeft: 8 }}>USER_REPORTED (0 XP)</div>

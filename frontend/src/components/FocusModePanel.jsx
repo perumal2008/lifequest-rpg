@@ -126,7 +126,7 @@ export default function FocusModePanel({ focusSettings, onSettingsSaved, onSessi
     <div style={{ display: 'grid', gap: 14 }}>
       <div className="rpg-card blue-frame">
         <div className="card-header" style={{ marginBottom: 10 }}>
-          <h3 className="rpg-title" style={{ fontSize: 16.5, display: 'flex', alignItems: 'center', gap: 8, color: '#D5F8FF' }}>
+          <h3 className="rpg-title" style={{ fontSize: 16.5, display: 'flex', alignItems: 'center', gap: 8, color: 'var(--text-primary)' }}>
             <Timer size={18} color="#24CEFF" /> Distraction-Free Focus Mode
           </h3>
           <span className="badge badge-cyan">Starting timer = 0 XP · Complete ≥10m = +2 XP</span>
@@ -148,10 +148,10 @@ export default function FocusModePanel({ focusSettings, onSettingsSaved, onSessi
         </div>
 
         <div style={{ textAlign: 'center', padding: '18px 10px', borderRadius: 12, background: 'rgba(0, 18, 46, 0.85)', border: '1px solid rgba(20, 193, 255, 0.45)', marginBottom: 12 }}>
-          <div className="mono" style={{ fontSize: 48, fontWeight: 800, color: '#24CEFF', letterSpacing: '0.06em', lineHeight: 1 }}>
+          <div className="mono" style={{ fontSize: 48, fontWeight: 800, color: 'var(--cyan-accent)', letterSpacing: '0.06em', lineHeight: 1 }}>
             {mm}:{ss}
           </div>
-          <div style={{ fontSize: 12, color: '#91AAC8', marginTop: 6 }}>
+          <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 6 }}>
             {mode} · Elapsed: {Math.floor(elapsedSeconds / 60)}m {elapsedSeconds % 60}s
           </div>
           <div style={{ display: 'flex', justifyContent: 'center', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
@@ -188,7 +188,7 @@ export default function FocusModePanel({ focusSettings, onSettingsSaved, onSessi
           />
         </div>
 
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', fontSize: 12, color: '#91AAC8' }}>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', fontSize: 12, color: 'var(--text-muted)' }}>
           <span>Custom presets (min):</span>
           <input type="number" min={5} max={120} className="form-control" style={{ width: 68, padding: '4px 8px' }} value={settings.focusMinutes} onChange={(e) => setSettings((s) => ({ ...s, focusMinutes: Number(e.target.value) || 25 }))} />
           <input type="number" min={1} max={30} className="form-control" style={{ width: 68, padding: '4px 8px' }} value={settings.breakMinutes} onChange={(e) => setSettings((s) => ({ ...s, breakMinutes: Number(e.target.value) || 5 }))} />
@@ -201,17 +201,17 @@ export default function FocusModePanel({ focusSettings, onSettingsSaved, onSessi
 
       <div className="rpg-card">
         <div className="card-header" style={{ marginBottom: 8 }}>
-          <strong className="rpg-title" style={{ fontSize: 14.5, color: '#D5F8FF' }}>Focus Session History ({history.length})</strong>
+          <strong className="rpg-title" style={{ fontSize: 14.5, color: 'var(--text-primary)' }}>Focus Session History ({history.length})</strong>
         </div>
         {history.length === 0 ? (
-          <p style={{ fontSize: 12.5, color: '#91AAC8', margin: 0 }}>No focus sessions logged yet. Start a timer and complete it to record your real history.</p>
+          <p style={{ fontSize: 12.5, color: 'var(--text-muted)', margin: 0 }}>No focus sessions logged yet. Start a timer and complete it to record your real history.</p>
         ) : (
           <div style={{ display: 'grid', gap: 8 }}>
             {history.slice(0, 10).map((fs) => (
               <div key={fs.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, padding: '8px 10px', borderRadius: 8, background: 'rgba(0, 18, 46, 0.72)', border: '1px solid rgba(55, 170, 255, 0.25)' }}>
                 <div style={{ minWidth: 0 }}>
-                  <div style={{ fontWeight: 600, fontSize: 13, color: '#F1F8FF' }}>{fs.topic || fs.mode}</div>
-                  <div style={{ fontSize: 11.5, color: '#91AAC8' }}>
+                  <div style={{ fontWeight: 600, fontSize: 13, color: 'var(--text-primary)' }}>{fs.topic || fs.mode}</div>
+                  <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
                     {fs.sessionDate} · {fs.actualMinutes}m · {fs.mode}{fs.notes ? ` · ${fs.notes}` : ''}
                   </div>
                 </div>

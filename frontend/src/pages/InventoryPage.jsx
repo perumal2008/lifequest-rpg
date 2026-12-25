@@ -101,7 +101,7 @@ export default function InventoryPage() {
           ) : (
             <div style={{ display: 'grid', gap: 8 }}>
               {achievements.map((a) => (
-                <div key={a.code} style={{ padding: 10, borderRadius: 10, background: '#090B10', border: '1px solid var(--border-subtle)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div key={a.code} style={{ padding: 10, borderRadius: 10, background: 'var(--glass-secondary)', border: '1px solid var(--border-subtle)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <div>
                     <strong style={{ fontSize: 13.5 }}>{a.name}</strong>
                     <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>{a.evidence}</div>
@@ -118,7 +118,7 @@ export default function InventoryPage() {
           <h3 className="rpg-title" style={{ fontSize: 16, color: 'var(--blue)', marginBottom: 12, display: 'flex', alignItems: 'center', gap: 8 }}>
             <Backpack size={18} /> Skill Seals & Rank Titles
           </h3>
-          <div className="rpg-card" style={{ padding: 12, marginBottom: 10, background: '#090B10' }}>
+          <div className="rpg-card" style={{ padding: 12, marginBottom: 10, background: 'var(--glass-secondary)' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <Crown size={16} color="var(--gold)" />
               <strong>Rank Title: {profile?.rank || 'Beginner'} (Level {profile?.level || 1})</strong>

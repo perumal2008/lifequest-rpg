@@ -215,13 +215,13 @@ export default function BossRaidsPage() {
         <div className="rpg-card arcane-frame">
           <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>
             <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#CF9AFF', fontSize: 12, fontWeight: 700, letterSpacing: '0.08em' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--text-accent-purple)', fontSize: 12, fontWeight: 700, letterSpacing: '0.08em' }}>
                 <Skull size={15} /> HUNTER RAID CHAMBER · {summary.currentRank || 'E-Rank'} (LV {summary.playerLevel || 1})
               </div>
-              <h2 className="rpg-title" style={{ fontSize: 22, color: '#F1F8FF', margin: '4px 0' }}>
+              <h2 className="rpg-title" style={{ fontSize: 22, color: 'var(--text-primary)', margin: '4px 0' }}>
                 BOSS RAIDS
               </h2>
-              <div style={{ fontSize: 12.5, color: '#91AAC8' }}>
+              <div style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>
                 Verified real-world objectives reduce boss HP. Zero XP for viewing or accepting — rest days are never penalized.
               </div>
             </div>
@@ -294,10 +294,10 @@ export default function BossRaidsPage() {
                     gap: 8,
                   }}>
                     <div>
-                      <div style={{ fontSize: 11, fontWeight: 700, color: '#24CEFF', letterSpacing: '0.08em' }}>
+                      <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--cyan-accent)', letterSpacing: '0.08em' }}>
                         {CATEGORY_LABELS[selectedRaid.category] || selectedRaid.category} · {selectedRaid.cadence}
                       </div>
-                      <div className="rpg-title" style={{ fontSize: 20, color: '#FFFFFF' }}>{selectedRaid.bossName}</div>
+                      <div className="rpg-title" style={{ fontSize: 20, color: 'var(--text-primary)' }}>{selectedRaid.bossName}</div>
                     </div>
                     <span className="badge badge-crimson">{selectedRaid.rankLabel}</span>
                   </div>
@@ -309,7 +309,7 @@ export default function BossRaidsPage() {
                     <strong style={{ color: selectedRaid.status === 'DEFEATED' ? '#39E6AD' : '#FFB4BA' }}>
                       {selectedRaid.status === 'DEFEATED' ? 'DEFEATED' : 'BOSS HP'}
                     </strong>
-                    <span className="mono" style={{ color: '#F1F8FF', fontWeight: 700 }}>
+                    <span className="mono" style={{ color: 'var(--text-primary)', fontWeight: 700 }}>
                       {selectedRaid.currentHp} / {selectedRaid.maxHp} HP ({hpPct}%)
                     </span>
                   </div>
@@ -338,7 +338,7 @@ export default function BossRaidsPage() {
                     <Trophy size={16} color="#FFCA65" />
                     <div>
                       <div style={{ color: '#FFD36A', fontWeight: 700 }}>Reward Preview</div>
-                      <div style={{ color: '#C5D9F0' }}>+{selectedRaid.rewardXp} Verified XP · {selectedRaid.rewardTitle}</div>
+                      <div style={{ color: 'var(--text-secondary)' }}>+{selectedRaid.rewardXp} Verified XP · {selectedRaid.rewardTitle}</div>
                     </div>
                   </div>
                   <span className={`badge ${selectedRaid.status === 'DEFEATED' ? 'badge-emerald' : selectedRaid.status === 'ACTIVE' ? 'badge-cyan' : 'badge-gold'}`}>
@@ -350,7 +350,7 @@ export default function BossRaidsPage() {
               {/* Objectives & Action Panel */}
               <div style={{ display: 'grid', gap: 12 }}>
                 <div>
-                  <h3 className="rpg-title" style={{ fontSize: 19, color: '#D5F8FF', margin: 0 }}>{selectedRaid.title}</h3>
+                  <h3 className="rpg-title" style={{ fontSize: 19, color: 'var(--text-primary)', margin: 0 }}>{selectedRaid.title}</h3>
                   <p style={{ fontSize: 13, color: '#A9C2DE', margin: '6px 0 0' }}>{selectedRaid.description}</p>
                 </div>
 
@@ -367,7 +367,7 @@ export default function BossRaidsPage() {
                 )}
 
                 <div style={{ display: 'grid', gap: 9 }}>
-                  <div style={{ fontSize: 12, fontWeight: 700, color: '#83E7FF', letterSpacing: '0.06em', display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-accent-cyan)', letterSpacing: '0.06em', display: 'flex', alignItems: 'center', gap: 6 }}>
                     <Target size={14} /> VERIFIED RAID OBJECTIVES
                   </div>
                   {(selectedRaid.objectives || []).map((obj) => (
@@ -386,7 +386,7 @@ export default function BossRaidsPage() {
                       }}
                     >
                       <div style={{ flex: 1, minWidth: 190 }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700, fontSize: 13.5, color: obj.completed ? '#7CF7CC' : '#F1F8FF' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700, fontSize: 13.5, color: obj.completed ? '#7CF7CC' : 'var(--text-primary)' }}>
                           {obj.completed ? <CheckCircle2 size={15} color="#39E6AD" /> : <Shield size={14} color="#24CEFF" />}
                           {obj.title}
                         </div>
@@ -460,7 +460,7 @@ export default function BossRaidsPage() {
                           {raid.status}
                         </span>
                       </div>
-                      <div className="rpg-title" style={{ fontSize: 15, color: '#F1F8FF', marginTop: 6 }}>{raid.bossName}</div>
+                      <div className="rpg-title" style={{ fontSize: 15, color: 'var(--text-primary)', marginTop: 6 }}>{raid.bossName}</div>
                       <div style={{ fontSize: 11.5, color: '#9EB8D6', marginBottom: 8 }}>
                         {CATEGORY_LABELS[raid.category] || raid.category} · +{raid.rewardXp} XP
                       </div>
@@ -485,15 +485,15 @@ export default function BossRaidsPage() {
         {tab === 'HISTORY' && (
           <div className="rpg-card blue-frame" style={{ display: 'grid', gap: 12 }}>
             <div className="card-header" style={{ marginBottom: 0 }}>
-              <h3 className="rpg-title" style={{ fontSize: 17, color: '#D5F8FF', margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
+              <h3 className="rpg-title" style={{ fontSize: 17, color: 'var(--text-primary)', margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
                 <History size={18} color="#24CEFF" /> Defeated Boss Raid History ({historyPage.totalElements})
               </h3>
               <button type="button" className="btn btn-sm" onClick={() => loadHistory(historyPage.number)}>Refresh</button>
             </div>
             {historyLoading ? (
-              <div style={{ color: '#83E7FF', padding: 16 }}>Loading raid history...</div>
+              <div style={{ color: 'var(--text-accent-cyan)', padding: 16 }}>Loading raid history...</div>
             ) : historyPage.content.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: 24, color: '#91AAC8' }}>
+              <div style={{ textAlign: 'center', padding: 24, color: 'var(--text-muted)' }}>
                 <Sparkles size={24} color="#9657FF" />
                 <p style={{ margin: '8px 0 0' }}>No bosses defeated yet. Accept any Daily or Weekly Raid to begin your hunt.</p>
               </div>
@@ -514,7 +514,7 @@ export default function BossRaidsPage() {
                     {historyPage.content.map((h) => (
                       <tr key={h.id}>
                         <td className="mono">{h.defeatedAt ? new Date(h.defeatedAt).toLocaleString() : h.cycleKey}</td>
-                        <td><strong>{h.bossName}</strong><div style={{ fontSize: 11, color: '#91AAC8' }}>{h.title}</div></td>
+                        <td><strong>{h.bossName}</strong><div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{h.title}</div></td>
                         <td><span className="badge">{CATEGORY_LABELS[h.category] || h.category}</span></td>
                         <td>{h.cadence}</td>
                         <td><span className="badge badge-crimson">{h.rankLabel}</span></td>
@@ -548,12 +548,12 @@ export default function BossRaidsPage() {
               </h3>
               <button type="button" className="btn btn-sm" onClick={() => setStrikeModal(null)}>Close</button>
             </div>
-            <p style={{ fontSize: 13, color: '#C5D9F0', marginTop: 0 }}>
+            <p style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 0 }}>
               <strong>Objective:</strong> {strikeModal.objective.title}<br />
               <span style={{ color: '#9EB8D6' }}>{strikeModal.objective.description}</span>
             </p>
             <form onSubmit={handleStrikeSubmit} style={{ display: 'grid', gap: 10 }}>
-              <label style={{ fontSize: 12.5, color: '#C5D9F0' }}>
+              <label style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}>
                 Real-world completion proof (min. 8 characters)
               </label>
               <textarea

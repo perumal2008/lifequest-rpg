@@ -168,31 +168,34 @@
   --bg-header: rgba(235, 248, 255, 0.76);
   --bg-glow-deep: #C7E8FF;
 
-  /* Glass Panels */
-  --glass-standard: rgba(255, 255, 255, 0.48);
-  --glass-secondary: rgba(239, 249, 255, 0.56);
-  --glass-elevated: rgba(255, 255, 255, 0.68);
-  --glass-border: rgba(255, 255, 255, 0.85);
-  --glass-highlight-border: rgba(112, 202, 255, 0.65);
-  --glass-reflection: rgba(255, 255, 255, 0.90);
+  /* Glass Panels (Frosted Sky Glass with >=4.5:1 text contrast) */
+  --glass-standard: rgba(255, 255, 255, 0.66);
+  --glass-secondary: rgba(240, 249, 255, 0.74);
+  --glass-elevated: rgba(255, 255, 255, 0.84);
+  --glass-border: rgba(255, 255, 255, 0.90);
+  --glass-highlight-border: rgba(0, 119, 182, 0.36);
+  --glass-reflection: rgba(255, 255, 255, 0.95);
 
   /* Primary Colors */
-  --primary-purple: #8B5CF6;
-  --deep-purple: #7C3AED;
-  --bright-violet: #A78BFA;
-  --neon-purple: #8B5CF6;
-  --electric-blue: #0284C7;
-  --cyan-accent: #22D3EE;
-  --bright-cyan: #0284C7;
-  --secondary-blue: #60A5FA;
+  --primary-purple: #7C3AED;
+  --deep-purple: #6D28D9;
+  --bright-violet: #8B5CF6;
+  --neon-purple: #7C3AED;
+  --electric-blue: #0077B6;
+  --cyan-accent: #0077B6;
+  --bright-cyan: #0077B6;
+  --secondary-blue: #0284C7;
 
-  /* Typography */
-  --text-primary: #16334D;
-  --text-secondary: #365C79;
-  --text-muted: #58748D;
-  --text-disabled: #94AFC3;
-  --text-accent-purple: #7C3AED;
-  --text-accent-cyan: #0369A1;
+  /* Exact WCAG-AA Light Typography */
+  --text-primary: #12304A;
+  --text-secondary: #294D68;
+  --text-muted: #496B84;
+  --text-disabled: #71869A;
+  --text-accent-purple: #6D28D9;
+  --text-accent-cyan: #0077B6;
+  --text-success: #087A45;
+  --text-warning: #A85B00;
+  --text-danger: #B42332;
 
   /* Glows & Shadows */
   --glow-purple: rgba(139, 92, 246, 0.18);
@@ -236,36 +239,36 @@
   --purple-bright: #7C3AED;
   --purple-light: #6D28D9;
 
-  --gold: #D97706;
-  --gold-bright: #B45309;
-  --gold-dim: #92400E;
-  --gold-glow: rgba(217, 119, 6, 0.18);
+  --gold: #A85B00;
+  --gold-bright: #A85B00;
+  --gold-dim: #8A4A00;
+  --gold-glow: rgba(168, 91, 0, 0.16);
 
-  --blue: #0284C7;
-  --bright-blue: #38BDF8;
-  --blue-glow: rgba(56, 189, 248, 0.22);
-  --purple: #7C3AED;
-  --purple-dim: #6D28D9;
-  --purple-glow: rgba(139, 92, 246, 0.18);
-  --arcane-400: #7C3AED;
-  --arcane-500: #8B5CF6;
-  --arcane-glow: rgba(139, 92, 246, 0.18);
-  --cyan-400: #0369A1;
+  --blue: #0077B6;
+  --bright-blue: #0284C7;
+  --blue-glow: rgba(0, 119, 182, 0.18);
+  --purple: #6D28D9;
+  --purple-dim: #5B21B6;
+  --purple-glow: rgba(109, 40, 217, 0.16);
+  --arcane-400: #6D28D9;
+  --arcane-500: #7C3AED;
+  --arcane-glow: rgba(109, 40, 217, 0.16);
+  --cyan-400: #0077B6;
   --cyan-500: #0284C7;
-  --cyan-glow: rgba(34, 211, 238, 0.20);
+  --cyan-glow: rgba(0, 119, 182, 0.16);
 
-  --emerald: #16A34A;
-  --emerald-400: #15803D;
-  --emerald-500: #166534;
-  --emerald-glow: rgba(34, 197, 94, 0.18);
+  --emerald: #087A45;
+  --emerald-400: #087A45;
+  --emerald-500: #066337;
+  --emerald-glow: rgba(8, 122, 69, 0.16);
 
-  --red: #DC2626;
-  --crimson-400: #DC2626;
-  --crimson-500: #B91C1C;
-  --red-glow: rgba(239, 68, 68, 0.18);
+  --red: #B42332;
+  --crimson-400: #B42332;
+  --crimson-500: #991B1B;
+  --red-glow: rgba(180, 35, 50, 0.16);
 
-  --holo-highlight: #0284C7;
-  --text-dim: #94AFC3;
+  --holo-highlight: #0077B6;
+  --text-dim: #71869A;
 
   --border-subtle: rgba(112, 202, 255, 0.45);
   --border-strong: rgba(56, 189, 248, 0.72);

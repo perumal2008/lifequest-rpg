@@ -66,10 +66,10 @@ export default function TodayTimetableWidget({ initialSchedule = null }) {
     <section className="rpg-card blue-frame" aria-label="Today's Personal Timetable">
       <div className="card-header" style={{ marginBottom: 10, flexWrap: 'wrap', gap: 8 }}>
         <div>
-          <h3 className="rpg-title" style={{ fontSize: 16.5, color: '#D5F8FF', display: 'flex', alignItems: 'center', gap: 8, margin: 0 }}>
+          <h3 className="rpg-title" style={{ fontSize: 16.5, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 8, margin: 0 }}>
             <CalendarClock size={18} color="#24CEFF" /> Today&apos;s Timetable ({sched.timezone || 'Asia/Kolkata'})
           </h3>
-          <div style={{ fontSize: 12, color: '#91AAC8', marginTop: 2 }}>
+          <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
             {sched.dayOfWeek} · {sched.selectedDate} · Completion: <strong style={{ color: '#38E5A9' }}>{dp.completionPercent || 0}%</strong> ({dp.completedCount || 0}/{dp.questCount || 0}) · XP Today: <strong style={{ color: '#FFD36A' }}>+{dp.xpEarnedToday || 0}</strong>
           </div>
         </div>
@@ -96,16 +96,16 @@ export default function TodayTimetableWidget({ initialSchedule = null }) {
 
       <div className="grid-3" style={{ gap: 10, marginBottom: 12 }}>
         <div style={{ padding: '8px 11px', borderRadius: 9, background: 'rgba(0, 18, 46, 0.78)', border: '1px solid rgba(36, 206, 255, 0.35)' }}>
-          <div style={{ fontSize: 10.5, color: '#83E7FF', fontWeight: 700 }}>CURRENT ACTIVITY</div>
-          <div style={{ fontSize: 13.5, fontWeight: 700, color: '#F1F8FF' }}>{sched.currentActivity?.title || 'Open / Flexible Time'}</div>
-          <div style={{ fontSize: 11, color: '#91AAC8' }}>
+          <div style={{ fontSize: 10.5, color: 'var(--text-accent-cyan)', fontWeight: 700 }}>CURRENT ACTIVITY</div>
+          <div style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--text-primary)' }}>{sched.currentActivity?.title || 'Open / Flexible Time'}</div>
+          <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
             {sched.currentActivity ? `${format12h(sched.currentActivity.startTime)} – ${format12h(sched.currentActivity.endTime)}` : 'No active block right now'}
           </div>
         </div>
         <div style={{ padding: '8px 11px', borderRadius: 9, background: 'rgba(0, 18, 46, 0.78)', border: '1px solid rgba(163, 78, 255, 0.35)' }}>
-          <div style={{ fontSize: 10.5, color: '#CF9AFF', fontWeight: 700 }}>NEXT ACTIVITY</div>
-          <div style={{ fontSize: 13.5, fontWeight: 700, color: '#F1F8FF' }}>{sched.nextActivity?.title || 'None scheduled'}</div>
-          <div style={{ fontSize: 11, color: '#91AAC8' }}>
+          <div style={{ fontSize: 10.5, color: 'var(--text-accent-purple)', fontWeight: 700 }}>NEXT ACTIVITY</div>
+          <div style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--text-primary)' }}>{sched.nextActivity?.title || 'None scheduled'}</div>
+          <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
             {sched.nextActivity ? `${format12h(sched.nextActivity.startTime)} – ${format12h(sched.nextActivity.endTime)}` : ''}
           </div>
         </div>
@@ -123,7 +123,7 @@ export default function TodayTimetableWidget({ initialSchedule = null }) {
                 <span className="mono" style={{ color: '#66DFFF', marginRight: 8 }}>{format12h(a.startTime)}</span>
                 {a.title}
               </span>
-              <span style={{ color: a.xpReward > 0 ? '#FFD36A' : '#91AAC8' }}>{a.xpReward > 0 ? `+${a.xpReward} XP` : 'Rest'}</span>
+              <span style={{ color: a.xpReward > 0 ? '#FFD36A' : 'var(--text-muted)' }}>{a.xpReward > 0 ? `+${a.xpReward} XP` : 'Rest'}</span>
             </div>
           ))}
         </div>

@@ -385,7 +385,7 @@ export default function TodayTrainingSection() {
             alignItems: 'center',
           }}
         >
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: '#D5F8FF', fontWeight: 700 }}>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: 'var(--text-primary)', fontWeight: 700 }}>
             <Timer size={18} color="#24CEFF" /> Rest Timer: <span className="mono" style={{ fontSize: 18 }}>{restSecondsLeft}s</span>
           </span>
           <button type="button" className="btn btn-sm" onClick={() => setRestSecondsLeft(0)}>Skip Rest</button>
@@ -404,7 +404,7 @@ export default function TodayTrainingSection() {
             ].map((stat) => (
               <div key={stat.label} className="rpg-card" style={{ padding: '10px 12px' }}>
                 <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{stat.label}</div>
-                <strong style={{ color: '#D5F8FF', fontSize: 14 }}>{stat.value}</strong>
+                <strong style={{ color: 'var(--text-primary)', fontSize: 14 }}>{stat.value}</strong>
               </div>
             ))}
           </div>
@@ -414,10 +414,10 @@ export default function TodayTrainingSection() {
                 <div style={{ fontSize: 11.5, color: '#66DFFF', fontFamily: 'var(--font-display)', fontWeight: 700, letterSpacing: '0.08em' }}>
                   TODAY'S TRAINING · {today.dayOfWeek} ({today.sessionDate})
                 </div>
-                <h3 className="rpg-title" style={{ fontSize: 22, color: '#F1F8FF', marginTop: 2 }}>
+                <h3 className="rpg-title" style={{ fontSize: 22, color: 'var(--text-primary)', marginTop: 2 }}>
                   {today.sessionTitle}
                 </h3>
-                <p style={{ fontSize: 13, color: '#C5D9F0', margin: '4px 0 8px' }}>{today.objective}</p>
+                <p style={{ fontSize: 13, color: 'var(--text-secondary)', margin: '4px 0 8px' }}>{today.objective}</p>
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                   <span className="badge badge-arcane">{today.trainingStage}</span>
                   <span className="badge badge-arcane">{selectedTier}</span>
@@ -446,7 +446,7 @@ export default function TodayTrainingSection() {
               <strong>Muscle Groups Trained:</strong> {(today.muscleGroups || []).join(' · ')}
             </div>
             <div style={{ marginTop: 12 }}>
-              <div style={{ fontSize: 12.5, fontWeight: 700, color: '#D5F8FF', marginBottom: 7 }}>
+              <div style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 7 }}>
                 Today's Strength Sector
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(88px, 1fr))', gap: 7 }}>
@@ -494,7 +494,7 @@ export default function TodayTrainingSection() {
           {/* Warm-up Card */}
           {!isRestDay && <div className={`rpg-card ${today.warmupCompleted ? 'emerald-frame' : ''}`}>
             <div className="card-header" style={{ marginBottom: 6 }}>
-              <strong className="rpg-title" style={{ fontSize: 15.5, color: '#D5F8FF' }}>
+              <strong className="rpg-title" style={{ fontSize: 15.5, color: 'var(--text-primary)' }}>
                 {isRecoverySession ? '1. Gentle Recovery Warm-Up (No XP)' : '1. Mandatory Warm-Up (XP at workout finish)'}
               </strong>
               {today.warmupCompleted ? (
@@ -505,7 +505,7 @@ export default function TodayTrainingSection() {
                 </button>
               )}
             </div>
-            <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13, color: '#C5D9F0' }}>
+            <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13, color: 'var(--text-secondary)' }}>
               {(today.warmupSteps || []).map((st, idx) => <li key={idx}>{st}</li>)}
             </ul>
           </div>}
@@ -522,7 +522,7 @@ export default function TodayTrainingSection() {
                 >
                   <div className="card-header" style={{ marginBottom: 6 }}>
                     <div>
-                      <strong style={{ fontSize: 15.5, color: '#F1F8FF' }}>
+                      <strong style={{ fontSize: 15.5, color: 'var(--text-primary)' }}>
                         Exercise {idx + 1}: {ex.name}
                       </strong>
                       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 4 }}>
@@ -543,7 +543,7 @@ export default function TodayTrainingSection() {
                   </div>
 
                   {isOpen && (
-                    <div style={{ display: 'grid', gap: 8, fontSize: 12.5, color: '#C5D9F0', padding: '10px 12px', borderRadius: 8, background: 'rgba(0, 14, 36, 0.72)', border: '1px solid rgba(36, 206, 255, 0.18)', marginBottom: 10 }}>
+                    <div style={{ display: 'grid', gap: 8, fontSize: 12.5, color: 'var(--text-secondary)', padding: '10px 12px', borderRadius: 8, background: 'rgba(0, 14, 36, 0.72)', border: '1px solid rgba(36, 206, 255, 0.18)', marginBottom: 10 }}>
                       <div><strong>Primary Muscles:</strong> {ex.primaryMuscles} · <strong>Supporting:</strong> {ex.supportingMuscles}</div>
                       <div><strong>Starting Position:</strong> {ex.startingPosition}</div>
                       <div>
@@ -615,14 +615,14 @@ export default function TodayTrainingSection() {
           {/* Cooldown & Final Completion */}
           {isRestDay ? (
             <div className="rpg-card">
-              <h4 className="rpg-title" style={{ fontSize: 15, color: '#D5F8FF', marginBottom: 6 }}>Rest & Recovery</h4>
+              <h4 className="rpg-title" style={{ fontSize: 15, color: 'var(--text-primary)', marginBottom: 6 }}>Rest & Recovery</h4>
               <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: 13 }}>
                 Rest is part of training. No completion action or XP is needed today.
               </p>
             </div>
           ) : <div className="rpg-card">
-            <h4 className="rpg-title" style={{ fontSize: 15, color: '#D5F8FF', marginBottom: 6 }}>3. Cooldown & Recovery</h4>
-            <ul style={{ margin: '0 0 12px', paddingLeft: 18, fontSize: 13, color: '#C5D9F0' }}>
+            <h4 className="rpg-title" style={{ fontSize: 15, color: 'var(--text-primary)', marginBottom: 6 }}>3. Cooldown & Recovery</h4>
+            <ul style={{ margin: '0 0 12px', paddingLeft: 18, fontSize: 13, color: 'var(--text-secondary)' }}>
               {(today.cooldownSteps || []).map((st, idx) => <li key={idx}>{st}</li>)}
             </ul>
             {today.status === 'COMPLETED' ? (
@@ -671,7 +671,7 @@ export default function TodayTrainingSection() {
       {subTab === 'WEEKLY' && (
         <div className="grid-2">
           <div className="rpg-card blue-frame">
-            <h3 className="rpg-title" style={{ fontSize: 16, color: '#24CEFF', marginBottom: 12 }}>Editable Weekly Workout Rotation</h3>
+            <h3 className="rpg-title" style={{ fontSize: 16, color: 'var(--cyan-accent)', marginBottom: 12 }}>Editable Weekly Workout Rotation</h3>
             <p style={{ margin: '0 0 10px', fontSize: 12, color: 'var(--text-secondary)' }}>
               Choose each training sector independently. A time is optional; when set, the session appears in Schedule and is rejected if it conflicts with your existing timetable.
             </p>
@@ -734,7 +734,7 @@ export default function TodayTrainingSection() {
         <div className="grid-2">
           <form className="rpg-card blue-frame" onSubmit={handleSaveAssessment}>
             <div className="card-header">
-              <h3 className="rpg-title" style={{ fontSize: 16, color: '#24CEFF' }}>Home Fitness Baseline Assessment</h3>
+              <h3 className="rpg-title" style={{ fontSize: 16, color: 'var(--cyan-accent)' }}>Home Fitness Baseline Assessment</h3>
               <span className="badge badge-gold">{state.baselineCompleted ? 'Completed' : '+15 XP First Time'}</span>
             </div>
             <div className="form-field">
@@ -803,7 +803,7 @@ export default function TodayTrainingSection() {
           </form>
 
           <div className="rpg-card arcane-frame" style={{ display: 'grid', gap: 12, alignContent: 'start' }}>
-            <h3 className="rpg-title" style={{ fontSize: 16, color: '#CF9AFF' }}>Progressive Overload Ladders</h3>
+            <h3 className="rpg-title" style={{ fontSize: 16, color: 'var(--text-accent-purple)' }}>Progressive Overload Ladders</h3>
             {[
               { title: 'Push-Up Ladder (Stages 1–7)', info: ladders.push },
               { title: 'Squat Ladder (Stages 1–7)', info: ladders.squat },
@@ -811,14 +811,14 @@ export default function TodayTrainingSection() {
               { title: ladders.pull?.hasSafePullupBar ? 'Pull-Up Ladder (Bar Verified)' : 'Pull Ladder (Floor Alternatives Active)', info: ladders.pull },
             ].map(({ title, info }) => (
               <div key={title}>
-                <strong style={{ fontSize: 13, color: '#D5F8FF' }}>{title} — Stage {info?.currentStage || 1}</strong>
+                <strong style={{ fontSize: 13, color: 'var(--text-primary)' }}>{title} — Stage {info?.currentStage || 1}</strong>
                 <div style={{ display: 'grid', gap: 4, marginTop: 6 }}>
                   {(info?.steps || []).map((name, i) => {
                     const stage = i + 1;
                     const active = stage === info.currentStage;
                     const unlocked = stage < info.currentStage;
                     return (
-                      <div key={name} style={{ fontSize: 12, padding: '5px 8px', borderRadius: 6, background: active ? 'rgba(0, 145, 255, 0.25)' : 'rgba(0, 14, 36, 0.55)', border: `1px solid ${active ? '#24CEFF' : unlocked ? '#38E5A9' : 'rgba(255,255,255,0.08)'}` }}>
+                      <div key={name} style={{ fontSize: 12, padding: '5px 8px', borderRadius: 6, background: active ? 'rgba(0, 145, 255, 0.25)' : 'rgba(0, 14, 36, 0.55)', border: `1px solid ${active ? 'var(--cyan-accent)' : unlocked ? '#38E5A9' : 'rgba(255,255,255,0.08)'}` }}>
                         <span className="mono">S{stage}</span> · {name} {active ? '← Current' : unlocked ? '✓' : ''}
                       </div>
                     );
@@ -859,7 +859,7 @@ export default function TodayTrainingSection() {
           </div>
 
           <div className="rpg-card">
-            <h3 className="rpg-title" style={{ fontSize: 16, color: '#24CEFF', marginBottom: 10 }}>Workout History ({history.length})</h3>
+            <h3 className="rpg-title" style={{ fontSize: 16, color: 'var(--cyan-accent)', marginBottom: 10 }}>Workout History ({history.length})</h3>
             {history.length === 0 ? (
               <p style={{ fontSize: 13, color: 'var(--text-secondary)' }}>No sessions recorded yet.</p>
             ) : (

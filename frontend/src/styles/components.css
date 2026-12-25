@@ -891,7 +891,7 @@ table.rpg-table th {
 
 .lq-ref-panel-title {
   margin: 0;
-  color: #E8F6FF;
+  color: var(--text-primary);
   font-family: var(--font-display);
   font-size: 16.5px;
   font-weight: 700;
@@ -903,7 +903,7 @@ table.rpg-table th {
   font-family: var(--font-display);
   font-size: 12.5px;
   font-weight: 600;
-  color: #66DFFF;
+  color: var(--text-accent-cyan);
   display: inline-flex;
   align-items: center;
   gap: 2px;
@@ -911,7 +911,7 @@ table.rpg-table th {
 }
 
 .lq-ref-panel-link:hover {
-  color: #D5F8FF;
+  color: var(--text-primary);
   text-decoration: none;
 }
 
@@ -1100,10 +1100,10 @@ table.rpg-table th {
 }
 
 .lq-ref-mini-pill.active {
-  color: #FFFFFF;
-  border-color: #24CEFF;
-  background: rgba(0, 145, 255, 0.32);
-  box-shadow: 0 0 10px rgba(36, 206, 255, 0.38);
+  color: var(--text-primary);
+  border-color: var(--cyan-accent);
+  background: var(--glass-elevated);
+  box-shadow: var(--glow-cyan);
 }
 
 /* 2x2 Quick Action Tiles */
@@ -1122,20 +1122,19 @@ table.rpg-table th {
   min-height: 76px;
   padding: 10px 8px;
   border-radius: 10px;
-  border: 1px solid rgba(20, 193, 255, 0.62);
-  background: linear-gradient(160deg, rgba(0, 38, 86, 0.72), rgba(0, 18, 46, 0.78));
-  color: #EAF6FF;
+  border: 1px solid var(--glass-highlight-border);
+  background: var(--glass-secondary);
+  color: var(--text-primary);
   font-family: var(--font-display);
   font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.02em;
-  box-shadow: inset 0 0 12px rgba(0, 150, 255, 0.14);
+  box-shadow: inset 0 1px 0 var(--glass-reflection);
   transition: all 160ms ease;
 }
 
 .lq-ref-qa-btn svg {
-  color: #E8F7FF;
-  filter: drop-shadow(0 0 6px rgba(36, 206, 255, 0.65));
+  color: var(--text-accent-cyan);
 }
 
 .lq-ref-qa-btn:hover:not(:disabled) {

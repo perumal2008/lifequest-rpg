@@ -119,7 +119,7 @@ describe('LIFEQUEST Dual-Theme RPG Interface (Shadow Awakening & Sky Glass Awake
         return Promise.resolve({
           data: {
             data: [
-              { id: 'm1', title: 'Cybersecurity Challenge', category: 'Technical', difficulty: 'HARD', xpReward: 300, status: 'PENDING' },
+              { id: 'm1', title: 'Cybersecurity Challenge', category: 'Technical', difficulty: 'HARD', xpReward: 300, status: 'AVAILABLE' },
             ],
           },
         });
@@ -143,7 +143,7 @@ describe('LIFEQUEST Dual-Theme RPG Interface (Shadow Awakening & Sky Glass Awake
         return Promise.resolve({ data: { data: { xpTrend14Days: [{ xp: 100 }, { xp: 250 }] } } });
       }
       if (url === '/reports/weekly') {
-        return Promise.resolve({ data: { data: { xpEarned: 3200, completedMissions: 12, workoutsCompleted: 5, completionRate: 87 } } });
+        return Promise.resolve({ data: { data: { xpEarned: 3200, missionsCompleted: 12, workoutsCompleted: 5, completionRate: 87 } } });
       }
       return Promise.resolve({ data: { data: [] } });
     });
@@ -170,6 +170,7 @@ describe('LIFEQUEST Dual-Theme RPG Interface (Shadow Awakening & Sky Glass Awake
       expect(screen.getByText('Lv. 24')).toBeInTheDocument();
     });
 
+    expect(screen.getByLabelText('Hunter Character Showcase')).toBeInTheDocument();
     expect(screen.getByText('Character Level')).toBeInTheDocument();
     expect(screen.getByText('Attributes')).toBeInTheDocument();
     expect(screen.getByText("Today's Progress")).toBeInTheDocument();

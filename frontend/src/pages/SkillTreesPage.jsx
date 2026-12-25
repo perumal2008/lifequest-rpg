@@ -35,9 +35,9 @@ const EMPTY_CREATE = {
 };
 
 const STATUS_STYLE = {
-  MASTERED: { fill: '#122938', stroke: '#24CEFF', text: '#83E7FF' },
+  MASTERED: { fill: '#122938', stroke: 'var(--cyan-accent)', text: 'var(--text-accent-cyan)' },
   COMPLETED: { fill: '#0C2D23', stroke: '#32D69A', text: '#32D69A' },
-  IN_PROGRESS: { fill: '#1C2442', stroke: '#9657FF', text: '#CF9AFF' },
+  IN_PROGRESS: { fill: '#1C2442', stroke: '#9657FF', text: 'var(--text-accent-purple)' },
   AVAILABLE: { fill: '#1C2236', stroke: '#E8B84A', text: '#F7D479' },
   LOCKED: { fill: '#0D111A', stroke: '#3E4B66', text: '#66758F' },
 };
@@ -562,7 +562,7 @@ export default function SkillTreesPage() {
 
       {showArchived && (
         <div className="rpg-card" style={{ marginBottom: 14 }}>
-          <h4 className="rpg-title" style={{ margin: '0 0 10px', color: '#CF9AFF' }}>Archived Skill Trees</h4>
+          <h4 className="rpg-title" style={{ margin: '0 0 10px', color: 'var(--text-accent-purple)' }}>Archived Skill Trees</h4>
           {archivedTrees.length === 0 ? (
             <div style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>No archived trees.</div>
           ) : (
@@ -571,7 +571,7 @@ export default function SkillTreesPage() {
                 <div key={at.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap', padding: '8px 10px', borderRadius: 8, background: '#070B14' }}>
                   <div>
                     <strong>{at.name}</strong>
-                    <div style={{ fontSize: 11.5, color: '#91AAC8' }}>{at.branches?.length || 0} branches · Archived</div>
+                    <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>{at.branches?.length || 0} branches · Archived</div>
                   </div>
                   <div style={{ display: 'flex', gap: 6 }}>
                     <button type="button" className="btn btn-sm btn-cyan" onClick={() => handleRestoreTree(at.id)}>Restore</button>
@@ -589,7 +589,7 @@ export default function SkillTreesPage() {
           {customTrees.length === 0 ? (
             <div className="rpg-card arcane-frame" style={{ textAlign: 'center', padding: 30 }}>
               <Sparkles size={30} color="#24CEFF" />
-              <h3 className="rpg-title" style={{ color: '#F1F8FF', marginTop: 10 }}>Design Any Skill Tree with AI</h3>
+              <h3 className="rpg-title" style={{ color: 'var(--text-primary)', marginTop: 10 }}>Design Any Skill Tree with AI</h3>
               <p style={{ color: '#9EB8D6', maxWidth: 520, margin: '8px auto 16px', fontSize: 13.5 }}>
                 Enter Cybersecurity, Japanese Language, Python Programming, TNPSC Group 4, Video Editing, or any personal goal — AI builds structured branches, prerequisites, practical tasks, and milestones.
               </p>
@@ -625,7 +625,7 @@ export default function SkillTreesPage() {
                   <div className="rpg-card arcane-frame" style={{ overflow: 'hidden', marginBottom: 14 }}>
                     <div className="card-header" style={{ flexWrap: 'wrap', gap: 10 }}>
                       <div>
-                        <h3 className="rpg-title" style={{ fontSize: 18, color: '#D5F8FF', display: 'flex', alignItems: 'center', gap: 8, margin: 0 }}>
+                        <h3 className="rpg-title" style={{ fontSize: 18, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 8, margin: 0 }}>
                           <GitBranch size={18} color="#24CEFF" /> {currentCustomTree.name}
                           <span className="badge badge-arcane" style={{ fontSize: 10 }}>{currentCustomTree.sourceType}</span>
                         </h3>
@@ -680,7 +680,7 @@ export default function SkillTreesPage() {
                               <line
                                 key={`${from.node.nodeId}->${node.nodeId}`}
                                 x1={from.x} y1={from.y} x2={to.x} y2={to.y}
-                                stroke={done ? '#32D69A' : ready ? '#24CEFF' : '#2A364F'}
+                                stroke={done ? '#32D69A' : ready ? 'var(--cyan-accent)' : '#2A364F'}
                                 strokeWidth={done ? '2.4' : '1.7'}
                                 strokeDasharray={done ? '' : '6,4'}
                               />
@@ -718,7 +718,7 @@ export default function SkillTreesPage() {
                             <button
                               type="button"
                               onClick={() => setCollapsedBranches((c) => ({ ...c, [br.branchId]: !isCollapsed }))}
-                              style={{ background: 'none', border: 'none', color: '#F1F8FF', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, padding: 0, fontWeight: 700, fontSize: 15.5 }}
+                              style={{ background: 'none', border: 'none', color: 'var(--text-primary)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, padding: 0, fontWeight: 700, fontSize: 15.5 }}
                             >
                               {isCollapsed ? <ChevronRight size={16} /> : <ChevronDown size={16} />}
                               {br.name} ({br.nodes?.length || 0} nodes)
@@ -744,7 +744,7 @@ export default function SkillTreesPage() {
                                   onClick={() => { setSelectedCustomNode(n); setNodeEvidence(''); setNodeMastered(false); setEditNodeForm(null); }}
                                 >
                                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
-                                    <strong style={{ color: '#F1F8FF', fontSize: 14 }}>{n.skillName}</strong>
+                                    <strong style={{ color: 'var(--text-primary)', fontSize: 14 }}>{n.skillName}</strong>
                                     <span className="badge badge-cyan" style={{ fontSize: 10 }}>{n.status}</span>
                                   </div>
                                   <div style={{ fontSize: 12, color: '#9EB8D6', marginTop: 4 }}>{n.description}</div>
@@ -769,7 +769,7 @@ export default function SkillTreesPage() {
 
           {treeHistory.length > 0 && (
             <div className="rpg-card" style={{ marginTop: 14 }}>
-              <h4 className="rpg-title" style={{ margin: '0 0 8px', color: '#83E7FF', fontSize: 14 }}>
+              <h4 className="rpg-title" style={{ margin: '0 0 8px', color: 'var(--text-accent-cyan)', fontSize: 14 }}>
                 Skill Tree History & Preserved Records
               </h4>
               <div style={{ display: 'grid', gap: 6, fontSize: 12 }}>
@@ -862,7 +862,7 @@ export default function SkillTreesPage() {
         <div className="modal-backdrop" onClick={() => setCreateOpen(false)}>
           <div className="modal-panel" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 680 }}>
             <div className="card-header">
-              <h3 className="rpg-title" style={{ color: '#24CEFF', margin: 0 }}>Create Custom or AI Skill Tree</h3>
+              <h3 className="rpg-title" style={{ color: 'var(--cyan-accent)', margin: 0 }}>Create Custom or AI Skill Tree</h3>
               <button type="button" className="btn btn-sm" onClick={() => setCreateOpen(false)}>Close</button>
             </div>
             <form onSubmit={handleGeneratePreview} style={{ display: 'grid', gap: 10 }}>
@@ -895,7 +895,7 @@ export default function SkillTreesPage() {
             {previewTree && (
               <div style={{ marginTop: 14, padding: 12, borderRadius: 10, background: '#061124', border: '1px solid rgba(36, 206, 255, 0.45)' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                  <strong style={{ color: '#83E7FF' }}>AI Preview ({previewTree.branches?.length || 0} branches · provider: {previewTree.providerUsed})</strong>
+                  <strong style={{ color: 'var(--text-accent-cyan)' }}>AI Preview ({previewTree.branches?.length || 0} branches · provider: {previewTree.providerUsed})</strong>
                   <button type="button" className="btn btn-sm btn-cyan" disabled={submitting} onClick={() => handleSaveTree(true)}>
                     Save This Skill Tree (0 XP)
                   </button>
@@ -904,7 +904,7 @@ export default function SkillTreesPage() {
                   {(previewTree.branches || []).map((b) => (
                     <div key={b.branchId} style={{ fontSize: 12 }}>
                       <strong style={{ color: '#FFD36A' }}>{b.name}</strong>
-                      <div style={{ color: '#C5D9F0' }}>
+                      <div style={{ color: 'var(--text-secondary)' }}>
                         {(b.nodes || []).map((n) => `${n.skillName} [${n.difficulty}]`).join(' → ')}
                       </div>
                     </div>
@@ -920,7 +920,7 @@ export default function SkillTreesPage() {
         <div className="modal-backdrop" onClick={() => setSelectedCustomNode(null)}>
           <div className="modal-panel" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 560 }}>
             <div className="card-header">
-              <h3 className="rpg-title" style={{ color: '#24CEFF', margin: 0 }}>{selectedCustomNode.skillName}</h3>
+              <h3 className="rpg-title" style={{ color: 'var(--cyan-accent)', margin: 0 }}>{selectedCustomNode.skillName}</h3>
               <button type="button" className="btn btn-sm" onClick={() => setSelectedCustomNode(null)}>Close</button>
             </div>
             {!editNodeForm ? (
@@ -931,7 +931,7 @@ export default function SkillTreesPage() {
                   <span className="badge badge-gold">+{selectedCustomNode.xpReward} XP</span>
                   <span className="badge">{selectedCustomNode.estimatedDuration}</span>
                 </div>
-                <p style={{ margin: 0, color: '#C5D9F0' }}>{selectedCustomNode.description}</p>
+                <p style={{ margin: 0, color: 'var(--text-secondary)' }}>{selectedCustomNode.description}</p>
                 {selectedCustomNode.subskills?.length > 0 && (
                   <div><strong>Subskills:</strong> {selectedCustomNode.subskills.join(', ')}</div>
                 )}
@@ -1016,7 +1016,7 @@ export default function SkillTreesPage() {
       {renameModal && (
         <div className="modal-backdrop" onClick={() => setRenameModal(null)}>
           <div className="modal-panel" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 440 }}>
-            <h3 className="rpg-title" style={{ color: '#24CEFF', marginTop: 0 }}>Rename & Edit Tree</h3>
+            <h3 className="rpg-title" style={{ color: 'var(--cyan-accent)', marginTop: 0 }}>Rename & Edit Tree</h3>
             <form onSubmit={handleRenameSubmit} style={{ display: 'grid', gap: 8 }}>
               <input className="input" required value={renameModal.name} onChange={(e) => setRenameModal({ ...renameModal, name: e.target.value })} />
               <textarea className="textarea" value={renameModal.description} onChange={(e) => setRenameModal({ ...renameModal, description: e.target.value })} />
@@ -1032,7 +1032,7 @@ export default function SkillTreesPage() {
       {branchModal && (
         <div className="modal-backdrop" onClick={() => setBranchModal(null)}>
           <div className="modal-panel" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 440 }}>
-            <h3 className="rpg-title" style={{ color: '#24CEFF', marginTop: 0 }}>Add Learning Branch</h3>
+            <h3 className="rpg-title" style={{ color: 'var(--cyan-accent)', marginTop: 0 }}>Add Learning Branch</h3>
             <form onSubmit={handleAddBranch} style={{ display: 'grid', gap: 8 }}>
               <input className="input" required placeholder="Branch name" value={branchModal.name} onChange={(e) => setBranchModal({ ...branchModal, name: e.target.value })} />
               <input className="input" placeholder="Description" value={branchModal.description} onChange={(e) => setBranchModal({ ...branchModal, description: e.target.value })} />
@@ -1048,7 +1048,7 @@ export default function SkillTreesPage() {
       {addNodeModal && (
         <div className="modal-backdrop" onClick={() => setAddNodeModal(null)}>
           <div className="modal-panel" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 460 }}>
-            <h3 className="rpg-title" style={{ color: '#24CEFF', marginTop: 0 }}>Add Skill Node</h3>
+            <h3 className="rpg-title" style={{ color: 'var(--cyan-accent)', marginTop: 0 }}>Add Skill Node</h3>
             <form onSubmit={handleAddNode} style={{ display: 'grid', gap: 8 }}>
               <input className="input" required placeholder="Skill node name" value={addNodeModal.skillName} onChange={(e) => setAddNodeModal({ ...addNodeModal, skillName: e.target.value })} />
               <textarea className="textarea" placeholder="Description" value={addNodeModal.description} onChange={(e) => setAddNodeModal({ ...addNodeModal, description: e.target.value })} />
@@ -1071,12 +1071,12 @@ export default function SkillTreesPage() {
       {regenPreview && (
         <div className="modal-backdrop" onClick={() => setRegenPreview(null)}>
           <div className="modal-panel" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 520 }}>
-            <h3 className="rpg-title" style={{ color: '#CF9AFF', marginTop: 0 }}>Approve Tree Regeneration</h3>
-            <p style={{ fontSize: 13, color: '#C5D9F0' }}>
+            <h3 className="rpg-title" style={{ color: 'var(--text-accent-purple)', marginTop: 0 }}>Approve Tree Regeneration</h3>
+            <p style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
               <strong>Preserved Completed/Manual Nodes ({regenPreview.preservedCount || 0}):</strong>{' '}
               {(regenPreview.preservedNodes || []).length ? regenPreview.preservedNodes.join(', ') : 'None yet'}
             </p>
-            <p style={{ fontSize: 13, color: '#83E7FF' }}>
+            <p style={{ fontSize: 13, color: 'var(--text-accent-cyan)' }}>
               <strong>New / Updated Nodes ({regenPreview.addedNodes?.length || 0}):</strong>{' '}
               {(regenPreview.addedNodes || []).slice(0, 8).join(', ')}
             </p>
@@ -1092,7 +1092,7 @@ export default function SkillTreesPage() {
         <div className="modal-backdrop" onClick={() => setDeleteConfirm(null)}>
           <div className="modal-panel" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 460 }}>
             <h3 className="rpg-title" style={{ color: 'var(--red)', marginTop: 0 }}>Confirm Permanent Deletion</h3>
-            <div style={{ fontSize: 13, color: '#C5D9F0', display: 'grid', gap: 6, marginBottom: 12 }}>
+            <div style={{ fontSize: 13, color: 'var(--text-secondary)', display: 'grid', gap: 6, marginBottom: 12 }}>
               <div><strong>Tree:</strong> {deleteConfirm.treeName}</div>
               <div><strong>Branches:</strong> {deleteConfirm.branchCount} · <strong>Total Nodes:</strong> {deleteConfirm.nodeCount}</div>
               <div><strong>Completed Nodes:</strong> {deleteConfirm.completedCount}</div>

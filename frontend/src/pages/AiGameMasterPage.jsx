@@ -105,7 +105,7 @@ export default function AiGameMasterPage() {
                   justifyContent: 'space-between',
                   padding: '8px 10px',
                   borderRadius: 9,
-                  background: c.id === activeConvId ? 'rgba(166,107,255,0.16)' : '#090B10',
+                  background: c.id === activeConvId ? 'rgba(166,107,255,0.16)' : 'var(--glass-secondary)',
                   border: c.id === activeConvId ? '1px solid var(--border-arcane)' : '1px solid transparent',
                   cursor: 'pointer',
                 }}

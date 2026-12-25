@@ -399,7 +399,7 @@ export default function PhysicalStatusPage() {
                   {(w.exercises || []).map((ex, idx) => (
                     <div key={idx} style={{ padding: '7px 10px', borderRadius: 8, background: 'rgba(0, 14, 36, 0.72)', border: '1px solid rgba(36, 206, 255, 0.18)', fontSize: 12 }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}>
-                        <strong style={{ color: '#D5F8FF' }}>{ex.name}</strong>
+                        <strong style={{ color: 'var(--text-primary)' }}>{ex.name}</strong>
                         <span className="mono" style={{ color: '#38E5A9' }}>{ex.sets} × {ex.repsOrDuration}</span>
                       </div>
                       <div style={{ color: 'var(--text-muted)', marginTop: 2 }}>
