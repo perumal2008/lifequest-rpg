@@ -352,99 +352,13 @@ export default function HomeDashboardPage() {
         </div>
       ) : (
         <div className="lq-dual-dashboard">
-          {/* PANORAMIC SOLO LEVELING CHARACTER SHOWCASE + FLOATING HOLOGRAPHIC HUD */}
+          {/* TOP HERO ROW: Left Integrated Character + Character Level + Attributes + Today's Progress */}
           <section className="lq-rpg-stage" aria-label="Hunter Character Showcase">
-            {/* LEFT FLOATING HUD COLUMN: Level & XP + Attributes */}
-            <div className="lq-rpg-hud-col">
-              <div className="lq-rpg-hud-panel">
-                <div className="lq-dual-card-head" style={{ marginBottom: 8 }}>
-                  <span className="lq-dual-card-title">
-                    <Crown size={16} color="var(--primary-purple)" /> Character Level
-                  </span>
-                  <span className="badge badge-arcane">{stats?.rank || 'E-Rank'}</span>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 10 }}>
-                  <div
-                    style={{
-                      width: 48,
-                      height: 48,
-                      borderRadius: 12,
-                      display: 'grid',
-                      placeItems: 'center',
-                      background: 'linear-gradient(135deg, rgba(139, 92, 246, 0.34), rgba(34, 211, 238, 0.24))',
-                      border: '1px solid var(--glass-highlight-border)',
-                      boxShadow: 'var(--shadow-purple)',
-                      flexShrink: 0,
-                    }}
-                  >
-                    <Shield size={24} color="var(--text-accent-cyan)" />
-                  </div>
-                  <div>
-                    <div style={{ fontFamily: 'var(--font-hud)', fontSize: 26, fontWeight: 800, lineHeight: 1 }}>
-                      Lv. {level}
-                    </div>
-                    <div style={{ fontSize: 11.5, color: 'var(--text-secondary)', marginTop: 3 }}>
-                      Next level in {remainingXp.toLocaleString()} XP
-                    </div>
-                  </div>
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5, marginBottom: 5 }}>
-                  <span className="mono">XP {currentXp.toLocaleString()} / {xpForNext.toLocaleString()}</span>
-                  <strong className="mono">{xpPercent}%</strong>
-                </div>
-                <div className="lq-dual-xp-track">
-                  <div className="lq-dual-xp-fill" style={{ width: `${xpPercent}%` }} />
-                </div>
-              </div>
-
-              <div className="lq-rpg-hud-panel">
-                <div className="lq-dual-card-head" style={{ marginBottom: 8 }}>
-                  <span className="lq-dual-card-title">
-                    <Sparkles size={15} color="var(--cyan-accent)" /> Attributes
-                  </span>
-                  <Link to="/attributes" style={{ fontSize: 12, fontWeight: 600 }}>
-                    More <ChevronRight size={13} style={{ verticalAlign: 'middle' }} />
-                  </Link>
-                </div>
-                {topAttributes.length === 0 ? (
-                  <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                    No attribute assessments yet. <Link to="/attributes">Assess now</Link>
-                  </div>
-                ) : (
-                  <div style={{ display: 'grid', gap: 8 }}>
-                    {topAttributes.map((attr) => {
-                      const Icon = ATTR_ICONS[attr.attributeKey] || Target;
-                      const hasScore = typeof attr.currentScore === 'number';
-                      return (
-                        <div key={attr.attributeKey || attr.displayName}>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, marginBottom: 2 }}>
-                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--text-primary)' }}>
-                              <Icon size={13} color="var(--text-accent-cyan)" />
-                              {attr.displayName}
-                            </span>
-                            {hasScore ? (
-                              <strong className="mono" style={{ fontSize: 12 }}>{attr.currentScore}</strong>
-                            ) : (
-                              <Link to="/attributes" style={{ fontSize: 11, color: 'var(--text-muted)' }}>Unassessed</Link>
-                            )}
-                          </div>
-                          <div className="attr-bar-track">
-                            <div className="attr-bar-fill" style={{ width: `${hasScore ? Math.min(100, attr.currentScore) : 0}%` }} />
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* CENTER INTEGRATED CHARACTER FOCAL STAGE */}
+            {/* 1. Left Integrated Character Showcase */}
             <div className="lq-rpg-center-hero">
-              <div className="lq-rpg-aura-ring" aria-hidden="true" />
               <div className="lq-rpg-char-figure">
                 {performanceMode === 'high' ? (
-                  <div style={{ width: '100%', height: 330 }}>
+                  <div style={{ width: '100%', height: 235 }}>
                     <CharacterStage3DWrapper
                       gender={characterGender}
                       playerName={playerName}
@@ -461,12 +375,9 @@ export default function HomeDashboardPage() {
               </div>
 
               <div className="lq-rpg-char-controls">
-                <strong style={{ fontFamily: 'var(--font-display)', fontSize: 14, color: 'var(--text-primary)' }}>
+                <strong style={{ fontFamily: 'var(--font-display)', fontSize: 13.5, color: 'var(--text-primary)' }}>
                   {playerName}
                 </strong>
-                <span style={{ fontSize: 11.5, color: 'var(--text-accent-cyan)' }}>
-                  {stats?.primaryClassDisplay || stats?.rank || 'Hunter'}
-                </span>
                 <button
                   type="button"
                   className="btn btn-sm"
@@ -488,56 +399,113 @@ export default function HomeDashboardPage() {
               </div>
             </div>
 
-            {/* RIGHT FLOATING HUD COLUMN: Today's Progress + Skill Tree Progress */}
-            <div className="lq-rpg-hud-col">
-              <div className="lq-rpg-hud-panel">
-                <div className="lq-dual-card-head" style={{ marginBottom: 8 }}>
-                  <span className="lq-dual-card-title">
-                    <CalendarCheck size={16} color="var(--cyan-accent)" /> Today&apos;s Progress
-                  </span>
+            {/* 2. Character Level & XP Card */}
+            <div className="lq-dual-card" style={{ justifyContent: 'center' }}>
+              <div className="lq-dual-card-head">
+                <span className="lq-dual-card-title">
+                  <Crown size={16} color="var(--primary-purple)" /> Character Level
+                </span>
+                <span className="badge badge-arcane">{stats?.rank || 'E-Rank'}</span>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '4px 0' }}>
+                <div
+                  style={{
+                    width: 52,
+                    height: 52,
+                    borderRadius: 12,
+                    display: 'grid',
+                    placeItems: 'center',
+                    background: 'linear-gradient(135deg, rgba(147, 51, 234, 0.34), rgba(34, 211, 238, 0.24))',
+                    border: '1px solid var(--glass-highlight-border)',
+                    boxShadow: 'var(--shadow-purple)',
+                    flexShrink: 0,
+                  }}
+                >
+                  <Shield size={26} color="var(--text-accent-cyan)" />
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                  <CircularProgressRing percent={todayPercent} size={82} stroke={7} gradientId="todayRingGrad" />
-                  <div style={{ display: 'grid', gap: 6, fontSize: 12.5 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                      <CheckCircle2 size={14} color="#22C55E" />
-                      <span>{completedToday} Completed</span>
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                      <Target size={14} color="var(--cyan-accent)" />
-                      <span>{pendingToday} Pending</span>
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                      <AlertTriangle size={14} color="#EF4444" />
-                      <span>{missedToday} Missed</span>
-                    </div>
+                <div>
+                  <div style={{ fontFamily: 'var(--font-hud)', fontSize: 28, fontWeight: 800, lineHeight: 1 }}>
+                    Lv. {level}
+                  </div>
+                  <div style={{ fontSize: 11.5, color: 'var(--text-secondary)', marginTop: 4 }}>
+                    Next level in {remainingXp.toLocaleString()} XP
                   </div>
                 </div>
               </div>
-
-              <div className="lq-rpg-hud-panel">
-                <div className="lq-dual-card-head" style={{ marginBottom: 8 }}>
-                  <span className="lq-dual-card-title">
-                    <GitBranch size={16} color="var(--primary-purple)" /> Skill Tree Progress
-                  </span>
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5, marginBottom: 5 }}>
+                  <span className="mono">XP {currentXp.toLocaleString()} / {xpForNext.toLocaleString()}</span>
+                  <strong className="mono">{xpPercent}%</strong>
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                  <CircularProgressRing percent={skillSummary.percent} size={82} stroke={7} gradientId="skillRingGrad" />
-                  <div style={{ minWidth: 0 }}>
-                    <div style={{ fontWeight: 700, fontSize: 14, color: 'var(--text-primary)' }}>
-                      {skillSummary.name}
-                    </div>
-                    <div style={{ fontSize: 12, color: 'var(--text-secondary)', margin: '3px 0 8px' }}>
-                      {skillSummary.done} / {skillSummary.total} Skills Unlocked
-                    </div>
-                    <button
-                      type="button"
-                      className="lq-btn-rpg-primary"
-                      onClick={() => navigate('/skills')}
-                    >
-                      <span>View Tree</span>
-                      <ArrowRight size={13} />
-                    </button>
+                <div className="lq-dual-xp-track">
+                  <div className="lq-dual-xp-fill" style={{ width: `${xpPercent}%` }} />
+                </div>
+              </div>
+            </div>
+
+            {/* 3. Character Attributes Card */}
+            <div className="lq-dual-card">
+              <div className="lq-dual-card-head">
+                <span className="lq-dual-card-title">
+                  <Sparkles size={15} color="var(--cyan-accent)" /> Attributes
+                </span>
+                <Link to="/attributes" style={{ fontSize: 12, fontWeight: 600 }}>
+                  More <ChevronRight size={13} style={{ verticalAlign: 'middle' }} />
+                </Link>
+              </div>
+              {topAttributes.length === 0 ? (
+                <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                  No attribute assessments yet. <Link to="/attributes">Assess now</Link>
+                </div>
+              ) : (
+                <div style={{ display: 'grid', gap: 7 }}>
+                  {topAttributes.map((attr) => {
+                    const Icon = ATTR_ICONS[attr.attributeKey] || Target;
+                    const hasScore = typeof attr.currentScore === 'number';
+                    return (
+                      <div key={attr.attributeKey || attr.displayName}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, marginBottom: 2 }}>
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--text-primary)' }}>
+                            <Icon size={13} color="var(--text-accent-cyan)" />
+                            {attr.displayName}
+                          </span>
+                          {hasScore ? (
+                            <strong className="mono" style={{ fontSize: 12 }}>{attr.currentScore}</strong>
+                          ) : (
+                            <Link to="/attributes" style={{ fontSize: 11, color: 'var(--text-muted)' }}>Unassessed</Link>
+                          )}
+                        </div>
+                        <div className="attr-bar-track">
+                          <div className="attr-bar-fill" style={{ width: `${hasScore ? Math.min(100, attr.currentScore) : 0}%` }} />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* 4. Today's Progress Card */}
+            <div className="lq-dual-card" style={{ justifyContent: 'center' }}>
+              <div className="lq-dual-card-head">
+                <span className="lq-dual-card-title">
+                  <CalendarCheck size={16} color="var(--cyan-accent)" /> Today&apos;s Progress
+                </span>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                <CircularProgressRing percent={todayPercent} size={86} stroke={7} gradientId="todayRingGrad" />
+                <div style={{ display: 'grid', gap: 7, fontSize: 12.5 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <CheckCircle2 size={14} color="#22C55E" />
+                    <span>{completedToday} Completed</span>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <Target size={14} color="var(--cyan-accent)" />
+                    <span>{pendingToday} Pending</span>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <AlertTriangle size={14} color="#EF4444" />
+                    <span>{missedToday} Missed</span>
                   </div>
                 </div>
               </div>
@@ -686,8 +654,35 @@ export default function HomeDashboardPage() {
             </section>
           </div>
 
-          {/* BOTTOM ROW: Weekly Stats + Quick Access */}
-          <div className="lq-dual-mid-row">
+          {/* BOTTOM ROW: Skill Tree Progress + Weekly Stats + Quick Access (Exact 3-Card Reference Row) */}
+          <div className="lq-dual-bot-row">
+            <section className="lq-dual-card">
+              <div className="lq-dual-card-head">
+                <span className="lq-dual-card-title">
+                  <GitBranch size={16} color="var(--primary-purple)" /> Skill Tree Progress
+                </span>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                <CircularProgressRing percent={skillSummary.percent} size={84} stroke={7} gradientId="skillRingGrad" />
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <div style={{ fontWeight: 700, fontSize: 14.5, color: 'var(--text-primary)' }}>
+                    {skillSummary.name}
+                  </div>
+                  <div style={{ fontSize: 12, color: 'var(--text-secondary)', margin: '3px 0 8px' }}>
+                    {skillSummary.done} / {skillSummary.total} Skills Unlocked
+                  </div>
+                  <button
+                    type="button"
+                    className="lq-btn-rpg-primary"
+                    onClick={() => navigate('/skills')}
+                  >
+                    <span>View Tree</span>
+                    <ArrowRight size={13} />
+                  </button>
+                </div>
+              </div>
+            </section>
+
             <section className="lq-dual-card">
               <div className="lq-dual-card-head">
                 <span className="lq-dual-card-title">
