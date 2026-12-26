@@ -1,44 +1,54 @@
 import React from 'react';
-import { Bell, Menu } from 'lucide-react';
+import { Bell, Menu, Shield } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
-import CharacterAvatar from './CharacterAvatar';
-import LevelBadge from './LevelBadge';
 import ThemeToggle from './ThemeToggle';
-import XPProgressBar from './XPProgressBar';
 
 export default function MobileHeader({ stats, profileView, unreadNotifs = 0, onOpenDrawer }) {
-  const playerName = stats?.playerName || profileView?.profile?.playerName || 'Player';
-  const avatarUrl = profileView?.profile?.avatarUrl;
+  const playerName = stats?.playerName || profileView?.profile?.playerName || 'Hunter';
+  const level = stats?.level || 1;
+  const pct = Math.min(100, Math.max(0, stats?.levelProgressPercentage || 0));
 
   return (
     <header className="mobile-hud-header">
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}>
-        <button className="btn btn-sm" style={{ padding: 7 }} onClick={onOpenDrawer} aria-label="Open menu">
-          <Menu size={17} />
+      <div className="mobile-hud-left">
+        <button
+          type="button"
+          className="btn btn-sm mobile-icon-btn"
+          onClick={onOpenDrawer}
+          aria-label="Open menu"
+        >
+          <Menu size={18} />
         </button>
-        <CharacterAvatar avatarUrl={avatarUrl} playerName={playerName} size={38} />
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 3 }}>
-            <span style={{ fontWeight: 700, fontSize: 13.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-              {playerName}
-            </span>
-            <LevelBadge level={stats?.level || 1} rank={stats?.rank || 'Beginner'} compact />
-          </div>
-          <XPProgressBar
-            current={stats?.currentLevelXp || 0}
-            max={stats?.xpForNextLevel || 500}
-            percentage={stats?.levelProgressPercentage || 0}
-            compact
-          />
+
+        <NavLink to="/dashboard" className="mobile-brand-pill" aria-label="LIFEQUEST Home">
+          <Shield size={16} className="mobile-brand-shield" />
+          <span className="rpg-title mobile-brand-text">LIFEQUEST</span>
+        </NavLink>
+
+        <div className="mobile-user-meta">
+          <span className="mobile-user-name">{playerName}</span>
+          <span className="badge badge-gold mobile-lv-pill">Lv.{level}</span>
         </div>
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+      <div className="mobile-hud-right">
         <ThemeToggle />
-        <NavLink to="/notifications" className="btn btn-sm" style={{ padding: '7px 10px' }} aria-label="Notifications">
+        <NavLink
+          to="/notifications"
+          className="btn btn-sm mobile-icon-btn"
+          aria-label="Notifications"
+        >
           <Bell size={16} />
-          {unreadNotifs > 0 && <span className="badge badge-gold">{unreadNotifs}</span>}
+          {unreadNotifs > 0 && (
+            <span className="mobile-notif-dot" aria-label={`${unreadNotifs} unread`}>
+              {unreadNotifs > 9 ? '9+' : unreadNotifs}
+            </span>
+          )}
         </NavLink>
+      </div>
+
+      <div className="mobile-header-xp-line" aria-hidden="true">
+        <div className="mobile-header-xp-fill" style={{ width: `${pct}%` }} />
       </div>
     </header>
   );

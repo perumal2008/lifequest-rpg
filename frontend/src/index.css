@@ -1,9 +1,6 @@
-
-@media (max-width: 900px) {
-  .tnpsc-workspace-grid {
-    grid-template-columns: 1fr !important;
-  }
-  .desktop-only-palette {
-    display: none !important;
-  }
-}
+@import './styles/tokens.css';
+@import './styles/global.css';
+@import './styles/layout.css';
+@import './styles/components.css';
+@import './styles/loading.css';
+@import './styles/dualTheme.css';

@@ -654,3 +654,30 @@
 [data-theme='light'] .lq-dual-hero-caption {
   color: #F8FAFF;
 }
+
+/* ==================== LIGHT MODE MOBILE SHEET & MODAL READABILITY ==================== */
+[data-theme='light'] .tnpsc-palette-sheet-backdrop {
+  background: rgba(18, 48, 74, 0.45);
+}
+
+[data-theme='light'] .tnpsc-palette-sheet,
+[data-theme='light'] .modal-panel {
+  background: rgba(240, 248, 255, 0.96);
+  color: #12304A;
+  border-color: rgba(0, 119, 182, 0.28);
+}
+
+[data-theme='light'] .tnpsc-palette-num-btn {
+  color: #12304A !important;
+}
+
+[data-theme='light'] .mobile-brand-text,
+[data-theme='light'] .mobile-user-name {
+  color: #12304A;
+}
+
+[data-theme='light'] button:disabled,
+[data-theme='light'] .btn:disabled {
+  color: #71869A;
+  opacity: 0.78;
+}

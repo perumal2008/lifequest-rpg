@@ -91,6 +91,16 @@ export default function TnpscExamCentrePage() {
     loadOverview();
   }, []);
 
+  // Lock background scroll when mobile palette or submission modal is open
+  useEffect(() => {
+    if (showMobilePalette || showSubmitModal) {
+      const prev = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+      return () => { document.body.style.overflow = prev; };
+    }
+    return undefined;
+  }, [showMobilePalette, showSubmitModal]);
+
   // Countdown timer in EXAM mode
   useEffect(() => {
     if (view !== 'EXAM' || sessionData?.session?.mode !== 'EXAM' || sessionData?.session?.status !== 'IN_PROGRESS') {
@@ -552,26 +562,26 @@ export default function TnpscExamCentrePage() {
       {view === 'EXAM' && sessionData && currentQ && (
         <div style={{ display: 'grid', gap: 14 }}>
           {/* Exam Header */}
-          <div className="rpg-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          <div className="rpg-card tnpsc-exam-header">
+            <div className="tnpsc-exam-header-left">
               <button type="button" className="btn btn-sm" onClick={() => setView('LANDING')}>
                 <ArrowLeft size={14} /> Exit
               </button>
-              <div>
-                <strong style={{ fontSize: 15, color: 'var(--cyan-accent)' }}>{sessionData.session.title}</strong>
+              <div style={{ minWidth: 0 }}>
+                <strong style={{ fontSize: 14.5, color: 'var(--cyan-accent)', display: 'block', wordBreak: 'break-word' }}>{sessionData.session.title}</strong>
                 <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
                   Progress: {summaryCounts.answered}/{summaryCounts.total} Answered
                 </div>
               </div>
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <div className="tnpsc-exam-header-actions">
               {sessionData.session.mode === 'EXAM' ? (
                 <span className="badge badge-gold" style={{ fontSize: 13 }} data-testid="exam-timer">
                   <Clock size={14} /> {formatTimer(remainingSeconds)}
                 </span>
               ) : (
-                <span className="badge badge-cyan">Untimed Practice Mode</span>
+                <span className="badge badge-cyan">Untimed Practice</span>
               )}
 
               <button
@@ -580,10 +590,10 @@ export default function TnpscExamCentrePage() {
                 disabled={busy}
                 onClick={() => switchSessionLanguage(sessionData.session.language === 'TA' ? 'EN' : 'TA')}
               >
-                <Languages size={14} /> {sessionData.session.language === 'TA' ? 'Switch to English' : 'தமிழ்'}
+                <Languages size={14} /> {sessionData.session.language === 'TA' ? 'English' : 'தமிழ்'}
               </button>
 
-              <button type="button" className="btn btn-sm mobile-only" onClick={() => setShowMobilePalette((v) => !v)}>
+              <button type="button" className="btn btn-sm mobile-only" onClick={() => setShowMobilePalette(true)}>
                 Palette ({summaryCounts.answered}/{summaryCounts.total})
               </button>
 
@@ -660,8 +670,8 @@ export default function TnpscExamCentrePage() {
               )}
 
               {/* Bottom Question Controls */}
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, paddingTop: 8, borderTop: '1px solid var(--border-subtle)' }}>
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <div className="tnpsc-question-controls">
+                <div className="tnpsc-question-controls-group">
                   <button type="button" className="btn btn-sm" onClick={handleClearResponse}>
                     Clear Response
                   </button>
@@ -674,7 +684,7 @@ export default function TnpscExamCentrePage() {
                   </button>
                 </div>
 
-                <div style={{ display: 'flex', gap: 8 }}>
+                <div className="tnpsc-question-controls-group">
                   <button type="button" className="btn btn-sm" disabled={currentIdx === 0} onClick={() => goToQuestion(currentIdx - 1)}>
                     <ChevronLeft size={14} /> Previous
                   </button>
@@ -685,11 +695,11 @@ export default function TnpscExamCentrePage() {
               </div>
             </div>
 
-            {/* 5-State Question Palette */}
-            <div className={`rpg-card ${showMobilePalette ? '' : 'desktop-only-palette'}`} style={{ display: 'grid', gap: 12 }}>
+            {/* Desktop Question Palette (hidden on mobile <= 900px) */}
+            <div className="rpg-card tnpsc-palette-desktop" style={{ display: 'grid', gap: 12 }}>
               <strong style={{ fontSize: 14, color: 'var(--cyan-accent)' }}>Question Palette</strong>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 6, maxHeight: 340, overflowY: 'auto' }}>
+              <div className="tnpsc-palette-grid" style={{ maxHeight: 340, overflowY: 'auto' }}>
                 {questions.map((q, idx) => {
                   const st = answersMap[q.questionId]?.paletteStatus || 'NOT_VISITED';
                   const pal = PALETTE_STYLE[st] || PALETTE_STYLE.NOT_VISITED;
@@ -699,12 +709,8 @@ export default function TnpscExamCentrePage() {
                       key={q.questionId}
                       type="button"
                       onClick={() => goToQuestion(idx)}
+                      className="tnpsc-palette-num-btn"
                       style={{
-                        padding: '6px 0',
-                        borderRadius: 6,
-                        fontSize: 12,
-                        fontWeight: 600,
-                        cursor: 'pointer',
                         background: pal.bg,
                         border: isCurrent ? '2px solid #F59E0B' : `1px solid ${pal.border}`,
                         color: pal.color,
@@ -716,15 +722,78 @@ export default function TnpscExamCentrePage() {
                 })}
               </div>
 
-              <div style={{ display: 'grid', gap: 4, fontSize: 11.5, color: 'var(--text-secondary)', borderTop: '1px solid var(--border-subtle)', paddingTop: 8 }}>
-                <div>● Green: Answered</div>
-                <div>● Red: Not Answered</div>
-                <div>● Purple: Marked for Review</div>
-                <div>● Cyan: Answered & Marked</div>
-                <div>● Grey: Not Visited</div>
+              <div className="tnpsc-palette-legend">
+                <span><i style={{ background: '#10B981' }} /> Answered</span>
+                <span><i style={{ background: '#EF4444' }} /> Not Answered</span>
+                <span><i style={{ background: '#8B5CF6' }} /> Marked for Review</span>
+                <span><i style={{ background: '#06B6D4' }} /> Answered & Marked</span>
+                <span><i style={{ background: '#64748B' }} /> Not Visited</span>
               </div>
             </div>
           </div>
+
+          {/* Mobile Question Palette Bottom Sheet */}
+          {showMobilePalette && (
+            <div
+              className="tnpsc-palette-sheet-backdrop"
+              onClick={() => setShowMobilePalette(false)}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Question Palette"
+            >
+              <div className="tnpsc-palette-sheet" onClick={(e) => e.stopPropagation()}>
+                <div className="tnpsc-palette-sheet-head">
+                  <div>
+                    <strong style={{ fontSize: 15, color: 'var(--cyan-accent)' }}>Question Palette</strong>
+                    <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+                      {summaryCounts.answered}/{summaryCounts.total} Answered · {summaryCounts.marked} Marked
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    onClick={() => setShowMobilePalette(false)}
+                    aria-label="Close Question Palette"
+                  >
+                    Close
+                  </button>
+                </div>
+
+                <div className="tnpsc-palette-sheet-scroll">
+                  <div className="tnpsc-palette-grid">
+                    {questions.map((q, idx) => {
+                      const st = answersMap[q.questionId]?.paletteStatus || 'NOT_VISITED';
+                      const pal = PALETTE_STYLE[st] || PALETTE_STYLE.NOT_VISITED;
+                      const isCurrent = idx === currentIdx;
+                      return (
+                        <button
+                          key={q.questionId}
+                          type="button"
+                          onClick={() => goToQuestion(idx)}
+                          className="tnpsc-palette-num-btn"
+                          style={{
+                            background: pal.bg,
+                            border: isCurrent ? '2px solid #F59E0B' : `1px solid ${pal.border}`,
+                            color: pal.color,
+                          }}
+                        >
+                          {idx + 1}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="tnpsc-palette-legend" style={{ paddingTop: 10, borderTop: '1px solid var(--border-subtle)' }}>
+                  <span><i style={{ background: '#10B981' }} /> Answered</span>
+                  <span><i style={{ background: '#EF4444' }} /> Not Answered</span>
+                  <span><i style={{ background: '#8B5CF6' }} /> Marked for Review</span>
+                  <span><i style={{ background: '#06B6D4' }} /> Answered & Marked</span>
+                  <span><i style={{ background: '#64748B' }} /> Not Visited</span>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
