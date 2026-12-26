@@ -20,6 +20,7 @@ import AppShell from '../components/AppShell';
 import ConnectionError from '../components/loading/ConnectionError';
 import PageLoading from '../components/loading/PageLoading';
 import SkillTreeNode from '../components/SkillTreeNode';
+import SkillIntelligencePanel from '../components/SkillIntelligencePanel';
 import { useGameUi } from '../context/GameUiContext';
 import { useToast } from '../context/ToastContext';
 import { apiClient, extractErrorMessage } from '../services/apiClient';
@@ -940,83 +941,37 @@ export default function SkillTreesPage() {
         </div>
       )}
 
-      {selectedCustomNode && (
+      {selectedCustomNode && !editNodeForm && (
+        <SkillIntelligencePanel
+          sourceType="CUSTOM"
+          treeId={selectedTreeId}
+          refId={selectedCustomNode.nodeId}
+          onClose={() => setSelectedCustomNode(null)}
+          onProgressUpdated={loadAll}
+          onNavigateSkill={(prereq) => {
+            if (prereq.sourceType === 'CUSTOM') {
+              const tree = customTrees.find((t) => t.id === (prereq.treeId || selectedTreeId));
+              const found = tree?.branches?.flatMap((b) => b.nodes || []).find((n) => n.nodeId === prereq.codeOrNodeId);
+              if (found) setSelectedCustomNode(found);
+            }
+          }}
+          customActions={{
+            linkedMissionId: selectedCustomNode.linkedMissionId,
+            onAddToQuests: () => handleAddToQuests(selectedCustomNode),
+            onEdit: () => setEditNodeForm({ ...selectedCustomNode }),
+            onDelete: () => handleDeleteNode(selectedCustomNode.nodeId),
+          }}
+        />
+      )}
+
+      {selectedCustomNode && editNodeForm && (
         <div className="modal-backdrop" onClick={() => setSelectedCustomNode(null)}>
           <div className="modal-panel" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 560 }}>
             <div className="card-header">
               <h3 className="rpg-title" style={{ color: 'var(--cyan-accent)', margin: 0 }}>{selectedCustomNode.skillName}</h3>
               <button type="button" className="btn btn-sm" onClick={() => setSelectedCustomNode(null)}>Close</button>
             </div>
-            {!editNodeForm ? (
-              <div style={{ display: 'grid', gap: 10, fontSize: 13 }}>
-                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                  <span className="badge badge-cyan">{selectedCustomNode.status}</span>
-                  <span className="badge">{selectedCustomNode.difficulty}</span>
-                  <span className="badge badge-gold">+{selectedCustomNode.xpReward} XP</span>
-                  <span className="badge">{selectedCustomNode.estimatedDuration}</span>
-                </div>
-                <p style={{ margin: 0, color: 'var(--text-secondary)' }}>{selectedCustomNode.description}</p>
-                {selectedCustomNode.subskills?.length > 0 && (
-                  <div><strong>Subskills:</strong> {selectedCustomNode.subskills.join(', ')}</div>
-                )}
-                <div><strong>Practical Task:</strong> {selectedCustomNode.practicalTask || 'Practice & document work'}</div>
-                <div><strong>Completion Criteria:</strong> {selectedCustomNode.completionCriteria || 'Submit concrete evidence'}</div>
-                <div><strong>Prerequisites:</strong> {selectedCustomNode.prerequisites?.length ? selectedCustomNode.prerequisites.join(', ') : 'None'}</div>
-
-                <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', paddingTop: 6, borderTop: '1px solid var(--border-subtle)' }}>
-                  <select className="select" style={{ width: 150 }} value={questType} onChange={(e) => setQuestType(e.target.value)}>
-                    <option value="LEARNING">Learning Quest</option>
-                    <option value="PRACTICE">Practice Quest</option>
-                    <option value="REVISION">Revision Quest</option>
-                    <option value="PROJECT">Project Quest</option>
-                    <option value="ASSESSMENT">Assessment Quest</option>
-                  </select>
-                  <button
-                    type="button"
-                    className="btn btn-sm btn-arcane"
-                    disabled={submitting || Boolean(selectedCustomNode.linkedMissionId)}
-                    onClick={() => handleAddToQuests(selectedCustomNode)}
-                  >
-                    <BookOpen size={13} /> {selectedCustomNode.linkedMissionId ? 'Added to Quests' : 'Add to Quests'}
-                  </button>
-                  <button type="button" className="btn btn-sm" onClick={() => setEditNodeForm({ ...selectedCustomNode })}>
-                    <Edit3 size={13} /> Edit Node
-                  </button>
-                  <button type="button" className="btn btn-sm btn-danger" onClick={() => handleDeleteNode(selectedCustomNode.nodeId)}>
-                    <Trash2 size={13} /> Delete
-                  </button>
-                </div>
-
-                {selectedCustomNode.status === 'COMPLETED' || selectedCustomNode.status === 'MASTERED' ? (
-                  <div className="alert alert-success" style={{ margin: 0 }}>
-                    Completed! Proof: {selectedCustomNode.completionEvidence}
-                  </div>
-                ) : selectedCustomNode.status === 'LOCKED' ? (
-                  <div className="alert alert-warning" style={{ margin: 0 }}>
-                    Locked: Complete prerequisites ({selectedCustomNode.prerequisites.join(', ')}) first.
-                  </div>
-                ) : (
-                  <form onSubmit={handleCompleteCustomNode} style={{ display: 'grid', gap: 8, marginTop: 4 }}>
-                    <textarea
-                      className="textarea"
-                      required
-                      minLength={8}
-                      placeholder="Enter real completion evidence (min 8 chars: notes, code, quiz score, lab output)..."
-                      value={nodeEvidence}
-                      onChange={(e) => setNodeEvidence(e.target.value)}
-                    />
-                    <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12.5 }}>
-                      <input type="checkbox" checked={nodeMastered} onChange={(e) => setNodeMastered(e.target.checked)} />
-                      Mark as Mastered (all completion criteria fully satisfied)
-                    </label>
-                    <button type="submit" className="btn btn-cyan" disabled={submitting}>
-                      <ShieldCheck size={14} /> Complete Skill Node & Claim +{selectedCustomNode.xpReward} XP
-                    </button>
-                  </form>
-                )}
-              </div>
-            ) : (
-              <form onSubmit={handleUpdateNode} style={{ display: 'grid', gap: 8 }}>
+            <form onSubmit={handleUpdateNode} style={{ display: 'grid', gap: 8 }}>
                 <input className="input" required value={editNodeForm.skillName} onChange={(e) => setEditNodeForm({ ...editNodeForm, skillName: e.target.value })} placeholder="Skill name" />
                 <textarea className="textarea" value={editNodeForm.description || ''} onChange={(e) => setEditNodeForm({ ...editNodeForm, description: e.target.value })} placeholder="Description" />
                 <select className="select" value={editNodeForm.difficulty || 'BEGINNER'} onChange={(e) => setEditNodeForm({ ...editNodeForm, difficulty: e.target.value })}>
@@ -1032,7 +987,6 @@ export default function SkillTreesPage() {
                   <button type="submit" className="btn btn-cyan" disabled={submitting}>Save Node</button>
                 </div>
               </form>
-            )}
           </div>
         </div>
       )}
@@ -1152,46 +1106,22 @@ export default function SkillTreesPage() {
       )}
 
       {selectedSkill && (
-        <div className="modal-backdrop" onClick={() => setSelectedSkill(null)}>
-          <div className="modal-panel" onClick={(e) => e.stopPropagation()}>
-            <div className="card-header">
-              <h3 className="rpg-title" style={{ color: 'var(--gold-bright)' }}>{selectedSkill.name}</h3>
-              <button className="btn btn-sm" onClick={() => setSelectedSkill(null)}>Close</button>
-            </div>
-            <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 12 }}>
-              <div><strong>Prerequisites:</strong> {selectedSkill.prerequisites?.length ? selectedSkill.prerequisites.join(', ') : 'None'}</div>
-              <div style={{ marginTop: 4 }}><strong>Practical Challenge:</strong> {selectedSkill.practicalChallenge}</div>
-              <div style={{ marginTop: 4 }}><strong>Assessment Question:</strong> {selectedSkill.assessmentQuestion}</div>
-            </div>
-            {selectedSkill.status === 'UNLOCKED' ? (
-              <div className="alert alert-success">
-                Unlocked on {new Date(selectedSkill.unlockedAt).toLocaleString()} — Evidence: {selectedSkill.completionEvidence}
-              </div>
-            ) : !selectedSkill.prerequisitesMet ? (
-              <div className="alert alert-warning">
-                Locked: Unlock prerequisite skill(s) ({selectedSkill.prerequisites.join(', ')}) first.
-              </div>
-            ) : (
-              <form onSubmit={handleUnlock}>
-                <div className="form-field">
-                  <label>Practical Challenge Submission (min 10 chars)</label>
-                  <textarea className="textarea" value={challengeSubmission} onChange={(e) => setChallengeSubmission(e.target.value)} required minLength={10} />
-                </div>
-                <div className="form-field">
-                  <label>Assessment Answer (min 10 chars)</label>
-                  <textarea className="textarea" value={assessmentAnswer} onChange={(e) => setAssessmentAnswer(e.target.value)} required minLength={10} />
-                </div>
-                <div className="form-field">
-                  <label>Completion Evidence (repo/notes/test run)</label>
-                  <input className="input" value={completionEvidence} onChange={(e) => setCompletionEvidence(e.target.value)} required minLength={8} />
-                </div>
-                <button type="submit" className="btn btn-primary" disabled={submitting}>
-                  <ShieldCheck size={14} /> {submitting ? 'Verifying...' : 'Submit Assessment & Unlock'}
-                </button>
-              </form>
-            )}
-          </div>
-        </div>
+        <SkillIntelligencePanel
+          sourceType="STANDARD"
+          treeId={null}
+          refId={selectedSkill.code}
+          onClose={() => setSelectedSkill(null)}
+          onProgressUpdated={loadAll}
+          onNavigateSkill={(prereq) => {
+            if (prereq.sourceType === 'STANDARD') {
+              const found = skills.find((s) => s.code === prereq.codeOrNodeId);
+              setSelectedSkill(found || { code: prereq.codeOrNodeId, name: prereq.name });
+            }
+          }}
+          standardActions={{
+            onDelete: () => setDeleteDefaultSkillConfirm(selectedSkill),
+          }}
+        />
       )}
     </AppShell>
   );

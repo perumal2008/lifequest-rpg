@@ -37,6 +37,11 @@ app:
     model: ${AI_MODEL:gemini-2.0-flash}
     base-url: ${AI_BASE_URL:}
     timeout-ms: ${AI_TIMEOUT_MS:20000}
+  gemini:
+    enabled: ${GEMINI_ENABLED:false}
+    api-key: ${GEMINI_API_KEY:}
+    model: ${GEMINI_MODEL:gemini-2.0-flash}
+    timeout-ms: ${GEMINI_TIMEOUT_MS:20000}
   security:
     dev-return-reset-token: ${APP_DEV_RETURN_RESET_TOKEN:true}
     auth-rate-limit-per-minute: ${AUTH_RATE_LIMIT_PER_MINUTE:30}

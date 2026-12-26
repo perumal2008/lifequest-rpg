@@ -42,6 +42,7 @@ const ReadingQuestsPage = lazy(() => import('./pages/ReadingQuestsPage'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage'));
 const SkillTreesPage = lazy(() => import('./pages/SkillTreesPage'));
 const SplashPage = lazy(() => import('./pages/SplashPage'));
+const TnpscExamCentrePage = lazy(() => import('./pages/TnpscExamCentrePage'));
 const WeeklyMissionsPage = lazy(() => import('./pages/WeeklyMissionsPage'));
 const WorkoutsPage = lazy(() => import('./pages/WorkoutsPage'));
 
@@ -132,6 +133,7 @@ export default function App() {
                   <Route path="/career" element={<ProtectedRoute><CareerPage /></ProtectedRoute>} />
                   <Route path="/schedule" element={<ProtectedRoute><DailySchedulePage /></ProtectedRoute>} />
                   <Route path="/reading-quests" element={<ProtectedRoute><ReadingQuestsPage /></ProtectedRoute>} />
+                  <Route path="/tnpsc" element={<ProtectedRoute><TnpscExamCentrePage /></ProtectedRoute>} />
                   <Route path="/notifications" element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
                   <Route path="/settings" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
                   <Route path="/privacy" element={<ProtectedRoute><PrivacyExportPage /></ProtectedRoute>} />
