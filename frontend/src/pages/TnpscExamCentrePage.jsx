@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -732,8 +733,8 @@ export default function TnpscExamCentrePage() {
             </div>
           </div>
 
-          {/* Mobile Question Palette Bottom Sheet */}
-          {showMobilePalette && (
+          {/* Mobile Question Palette Bottom Sheet (portaled to body above bottom nav) */}
+          {showMobilePalette && createPortal(
             <div
               className="tnpsc-palette-sheet-backdrop"
               onClick={() => setShowMobilePalette(false)}
@@ -792,7 +793,8 @@ export default function TnpscExamCentrePage() {
                   <span><i style={{ background: '#64748B' }} /> Not Visited</span>
                 </div>
               </div>
-            </div>
+            </div>,
+            document.body
           )}
         </div>
       )}

@@ -681,3 +681,9 @@
   color: #71869A;
   opacity: 0.78;
 }
+
+[data-theme='light'] .rpg-slow-banner,
+[data-theme='light'] .rpg-slow-banner *,
+[data-theme='light'] .rpg-loading-title {
+  color: #12304A !important;
+}
