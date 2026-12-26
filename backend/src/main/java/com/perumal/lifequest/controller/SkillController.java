@@ -2,6 +2,7 @@ package com.perumal.lifequest.controller;
 
 import com.perumal.lifequest.common.ApiResponse;
 import com.perumal.lifequest.dto.RpgDtos;
+import com.perumal.lifequest.model.Enums;
 import com.perumal.lifequest.service.AuditLogService;
 import com.perumal.lifequest.service.SkillTreeService;
 import jakarta.validation.Valid;
@@ -44,5 +45,11 @@ public class SkillController {
     public ResponseEntity<ApiResponse<Map<String, Object>>> deleteDefaultSkill(@PathVariable String code) {
         return ResponseEntity.ok(ApiResponse.ok("Skill removed from your skill tree",
                 skillTreeService.deleteDefaultSkill(auditLogService.currentUserId(), code)));
+    }
+
+    @DeleteMapping("/trees/{treeCategory}")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> deleteDefaultTree(@PathVariable Enums.SkillTreeCategory treeCategory) {
+        return ResponseEntity.ok(ApiResponse.ok("Skill tree removed from your account",
+                skillTreeService.deleteDefaultTree(auditLogService.currentUserId(), treeCategory)));
     }
 }

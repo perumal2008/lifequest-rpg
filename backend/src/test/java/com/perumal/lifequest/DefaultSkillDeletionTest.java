@@ -87,4 +87,29 @@ public class DefaultSkillDeletionTest {
         // Global catalog record remains intact for other users
         assertThat(skillCatalogRepository.findByCode("DEF_TEST_1")).isPresent();
     }
+
+    @Test
+    void deletingEntireDefaultTreeRemovesCategoryForUserOnlyAndPreservesCatalog() throws Exception {
+        mockMvc.perform(delete("/api/skills/trees/KNOWLEDGE")
+                        .header("Authorization", "Bearer " + jwtToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.deleted").value(true))
+                .andExpect(jsonPath("$.data.treeCategory").value("KNOWLEDGE"));
+
+        // Verify KNOWLEDGE tree no longer appears in /api/skills/progress for this user
+        MvcResult progRes = mockMvc.perform(get("/api/skills/progress")
+                        .header("Authorization", "Bearer " + jwtToken))
+                .andExpect(status().isOk())
+                .andReturn();
+        Map<?, ?> progBody = objectMapper.readValue(progRes.getResponse().getContentAsString(), Map.class);
+        Map<?, ?> progData = (Map<?, ?>) progBody.get("data");
+        List<?> trees = (List<?>) progData.get("trees");
+        boolean knowledgeStillPresent = trees.stream()
+                .map(o -> (Map<?, ?>) o)
+                .anyMatch(m -> "KNOWLEDGE".equals(m.get("treeCategory")));
+        assertThat(knowledgeStillPresent).isFalse();
+
+        // Global catalog remains intact
+        assertThat(skillCatalogRepository.findByCode("DEF_TEST_1")).isPresent();
+    }
 }

@@ -125,6 +125,9 @@ public class SkillTreeService {
         Map<String, Map<String, Object>> byTree = new LinkedHashMap<>();
         for (Enums.SkillTreeCategory cat : Enums.SkillTreeCategory.values()) {
             List<SkillCatalog> treeSkills = activeCatalog.stream().filter(s -> s.getTreeCategory() == cat).toList();
+            if (treeSkills.isEmpty()) {
+                continue;
+            }
             long unlocked = treeSkills.stream().filter(s -> unlockedCodes.contains(s.getCode())).count();
             double pct = treeSkills.isEmpty() ? 0.0 : Math.round((unlocked * 1000.0) / treeSkills.size()) / 10.0;
             Map<String, Object> row = new LinkedHashMap<>();
@@ -228,6 +231,44 @@ public class SkillTreeService {
         result.put("code", skillCode);
         result.put("name", skill.getName());
         result.put("deleted", true);
+        result.put("progress", getProgressSummary(userId));
+        return result;
+    }
+
+    /** Marks every skill in a standard/default catalog tree as deleted for this user only, preserving global catalog and historical XP. */
+    public Map<String, Object> deleteDefaultTree(String userId, Enums.SkillTreeCategory category) {
+        List<SkillCatalog> treeSkills = getCatalog().stream()
+                .filter(s -> s.getTreeCategory() == category)
+                .toList();
+        if (treeSkills.isEmpty()) {
+            throw new BusinessException(HttpStatus.NOT_FOUND, "Skill tree not found: " + category);
+        }
+
+        Instant now = Instant.now();
+        int deletedCount = 0;
+        for (SkillCatalog skill : treeSkills) {
+            UserSkill userSkill = userSkillRepository.findByUserIdAndSkillCode(userId, skill.getCode())
+                    .orElseGet(UserSkill::new);
+            if (userSkill.getId() == null) {
+                userSkill.setUserId(userId);
+                userSkill.setSkillCode(skill.getCode());
+            }
+            if (!userSkill.isDeleted()) {
+                deletedCount++;
+            }
+            userSkill.setDeleted(true);
+            userSkill.setDeletedAt(now);
+            userSkillRepository.save(userSkill);
+        }
+
+        auditLogService.record(userId, "DEFAULT_TREE_DELETED", "user_skills", category.name(),
+                "Deleted default skill tree " + category.getDisplayName() + " (" + deletedCount + " skills) for user");
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("treeCategory", category.name());
+        result.put("displayName", category.getDisplayName());
+        result.put("deleted", true);
+        result.put("deletedSkillCount", deletedCount);
         result.put("progress", getProgressSummary(userId));
         return result;
     }

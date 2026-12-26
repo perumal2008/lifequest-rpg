@@ -837,3 +837,65 @@ html, body, #root {
     padding: 12px 10px;
   }
 }
+
+/* ==================== SKILL TREE CARD HOVER / FOCUS / MOBILE MENU ==================== */
+.skill-tree-card {
+  position: relative;
+  cursor: pointer;
+  transition: border-color 0.16s ease, transform 0.16s ease;
+}
+.skill-tree-card:hover {
+  border-color: var(--cyan-accent);
+}
+.tree-card-delete-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s ease;
+  z-index: 4;
+}
+.skill-tree-card:hover .tree-card-delete-btn,
+.skill-tree-card:focus-within .tree-card-delete-btn {
+  opacity: 1;
+  pointer-events: auto;
+}
+.tree-card-mobile-menu-wrap {
+  display: none;
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 6;
+}
+.tree-card-menu-trigger {
+  min-width: 40px;
+  min-height: 40px;
+  padding: 6px !important;
+}
+.tree-card-menu-dropdown {
+  position: absolute;
+  top: 44px;
+  right: 0;
+  min-width: 150px;
+  padding: 6px;
+  border-radius: 10px;
+  background: var(--bg-panel, #0B1228);
+  border: 1px solid var(--glass-border);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  z-index: 20;
+}
+
+@media (hover: none), (max-width: 900px) {
+  .tree-card-delete-btn {
+    display: none !important;
+  }
+  .tree-card-mobile-menu-wrap {
+    display: block;
+  }
+}
+
+[data-theme='light'] .tree-card-menu-dropdown {
+  background: rgba(240, 248, 255, 0.98);
+  border-color: rgba(0, 119, 182, 0.28);
+}

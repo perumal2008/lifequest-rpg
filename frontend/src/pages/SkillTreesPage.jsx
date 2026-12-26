@@ -7,6 +7,7 @@ import {
   Edit3,
   GitBranch,
   Layers,
+  MoreVertical,
   Plus,
   RefreshCw,
   RotateCcw,
@@ -83,6 +84,7 @@ export default function SkillTreesPage() {
   const [addNodeModal, setAddNodeModal] = useState(null);
   const [regenPreview, setRegenPreview] = useState(null);
   const [deleteConfirm, setDeleteConfirm] = useState(null);
+  const [openTreeMenuId, setOpenTreeMenuId] = useState(null);
   const [deleteDefaultSkillConfirm, setDeleteDefaultSkillConfirm] = useState(null);
   const [collapsedBranches, setCollapsedBranches] = useState({});
 
@@ -455,7 +457,20 @@ export default function SkillTreesPage() {
     }
   };
 
+  const openDeleteStandardTreeDialog = (tree) => {
+    setOpenTreeMenuId(null);
+    setDeleteConfirm({
+      isStandard: true,
+      treeCategory: tree.treeCategory,
+      treeName: tree.displayName || tree.treeCategory,
+      branchCount: 1,
+      nodeCount: tree.total || 0,
+      completedCount: tree.unlocked || 0,
+    });
+  };
+
   const openDeleteDialog = async (tree) => {
+    setOpenTreeMenuId(null);
     try {
       const res = await apiClient.delete(`/skill-trees/${tree.id}?confirmed=false`);
       setDeleteConfirm(res.data?.data || {
@@ -474,8 +489,12 @@ export default function SkillTreesPage() {
     if (!deleteConfirm) return;
     setSubmitting(true);
     try {
-      await apiClient.delete(`/skill-trees/${deleteConfirm.treeId}?confirmed=true`);
-      addToast(`Deleted "${deleteConfirm.treeName}". Historical XP & quests preserved.`, 'info');
+      if (deleteConfirm.isStandard) {
+        await apiClient.delete(`/skills/trees/${encodeURIComponent(deleteConfirm.treeCategory)}`);
+      } else {
+        await apiClient.delete(`/skill-trees/${deleteConfirm.treeId}?confirmed=true`);
+      }
+      addToast(`Deleted "${deleteConfirm.treeName}". Historical XP, achievements & quests preserved.`, 'info');
       setDeleteConfirm(null);
       setSelectedTreeId(null);
       await loadAll();
@@ -621,19 +640,70 @@ export default function SkillTreesPage() {
             </div>
           ) : (
             <>
-              <div className="tabs">
+              <div className="grid-3" style={{ gap: 10, marginBottom: 14 }}>
                 {customTrees.map((t) => {
                   const total = (t.branches || []).reduce((s, b) => s + (b.nodes || []).length, 0);
                   const done = (t.branches || []).reduce((s, b) => s + (b.nodes || []).filter((n) => n.status === 'COMPLETED' || n.status === 'MASTERED').length, 0);
+                  const isSelected = currentCustomTree?.id === t.id;
+                  const menuKey = `custom-${t.id}`;
                   return (
-                    <button
+                    <div
                       key={t.id}
-                      type="button"
-                      className={`tab-btn ${currentCustomTree?.id === t.id ? 'active' : ''}`}
-                      onClick={() => { setSelectedTreeId(t.id); setZoom(1); setPan({ x: 0, y: 0 }); }}
+                      className={`rpg-card skill-tree-card ${isSelected ? 'arcane-frame' : ''}`}
+                      onClick={() => { setSelectedTreeId(t.id); setZoom(1); setPan({ x: 0, y: 0 }); setOpenTreeMenuId(null); }}
                     >
-                      {t.name} ({done}/{total})
-                    </button>
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-danger tree-card-delete-btn"
+                        aria-label={`Delete Tree ${t.name}`}
+                        onClick={(e) => { e.stopPropagation(); openDeleteDialog(t); }}
+                      >
+                        <Trash2 size={13} /> Delete Tree
+                      </button>
+
+                      <div className="tree-card-mobile-menu-wrap" onClick={(e) => e.stopPropagation()}>
+                        <button
+                          type="button"
+                          className="btn btn-sm tree-card-menu-trigger"
+                          aria-label={`Manage ${t.name}`}
+                          aria-expanded={openTreeMenuId === menuKey}
+                          onClick={() => setOpenTreeMenuId((prev) => (prev === menuKey ? null : menuKey))}
+                        >
+                          <MoreVertical size={15} />
+                        </button>
+                        {openTreeMenuId === menuKey && (
+                          <div className="tree-card-menu-dropdown">
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-danger"
+                              style={{ width: '100%', justifyContent: 'flex-start' }}
+                              onClick={() => openDeleteDialog(t)}
+                            >
+                              <Trash2 size={13} /> Delete Tree
+                            </button>
+                          </div>
+                        )}
+                      </div>
+
+                      <div
+                        role="button"
+                        tabIndex={0}
+                        style={{ paddingRight: 44 }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            setSelectedTreeId(t.id);
+                          }
+                        }}
+                      >
+                        <strong style={{ fontSize: 14.5, color: isSelected ? 'var(--cyan-accent)' : 'var(--text-primary)' }}>
+                          {t.name}
+                        </strong>
+                        <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 4 }}>
+                          {done}/{total} skills completed · {t.branches?.length || 0} branches
+                        </div>
+                      </div>
+                    </div>
                   );
                 })}
               </div>
@@ -812,16 +882,70 @@ export default function SkillTreesPage() {
             </button>
           </div>
 
-          <div className="tabs">
-            {trees.map((t) => (
-              <button
-                key={t.treeCategory}
-                className={`tab-btn ${activeTree === t.treeCategory ? 'active' : ''}`}
-                onClick={() => { setActiveTree(t.treeCategory); setZoom(1); setPan({ x: 0, y: 0 }); }}
-              >
-                {t.displayName} ({t.unlocked}/{t.total})
-              </button>
-            ))}
+          <div className="grid-3" style={{ gap: 10, marginBottom: 14 }}>
+            {trees.map((t) => {
+              const isSelected = activeTree === t.treeCategory;
+              const menuKey = `std-${t.treeCategory}`;
+              return (
+                <div
+                  key={t.treeCategory}
+                  className={`rpg-card skill-tree-card ${isSelected ? 'arcane-frame' : ''}`}
+                  onClick={() => { setActiveTree(t.treeCategory); setZoom(1); setPan({ x: 0, y: 0 }); setOpenTreeMenuId(null); }}
+                >
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-danger tree-card-delete-btn"
+                    aria-label={`Delete Tree ${t.displayName}`}
+                    onClick={(e) => { e.stopPropagation(); openDeleteStandardTreeDialog(t); }}
+                  >
+                    <Trash2 size={13} /> Delete Tree
+                  </button>
+
+                  <div className="tree-card-mobile-menu-wrap" onClick={(e) => e.stopPropagation()}>
+                    <button
+                      type="button"
+                      className="btn btn-sm tree-card-menu-trigger"
+                      aria-label={`Manage ${t.displayName}`}
+                      aria-expanded={openTreeMenuId === menuKey}
+                      onClick={() => setOpenTreeMenuId((prev) => (prev === menuKey ? null : menuKey))}
+                    >
+                      <MoreVertical size={15} />
+                    </button>
+                    {openTreeMenuId === menuKey && (
+                      <div className="tree-card-menu-dropdown">
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-danger"
+                          style={{ width: '100%', justifyContent: 'flex-start' }}
+                          onClick={() => openDeleteStandardTreeDialog(t)}
+                        >
+                          <Trash2 size={13} /> Delete Tree
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    style={{ paddingRight: 44 }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setActiveTree(t.treeCategory);
+                      }
+                    }}
+                  >
+                    <strong style={{ fontSize: 14.5, color: isSelected ? 'var(--cyan-accent)' : 'var(--text-primary)' }}>
+                      {t.displayName}
+                    </strong>
+                    <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 4 }}>
+                      {t.unlocked}/{t.total} skills unlocked
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
           </div>
 
           <div className="rpg-card arcane-frame" style={{ overflow: 'hidden', marginBottom: 14 }}>
@@ -1071,11 +1195,13 @@ export default function SkillTreesPage() {
           <div className="modal-panel" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 460 }}>
             <h3 className="rpg-title" style={{ color: 'var(--red)', marginTop: 0 }}>Confirm Permanent Deletion</h3>
             <div style={{ fontSize: 13, color: 'var(--text-secondary)', display: 'grid', gap: 6, marginBottom: 12 }}>
-              <div><strong>Tree:</strong> {deleteConfirm.treeName}</div>
-              <div><strong>Branches:</strong> {deleteConfirm.branchCount} · <strong>Total Nodes:</strong> {deleteConfirm.nodeCount}</div>
-              <div><strong>Completed Nodes:</strong> {deleteConfirm.completedCount}</div>
+              <div><strong>Skill Tree:</strong> {deleteConfirm.treeName}</div>
+              <div><strong>Number of Skills:</strong> {deleteConfirm.nodeCount} skills</div>
+              {!deleteConfirm.isStandard && (
+                <div><strong>Branches:</strong> {deleteConfirm.branchCount} · <strong>Completed:</strong> {deleteConfirm.completedCount}</div>
+              )}
               <div className="alert alert-info" style={{ margin: '6px 0 0' }}>
-                Historical XP transactions, character level, and completed quests are <strong>100% preserved</strong>. Completed node summaries are archived in Skill Tree History.
+                Unrelated trees, historical XP transactions, achievements, and completed quests are <strong>100% preserved</strong>.
               </div>
             </div>
             <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>

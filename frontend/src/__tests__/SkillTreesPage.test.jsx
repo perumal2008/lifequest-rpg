@@ -162,4 +162,52 @@ describe('SkillTreesPage (AI & Custom Skill Trees)', () => {
       expect(delSpy).toHaveBeenCalledWith('/skills/KNOW_BASE_1');
     });
   });
+
+  it('supports card Delete Tree button with confirmation modal for entire tree', async () => {
+    mockSession();
+    let treesList = [SAMPLE_TREE];
+
+    vi.spyOn(apiClient, 'get').mockImplementation((url) => {
+      if (url.startsWith('/skill-trees')) {
+        return Promise.resolve({ data: { data: { trees: treesList, archivedTrees: [], history: [] } } });
+      }
+      if (url === '/skills') return Promise.resolve({ data: { data: [] } });
+      if (url === '/skills/progress') return Promise.resolve({ data: { data: { totalUnlocked: 0, totalSkills: 0, trees: [] } } });
+      if (url === '/player/dashboard-bootstrap') {
+        return Promise.resolve({
+          data: { data: { stats: { level: 1, rank: 'Beginner', totalXp: 0 }, profileView: { profile: { playerName: 'SkillTester' } } } },
+        });
+      }
+      return Promise.resolve({ data: { data: [] } });
+    });
+
+    const delSpy = vi.spyOn(apiClient, 'delete').mockImplementation(async (url) => {
+      if (url === '/skill-trees/tree-1?confirmed=false') {
+        return { data: { data: { treeId: 'tree-1', treeName: 'Japanese Language', branchCount: 1, nodeCount: 1, completedCount: 0 } } };
+      }
+      if (url === '/skill-trees/tree-1?confirmed=true') {
+        treesList = [];
+        return { data: { data: { deleted: true } } };
+      }
+      return { data: { data: {} } };
+    });
+
+    window.history.pushState({}, '', '/skills');
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /Delete Tree Japanese Language/i })).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Delete Tree Japanese Language/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/Confirm Permanent Deletion/i)).toBeInTheDocument();
+    });
+    expect(screen.getByText(/Number of Skills:/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Permanently Delete Tree/i }));
+    await waitFor(() => {
+      expect(delSpy).toHaveBeenCalledWith('/skill-trees/tree-1?confirmed=true');
+    });
+  });
 });
