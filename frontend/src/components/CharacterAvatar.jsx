@@ -1,5 +1,6 @@
 import React from 'react';
 import { Code2, Cpu, Crown, Flame, Shield, Swords } from 'lucide-react';
+import { useTheme } from '../context/ThemeContext';
 
 export const AVATAR_CRESTS = [
   { id: 'avatar3d:male', label: '3D Vanguard (Male)', accent: '#49B8FF', bg: 'linear-gradient(135deg, #132542, #080A12)', icon: Shield },
@@ -13,8 +14,14 @@ export const AVATAR_CRESTS = [
 ];
 
 export default function CharacterAvatar({ avatarUrl, playerName = 'Player', size = 56, onClick }) {
-  const isLightTheme =
+  let isLightTheme =
     typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme') === 'light';
+  try {
+    const themeCtx = useTheme();
+    if (themeCtx) isLightTheme = themeCtx.isLight;
+  } catch {
+    // fallback if rendered outside ThemeProvider in tests
+  }
   const crest = AVATAR_CRESTS.find((c) => c.id === avatarUrl);
   const isCustomImage =
     avatarUrl &&
