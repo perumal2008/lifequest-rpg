@@ -14,19 +14,20 @@ export default function PlayerHUD({
   pendingCount = 0,
   onSyncNow,
 }) {
-  const { isLight } = useTheme();
+  const { theme, isLight, isGreen } = useTheme();
   const playerName = stats?.playerName || profileView?.profile?.playerName || 'Hunter';
   const avatarUrl = profileView?.profile?.avatarUrl;
   const streak = Number(stats?.currentStreak ?? profileView?.profile?.currentStreak ?? 0);
   const gems = stats?.gems ?? profileView?.profile?.gems ?? null;
   const gold = stats?.gold ?? profileView?.profile?.gold ?? null;
+  const logoSrc = isGreen ? '/assets/logo-green.svg' : isLight ? '/assets/logo-light.svg' : '/assets/logo-dark.svg';
 
   return (
     <header className="lq-ref-header">
       {/* Left Brand Crest */}
       <NavLink to="/dashboard" className="lq-ref-brand" style={{ textDecoration: 'none' }}>
         <img
-          src={isLight ? '/assets/logo-light.svg' : '/assets/logo-dark.svg'}
+          src={logoSrc}
           alt="LIFEQUEST Real Life RPG"
           style={{ height: 42, width: 'auto', display: 'block' }}
         />

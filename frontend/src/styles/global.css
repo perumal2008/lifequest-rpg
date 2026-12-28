@@ -12,9 +12,9 @@ body {
   background-color: var(--bg-main);
   background-image:
     radial-gradient(ellipse at 48% 24%, rgba(139, 92, 246, 0.22), transparent 54%),
-    radial-gradient(circle at 18% 82%, rgba(34, 211, 238, 0.14), transparent 46%),
-    linear-gradient(135deg, rgba(5, 8, 22, 0.88) 0%, rgba(11, 18, 48, 0.78) 50%, rgba(16, 16, 58, 0.88) 100%),
-    url('/art/hunter-backdrop.jpg');
+    radial-gradient(circle at 18% 82%, rgba(24, 207, 255, 0.14), transparent 46%),
+    linear-gradient(135deg, rgba(5, 8, 23, 0.86) 0%, rgba(10, 18, 48, 0.72) 50%, rgba(16, 16, 58, 0.86) 100%),
+    url('/assets/themes/dark/background.jpg');
   background-size: 100% 100%, 100% 100%, 100% 100%, cover;
   background-position: center;
   background-attachment: fixed;
@@ -36,12 +36,24 @@ body {
 [data-theme='light'] body,
 html[data-theme='light'],
 html[data-theme='light'] body {
-  background-color: #EAF6FF;
+  background-color: #DCEEFF;
   background-image:
-    radial-gradient(ellipse at 52% 18%, rgba(255, 255, 255, 0.88), transparent 52%),
-    radial-gradient(circle at 16% 80%, rgba(125, 211, 252, 0.35), transparent 48%),
-    linear-gradient(135deg, rgba(234, 246, 255, 0.84) 0%, rgba(220, 238, 255, 0.78) 50%, rgba(244, 250, 255, 0.88) 100%),
-    url('/art/hunter-backdrop.jpg');
+    radial-gradient(ellipse at 52% 18%, rgba(255, 255, 255, 0.82), transparent 52%),
+    radial-gradient(circle at 16% 80%, rgba(86, 183, 255, 0.30), transparent 48%),
+    linear-gradient(135deg, rgba(220, 238, 255, 0.80) 0%, rgba(197, 226, 255, 0.72) 50%, rgba(239, 248, 255, 0.84) 100%),
+    url('/assets/themes/light/background.jpg');
+}
+
+[data-theme='green'] html,
+[data-theme='green'] body,
+html[data-theme='green'],
+html[data-theme='green'] body {
+  background-color: #061A14;
+  background-image:
+    radial-gradient(ellipse at 50% 22%, rgba(0, 214, 143, 0.20), transparent 54%),
+    radial-gradient(circle at 18% 82%, rgba(117, 255, 225, 0.12), transparent 48%),
+    linear-gradient(135deg, rgba(6, 26, 20, 0.86) 0%, rgba(11, 43, 32, 0.74) 50%, rgba(5, 37, 27, 0.88) 100%),
+    url('/assets/themes/green/background.jpg');
 }
 
 /* Smooth 300ms theme transitions across panels, headers, buttons, and borders */

@@ -41,6 +41,14 @@ describe('LIFEQUEST Dual-Theme RPG Interface (Shadow Awakening & Sky Glass Awake
     fireEvent.click(toggle);
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
     expect(localStorage.getItem('lifequest_theme')).toBe('dark');
+
+    fireEvent.click(screen.getByTestId('theme-btn-green'));
+    expect(document.documentElement.getAttribute('data-theme')).toBe('green');
+    expect(localStorage.getItem('lifequest_theme')).toBe('green');
+
+    fireEvent.click(screen.getByTestId('theme-btn-light'));
+    expect(document.documentElement.getAttribute('data-theme')).toBe('light');
+    expect(localStorage.getItem('lifequest_theme')).toBe('light');
   });
 
   it('renders redesigned DesktopSidebar navigation items and quote card', () => {

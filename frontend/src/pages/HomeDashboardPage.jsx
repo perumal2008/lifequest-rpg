@@ -32,6 +32,7 @@ import ConnectionError from '../components/loading/ConnectionError';
 import PageLoading from '../components/loading/PageLoading';
 import { useGameUi } from '../context/GameUiContext';
 import { useOffline } from '../context/OfflineContext';
+import { useTheme } from '../context/ThemeContext';
 import { useToast } from '../context/ToastContext';
 import { apiClient, extractErrorMessage } from '../services/apiClient';
 import { storage } from '../services/storage';
@@ -102,6 +103,7 @@ function CircularProgressRing({ percent = 0, size = 84, stroke = 7, gradientId =
 export default function HomeDashboardPage() {
   const navigate = useNavigate();
   const { isOnline } = useOffline();
+  const { theme } = useTheme();
   const { addToast } = useToast();
   const {
     refreshGameHud,
@@ -233,7 +235,8 @@ export default function HomeDashboardPage() {
   const xpPercent = Math.min(100, Math.round(stats?.levelProgressPercentage ?? ((currentXp / Math.max(1, xpForNext)) * 100)));
   const remainingXp = Math.max(0, xpForNext - currentXp);
   const playerName = stats?.playerName || profileView?.profile?.playerName || 'Hunter';
-  const artSrc = characterGender === 'female' ? '/art/hunter-female.jpg' : '/art/hunter-male.jpg';
+  const themeCharSrc = `/assets/themes/${theme === 'light' || theme === 'green' ? theme : 'dark'}/character.png`;
+  const artSrc = characterGender === 'female' ? '/art/hunter-female.jpg' : themeCharSrc;
 
   // Prioritize assessed attributes (numeric score) first, without inventing fake numbers
   const topAttributes = useMemo(() => {

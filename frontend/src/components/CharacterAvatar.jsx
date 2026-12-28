@@ -14,14 +14,16 @@ export const AVATAR_CRESTS = [
 ];
 
 export default function CharacterAvatar({ avatarUrl, playerName = 'Player', size = 56, onClick }) {
-  let isLightTheme =
-    typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme') === 'light';
+  let activeTheme =
+    (typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme')) || 'dark';
   try {
     const themeCtx = useTheme();
-    if (themeCtx) isLightTheme = themeCtx.isLight;
+    if (themeCtx?.theme) activeTheme = themeCtx.theme;
   } catch {
     // fallback if rendered outside ThemeProvider in tests
   }
+  const isLightTheme = activeTheme === 'light';
+  const isGreenTheme = activeTheme === 'green';
   const crest = AVATAR_CRESTS.find((c) => c.id === avatarUrl);
   const isCustomImage =
     avatarUrl &&
@@ -31,7 +33,7 @@ export default function CharacterAvatar({ avatarUrl, playerName = 'Player', size
 
   const defaultHunterAvatar = isLightTheme ? '/assets/avatar-hunter-light.png' : '/assets/avatar-hunter.png';
   const resolvedSrc = isCustomImage ? avatarUrl : defaultHunterAvatar;
-  const accent = crest?.accent || (isLightTheme ? '#0284C7' : '#A855F7');
+  const accent = crest?.accent || (isGreenTheme ? '#00D68F' : isLightTheme ? '#168BFF' : '#8B35FF');
 
   return (
     <div

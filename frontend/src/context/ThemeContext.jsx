@@ -3,10 +3,12 @@ import React, { createContext, useCallback, useContext, useEffect, useState } fr
 const THEME_STORAGE_KEY = 'lifequest_theme';
 const ThemeContext = createContext(null);
 
+const VALID_THEMES = ['dark', 'light', 'green'];
+
 function resolveInitialTheme() {
   try {
     const saved = localStorage.getItem(THEME_STORAGE_KEY);
-    if (saved === 'light' || saved === 'dark') return saved;
+    if (VALID_THEMES.includes(saved)) return saved;
   } catch {
     // ignore storage errors
   }
@@ -20,7 +22,7 @@ export function ThemeProvider({ children }) {
     if (typeof document === 'undefined') return;
     const root = document.documentElement;
     root.setAttribute('data-theme', nextTheme);
-    root.style.colorScheme = nextTheme;
+    root.style.colorScheme = nextTheme === 'light' ? 'light' : 'dark';
   }, []);
 
   useEffect(() => {
@@ -33,7 +35,7 @@ export function ThemeProvider({ children }) {
   }, [theme, applyThemeToDom]);
 
   const setTheme = useCallback((nextTheme) => {
-    setThemeState(nextTheme === 'light' ? 'light' : 'dark');
+    setThemeState(VALID_THEMES.includes(nextTheme) ? nextTheme : 'dark');
   }, []);
 
   const toggleTheme = useCallback(() => {
@@ -46,6 +48,7 @@ export function ThemeProvider({ children }) {
         theme,
         isDark: theme === 'dark',
         isLight: theme === 'light',
+        isGreen: theme === 'green',
         setTheme,
         toggleTheme,
       }}

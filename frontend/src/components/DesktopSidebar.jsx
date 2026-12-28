@@ -30,7 +30,8 @@ export default function DesktopSidebar({
   isOnline = true,
   onLogout,
 }) {
-  const { isLight } = useTheme();
+  const { isLight, isGreen } = useTheme();
+  const logoSrc = isGreen ? '/assets/logo-green.svg' : isLight ? '/assets/logo-light.svg' : '/assets/logo-dark.svg';
   const navItems = [
     { to: '/dashboard', label: 'Dashboard', icon: Home },
     { to: '/schedule', label: 'Schedule', icon: CalendarDays },
@@ -51,7 +52,7 @@ export default function DesktopSidebar({
       <div className="desktop-only" style={{ padding: collapsed ? '6px 4px 10px' : '4px 6px 12px', display: 'flex', justifyContent: collapsed ? 'center' : 'flex-start' }}>
         <NavLink to="/dashboard" style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }} aria-label="LIFEQUEST Home">
           <img
-            src={collapsed ? '/assets/crystal-emblem.svg' : isLight ? '/assets/logo-light.svg' : '/assets/logo-dark.svg'}
+            src={collapsed ? '/assets/crystal-emblem.svg' : logoSrc}
             alt="LIFEQUEST Real Life RPG"
             style={{ height: collapsed ? 34 : 38, width: 'auto', display: 'block' }}
           />
@@ -60,7 +61,7 @@ export default function DesktopSidebar({
 
       <div className="sidebar-mobile-head mobile-only">
         <img
-          src={isLight ? '/assets/logo-light.svg' : '/assets/logo-dark.svg'}
+          src={logoSrc}
           alt="LIFEQUEST Real Life RPG"
           style={{ height: 32, width: 'auto', display: 'block' }}
         />
