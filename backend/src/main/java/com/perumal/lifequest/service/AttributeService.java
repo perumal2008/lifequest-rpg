@@ -129,7 +129,7 @@ public class AttributeService {
         if (!toCreate.isEmpty()) {
             attributeRepository.saveAll(toCreate);
         }
-        return attributeRepository.findByUserIdAndDeletedFalseOrderByAttributeKeyAsc(userId);
+        return attributeRepository.findActiveByUserId(userId);
     }
 
     public List<CharacterAttribute> getDeletedForUser(String userId) {
