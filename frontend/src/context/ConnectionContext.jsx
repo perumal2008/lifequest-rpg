@@ -1,11 +1,19 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import {
   cancelActiveGetRequests,
   checkBackendHealth,
+  getConnectionMetrics,
   subscribeConnectionTelemetry,
 } from '../services/apiClient';
 
 const ConnectionContext = createContext(null);
+
+const BACKOFF_DELAYS_MS = [1000, 2000, 4000, 8000, 12000];
+
+function withJitter(ms) {
+  const factor = 0.85 + Math.random() * 0.3; // +-15% jitter
+  return Math.round(ms * factor);
+}
 
 export function ConnectionProvider({
   children,
@@ -19,11 +27,30 @@ export function ConnectionProvider({
     lastError: '',
     hasCancellableGet: false,
   });
+  const [connectionState, setConnectionState] = useState(() => {
+    if (typeof navigator !== 'undefined' && !navigator.onLine) return 'OFFLINE';
+    return autoCheck ? 'INITIALIZING' : 'CONNECTED';
+  });
+  const [retryAttempt, setRetryAttempt] = useState(0);
+  const [healthLatencyMs, setHealthLatencyMs] = useState(null);
   const [initialBootPending, setInitialBootPending] = useState(Boolean(autoCheck));
   const [initialBootVisible, setInitialBootVisible] = useState(false);
   const [dismissedSlowOverlay, setDismissedSlowOverlay] = useState(false);
   const [healthError, setHealthError] = useState('');
   const [retrying, setRetrying] = useState(false);
+
+  const abortRef = useRef(null);
+  const retryTimerRef = useRef(null);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      abortRef.current?.abort();
+      if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     const unsub = subscribeConnectionTelemetry((snap) => {
@@ -35,13 +62,100 @@ export function ConnectionProvider({
     return unsub;
   }, []);
 
+  const runHealthProbe = useCallback(async (attemptIndex = 0, force = false) => {
+    if (!mountedRef.current) return false;
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      setConnectionState('OFFLINE');
+      setHealthError('You appear to be offline.');
+      return false;
+    }
+
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    if (attemptIndex === 0) {
+      setConnectionState('CONNECTING');
+    } else {
+      setConnectionState('WAKING_UP');
+    }
+
+    try {
+      const res = await checkBackendHealth(force, controller.signal);
+      if (!mountedRef.current) return false;
+
+      setConnectionState('VERIFYING');
+      const dbStatus = res?.data?.data?.database;
+      const metrics = getConnectionMetrics();
+      if (metrics.lastHealthLatencyMs != null) {
+        setHealthLatencyMs(metrics.lastHealthLatencyMs);
+      }
+
+      if (dbStatus === 'DOWN' || dbStatus === 'DEGRADED') {
+        setConnectionState('DEGRADED');
+        setHealthError('Unable to connect to LIFEQUEST server.');
+        return false;
+      }
+
+      setConnectionState('CONNECTED');
+      setHealthError('');
+      setRetryAttempt(0);
+      setInitialBootPending(false);
+      setInitialBootVisible(false);
+      return true;
+    } catch (err) {
+      if (!mountedRef.current || err?.name === 'CanceledError' || err?.code === 'ERR_CANCELED') {
+        return false;
+      }
+      const status = err?.response?.status;
+      if (status && status >= 500 && status !== 502 && status !== 503 && status !== 504) {
+        setConnectionState('SERVER_ERROR');
+        setHealthError('Unable to connect to LIFEQUEST server.');
+      } else if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        setConnectionState('OFFLINE');
+        setHealthError('Unable to connect to LIFEQUEST server.');
+      } else {
+        setConnectionState('WAKING_UP');
+        setHealthError('Unable to connect to LIFEQUEST server.');
+      }
+      return false;
+    }
+  }, []);
+
+  const scheduleWithBackoff = useCallback((startAttempt = 0) => {
+    if (retryTimerRef.current) {
+      clearTimeout(retryTimerRef.current);
+      retryTimerRef.current = null;
+    }
+    const run = async (attempt) => {
+      if (!mountedRef.current) return;
+      setRetryAttempt(attempt);
+      const ok = await runHealthProbe(attempt, attempt > 0);
+      if (ok || !mountedRef.current) return;
+
+      if (attempt < BACKOFF_DELAYS_MS.length) {
+        const delay = withJitter(BACKOFF_DELAYS_MS[attempt]);
+        retryTimerRef.current = setTimeout(() => {
+          run(attempt + 1);
+        }, delay);
+      } else {
+        setConnectionState((prev) => (prev === 'OFFLINE' ? 'OFFLINE' : 'SERVER_ERROR'));
+      }
+    };
+    run(startAttempt);
+  }, [runHealthProbe]);
+
   // Online / Offline listeners
   useEffect(() => {
     const onOnline = () => {
       setHealthError('');
+      setConnectionState('CONNECTING');
       window.dispatchEvent(new CustomEvent('lifequest:retry-connection'));
+      scheduleWithBackoff(0);
     };
     const onOffline = () => {
+      if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
+      setConnectionState('OFFLINE');
       setTelemetry((prev) => ({ ...prev, status: 'offline', lastError: 'You appear to be offline.' }));
     };
     window.addEventListener('online', onOnline);
@@ -50,13 +164,14 @@ export function ConnectionProvider({
       window.removeEventListener('online', onOnline);
       window.removeEventListener('offline', onOffline);
     };
-  }, []);
+  }, [scheduleWithBackoff]);
 
-  // Single lightweight initial backend availability check (shows GlobalLoadingScreen ONLY if >300ms)
+  // Initial background check (shows GlobalLoadingScreen only if > 300ms)
   useEffect(() => {
     if (!autoCheck) {
       setInitialBootPending(false);
       setInitialBootVisible(false);
+      setConnectionState('CONNECTED');
       return undefined;
     }
     let active = true;
@@ -64,70 +179,84 @@ export function ConnectionProvider({
       if (active) setInitialBootVisible(true);
     }, 300);
 
-    checkBackendHealth()
-      .then(() => {
-        if (!active) return;
-        setHealthError('');
-        setInitialBootPending(false);
-        setInitialBootVisible(false);
-      })
-      .catch(() => {
-        if (!active) return;
-        setHealthError('Unable to connect to LIFEQUEST server.');
-        // Keep app usable after showing brief feedback or allow user to enter cached/offline mode
-      })
-      .finally(() => {
-        clearTimeout(showTimer);
-      });
+    scheduleWithBackoff(0);
 
     return () => {
       active = false;
       clearTimeout(showTimer);
+      if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
+      abortRef.current?.abort();
     };
-  }, [autoCheck]);
+  }, [autoCheck, scheduleWithBackoff]);
 
   const retryConnection = useCallback(async () => {
     setRetrying(true);
     setHealthError('');
+    if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
     try {
-      await checkBackendHealth(true);
-      setInitialBootPending(false);
-      setInitialBootVisible(false);
-      window.dispatchEvent(new CustomEvent('lifequest:retry-connection'));
-    } catch {
-      setHealthError('Unable to connect to LIFEQUEST server.');
+      const ok = await runHealthProbe(0, true);
+      if (ok) {
+        window.dispatchEvent(new CustomEvent('lifequest:retry-connection'));
+      } else {
+        scheduleWithBackoff(1);
+      }
     } finally {
-      setRetrying(false);
+      if (mountedRef.current) setRetrying(false);
+    }
+  }, [runHealthProbe, scheduleWithBackoff]);
+
+  const cancelPendingRequests = useCallback(() => {
+    cancelActiveGetRequests('Cancelled by user');
+  }, []);
+
+  const dismissSlowOverlay = useCallback(() => {
+    setDismissedSlowOverlay(true);
+  }, []);
+
+  const enterApp = useCallback(() => {
+    setInitialBootPending(false);
+    setInitialBootVisible(false);
+    setDismissedSlowOverlay(true);
+    if (retryTimerRef.current) {
+      clearTimeout(retryTimerRef.current);
+      retryTimerRef.current = null;
     }
   }, []);
 
-  const dismissInitialBoot = useCallback(() => {
-    setInitialBootPending(false);
-    setInitialBootVisible(false);
-  }, []);
-
-  const continueWaiting = useCallback(() => {
-    setDismissedSlowOverlay(true);
-  }, []);
-
-  const cancelGets = useCallback(() => {
-    cancelActiveGetRequests();
-    setDismissedSlowOverlay(true);
-  }, []);
+  const effectiveSlowPhase = telemetry.slowPhase;
+  const showGlobalLoading =
+    !dismissedSlowOverlay &&
+    (initialBootVisible ||
+      (telemetry.activeCount > 0 &&
+        (effectiveSlowPhase === 'subtle' ||
+          effectiveSlowPhase === 'warming' ||
+          effectiveSlowPhase === 'slow')));
 
   return (
     <ConnectionContext.Provider
       value={{
         ...telemetry,
+        telemetry,
+        connectionState,
+        retryAttempt,
+        maxRetries: BACKOFF_DELAYS_MS.length,
+        healthLatencyMs,
+        isConnected: connectionState === 'CONNECTED',
+        isWakingUp: connectionState === 'WAKING_UP' || connectionState === 'CONNECTING' || connectionState === 'INITIALIZING',
         initialBootPending,
         initialBootVisible,
+        showGlobalLoading,
+        slowPhase: effectiveSlowPhase,
+        dismissedSlowOverlay,
         healthError,
         retrying,
-        dismissedSlowOverlay,
         retryConnection,
-        dismissInitialBoot,
-        continueWaiting,
-        cancelGets,
+        continueWaiting: dismissSlowOverlay,
+        cancelGets: cancelPendingRequests,
+        dismissInitialBoot: enterApp,
+        enterApp,
+        cancelPendingRequests,
+        dismissSlowOverlay,
       }}
     >
       {children}

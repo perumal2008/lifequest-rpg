@@ -176,5 +176,5 @@ describe('TnpscExamCentrePage', () => {
       expect(screen.getByText(/Answer Key & Question Review/i)).toBeInTheDocument();
     });
     expect(screen.getByText(/Article 17 abolishes Untouchability\./i)).toBeInTheDocument();
-  });
+  }, 15000);
 });

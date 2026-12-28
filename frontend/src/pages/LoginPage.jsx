@@ -1,27 +1,46 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Shield } from 'lucide-react';
+import { RefreshCw, Shield } from 'lucide-react';
+import HunterConnectionStatus from '../components/HunterConnectionStatus';
 import PasswordInput from '../components/PasswordInput';
 import { useAuth } from '../context/AuthContext';
-import { extractErrorMessage } from '../services/apiClient';
+import { useConnection } from '../context/ConnectionContext';
+import { extractErrorMessage, isNetworkOrColdStartError } from '../services/apiClient';
 
 export default function LoginPage() {
   const { login, loading } = useAuth();
+  const conn = useConnection();
   const navigate = useNavigate();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [isTransientFailure, setIsTransientFailure] = useState(false);
+  const submittingRef = useRef(false);
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const attemptLogin = async () => {
+    if (submittingRef.current || loading) return;
+    submittingRef.current = true;
     setError('');
+    setIsTransientFailure(false);
     try {
       const auth = await login(email, password);
       navigate(auth.onboardingCompleted ? '/dashboard' : '/onboarding', { replace: true });
     } catch (err) {
+      const transient = isNetworkOrColdStartError(err);
+      setIsTransientFailure(transient);
       setError(extractErrorMessage(err));
+      if (transient) {
+        conn?.retryConnection?.();
+      }
+    } finally {
+      submittingRef.current = false;
     }
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    await attemptLogin();
   };
 
   return (
@@ -36,7 +55,7 @@ export default function LoginPage() {
       }}
     >
       <div className="rpg-card blue-frame" style={{ maxWidth: 430, width: '100%', padding: 26 }}>
-        <div style={{ textAlign: 'center', marginBottom: 20 }}>
+        <div style={{ textAlign: 'center', marginBottom: 16 }}>
           <div className="brand-crest" style={{ margin: '0 auto 12px', borderColor: 'rgba(54, 200, 255, 0.5)', color: '#36C8FF', background: 'rgba(54, 200, 255, 0.14)' }}>
             <Shield size={20} />
           </div>
@@ -46,7 +65,20 @@ export default function LoginPage() {
             Sync across Web & Android with the same progression account.
           </p>
         </div>
-        {error && <div className="alert alert-error">{error}</div>}
+
+        <HunterConnectionStatus />
+
+        {error && (
+          <div className={`alert ${isTransientFailure ? 'alert-warning' : 'alert-error'}`} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <span>{error}</span>
+            {isTransientFailure && (
+              <button type="button" className="btn btn-sm" onClick={attemptLogin} disabled={loading}>
+                <RefreshCw size={12} /> Retry Sign In
+              </button>
+            )}
+          </div>
+        )}
+
         <form onSubmit={handleSubmit}>
           <div className="form-field">
             <label htmlFor="login-email">Email</label>

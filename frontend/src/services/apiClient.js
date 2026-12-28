@@ -211,11 +211,39 @@ apiClient.delete = (url, config = {}) => guardMutation('delete', (u, _d, c) => r
 
 // Deduplicated single health probe (prevents spamming Render /health)
 let inFlightHealth = null;
-export function checkBackendHealth(force = false) {
+let firstBackendResponseMs = null;
+let lastHealthLatencyMs = null;
+
+export function getConnectionMetrics() {
+  return {
+    firstBackendResponseMs,
+    lastHealthLatencyMs,
+  };
+}
+
+export async function checkBackendHealth(force = false, signal = undefined) {
   if (inFlightHealth && !force) return inFlightHealth;
-  inFlightHealth = apiClient.get('/health', { timeout: 25000, skipDedupe: true }).finally(() => {
-    inFlightHealth = null;
-  });
+  const startedAt = Date.now();
+  inFlightHealth = apiClient
+    .get('/health/ready', { timeout: 15000, skipDedupe: true, signal })
+    .catch(async (err) => {
+      if (axios.isCancel(err)) throw err;
+      if (err?.response?.status === 404) {
+        return apiClient.get('/health', { timeout: 15000, skipDedupe: true, signal });
+      }
+      throw err;
+    })
+    .then((res) => {
+      const latency = Math.max(1, Date.now() - startedAt);
+      lastHealthLatencyMs = latency;
+      if (firstBackendResponseMs === null) {
+        firstBackendResponseMs = latency;
+      }
+      return res;
+    })
+    .finally(() => {
+      inFlightHealth = null;
+    });
   return inFlightHealth;
 }
 
@@ -293,20 +321,35 @@ apiClient.interceptors.response.use(
 
 export function extractErrorMessage(err, fallback = 'Operation failed') {
   if (axios.isCancel(err)) return 'Request cancelled.';
+  const status = err?.response?.status;
   const data = err?.response?.data;
   if (data?.errors && typeof data.errors === 'object') {
     const first = Object.values(data.errors)[0];
     if (first) return `${data.message || 'Validation failed'}: ${first}`;
   }
+  if (status === 401) {
+    return data?.message || 'Invalid email or password.';
+  }
+  if (status >= 500) {
+    return data?.message || 'LIFEQUEST server encountered an error. Please try again shortly.';
+  }
   if (data?.message) return data.message;
   if (typeof navigator !== 'undefined' && !navigator.onLine) {
-    return 'Unable to connect to LIFEQUEST server. You appear to be offline.';
+    return 'You appear to be offline. Waiting for internet connectivity.';
   }
   if (err?.code === 'ECONNABORTED' || err?.code === 'ETIMEDOUT') {
-    return 'Unable to connect to LIFEQUEST server — it may be waking up from sleep. Please retry in a few seconds.';
+    return 'Backend awakening detected — server is taking longer than usual. Please retry in a moment.';
   }
   if (err?.code === 'ERR_NETWORK' || err?.message === 'Network Error') {
-    return 'Unable to connect to LIFEQUEST server. It may be waking up or temporarily unavailable.';
+    return 'Unable to reach LIFEQUEST server right now. Automatic connection recovery is active.';
   }
   return err?.message || fallback;
+}
+
+export function isNetworkOrColdStartError(err) {
+  if (!err || axios.isCancel(err)) return false;
+  if (err.response) {
+    return err.response.status === 502 || err.response.status === 503 || err.response.status === 504;
+  }
+  return err.code === 'ECONNABORTED' || err.code === 'ETIMEDOUT' || err.code === 'ERR_NETWORK' || err.message === 'Network Error';
 }
