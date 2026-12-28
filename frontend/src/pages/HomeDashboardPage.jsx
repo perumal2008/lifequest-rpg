@@ -421,7 +421,7 @@ export default function HomeDashboardPage() {
                     flexShrink: 0,
                   }}
                 >
-                  <Shield size={26} color="var(--text-accent-cyan)" />
+                  <img src="/assets/crystal-emblem.svg" alt="Hunter Rank Emblem" style={{ width: 34, height: 34, display: 'block' }} />
                 </div>
                 <div>
                   <div style={{ fontFamily: 'var(--font-hud)', fontSize: 28, fontWeight: 800, lineHeight: 1 }}>

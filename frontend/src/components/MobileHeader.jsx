@@ -1,6 +1,7 @@
 import React from 'react';
-import { Bell, Menu, Shield } from 'lucide-react';
+import { Bell, Menu } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
+import CharacterAvatar from './CharacterAvatar';
 import ThemeToggle from './ThemeToggle';
 
 export default function MobileHeader({ stats, profileView, unreadNotifs = 0, onOpenDrawer }) {
@@ -21,14 +22,23 @@ export default function MobileHeader({ stats, profileView, unreadNotifs = 0, onO
         </button>
 
         <NavLink to="/dashboard" className="mobile-brand-pill" aria-label="LIFEQUEST Home">
-          <Shield size={16} className="mobile-brand-shield" />
+          <img
+            src="/assets/crystal-emblem.svg"
+            alt="LIFEQUEST"
+            style={{ width: 22, height: 22, display: 'block', flexShrink: 0 }}
+          />
           <span className="rpg-title mobile-brand-text">LIFEQUEST</span>
         </NavLink>
 
-        <div className="mobile-user-meta">
+        <NavLink to="/profile" className="mobile-user-meta" style={{ textDecoration: 'none' }}>
+          <CharacterAvatar
+            avatarUrl={profileView?.profile?.avatarUrl}
+            playerName={playerName}
+            size={24}
+          />
           <span className="mobile-user-name">{playerName}</span>
           <span className="badge badge-gold mobile-lv-pill">Lv.{level}</span>
-        </div>
+        </NavLink>
       </div>
 
       <div className="mobile-hud-right">

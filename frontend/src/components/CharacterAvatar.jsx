@@ -13,37 +13,45 @@ export const AVATAR_CRESTS = [
 ];
 
 export default function CharacterAvatar({ avatarUrl, playerName = 'Player', size = 56, onClick }) {
+  const isLightTheme =
+    typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme') === 'light';
   const crest = AVATAR_CRESTS.find((c) => c.id === avatarUrl);
-  const isCustomImage = avatarUrl && !avatarUrl.startsWith('crest:') && !avatarUrl.startsWith('avatar3d:') && (avatarUrl.startsWith('http') || avatarUrl.startsWith('data:image'));
-  const IconComp = crest?.icon || Shield;
-  const accent = crest?.accent || '#E8B84A';
+  const isCustomImage =
+    avatarUrl &&
+    !avatarUrl.startsWith('crest:') &&
+    !avatarUrl.startsWith('avatar3d:') &&
+    (avatarUrl.startsWith('http') || avatarUrl.startsWith('data:image') || avatarUrl.startsWith('/'));
+
+  const defaultHunterAvatar = isLightTheme ? '/assets/avatar-hunter-light.png' : '/assets/avatar-hunter.png';
+  const resolvedSrc = isCustomImage ? avatarUrl : defaultHunterAvatar;
+  const accent = crest?.accent || (isLightTheme ? '#0284C7' : '#A855F7');
 
   return (
     <div
       onClick={onClick}
       role={onClick ? 'button' : undefined}
       tabIndex={onClick ? 0 : undefined}
-      title={crest ? `${crest.label} Crest` : playerName}
+      title={crest ? `${crest.label} — ${playerName}` : playerName}
       style={{
         width: size,
         height: size,
-        borderRadius: Math.round(size * 0.26),
+        borderRadius: '50%',
         display: 'grid',
         placeItems: 'center',
-        background: crest ? crest.bg : 'linear-gradient(135deg, rgba(232,184,74,0.22), rgba(166,107,255,0.2))',
+        background: 'radial-gradient(circle, rgba(124,58,237,0.28), rgba(5,7,17,0.92))',
         border: `2px solid ${accent}`,
-        boxShadow: `0 0 18px ${accent}44`,
+        boxShadow: `0 0 18px ${accent}55`,
         overflow: 'hidden',
         flexShrink: 0,
         cursor: onClick ? 'pointer' : 'default',
         position: 'relative',
       }}
     >
-      {isCustomImage ? (
-        <img src={avatarUrl} alt={playerName} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-      ) : (
-        <IconComp size={Math.round(size * 0.48)} color={accent} />
-      )}
+      <img
+        src={resolvedSrc}
+        alt={`${playerName} Hunter Avatar`}
+        style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+      />
     </div>
   );
 }

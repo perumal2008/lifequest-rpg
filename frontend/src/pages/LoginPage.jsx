@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { RefreshCw, Shield } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import HunterConnectionStatus from '../components/HunterConnectionStatus';
 import PasswordInput from '../components/PasswordInput';
 import { useAuth } from '../context/AuthContext';
@@ -56,9 +56,11 @@ export default function LoginPage() {
     >
       <div className="rpg-card blue-frame" style={{ maxWidth: 430, width: '100%', padding: 26 }}>
         <div style={{ textAlign: 'center', marginBottom: 16 }}>
-          <div className="brand-crest" style={{ margin: '0 auto 12px', borderColor: 'rgba(54, 200, 255, 0.5)', color: '#36C8FF', background: 'rgba(54, 200, 255, 0.14)' }}>
-            <Shield size={20} />
-          </div>
+          <img
+            src="/assets/logo-dark.svg"
+            alt="LIFEQUEST Real Life RPG"
+            style={{ height: 48, width: 'auto', margin: '0 auto 12px', display: 'block' }}
+          />
           <span className="badge badge-cyan" style={{ marginBottom: 8 }}>[SYSTEM] HUNTER GATE</span>
           <h1 className="rpg-title" style={{ fontSize: 22, color: '#B8E7FF' }}>Player Sign In</h1>
           <p style={{ color: 'var(--text-secondary)', fontSize: 13, margin: '6px 0 0' }}>

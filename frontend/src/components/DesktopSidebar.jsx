@@ -1,5 +1,6 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
+import { useTheme } from '../context/ThemeContext';
 import {
   Award,
   BarChart3,
@@ -29,6 +30,7 @@ export default function DesktopSidebar({
   isOnline = true,
   onLogout,
 }) {
+  const { isLight } = useTheme();
   const navItems = [
     { to: '/dashboard', label: 'Dashboard', icon: Home },
     { to: '/schedule', label: 'Schedule', icon: CalendarDays },
@@ -46,8 +48,22 @@ export default function DesktopSidebar({
 
   return (
     <aside className={`desktop-sidebar ${collapsed ? 'collapsed' : ''} ${mobileOpen ? 'mobile-drawer-open' : ''}`}>
+      <div className="desktop-only" style={{ padding: collapsed ? '6px 4px 10px' : '4px 6px 12px', display: 'flex', justifyContent: collapsed ? 'center' : 'flex-start' }}>
+        <NavLink to="/dashboard" style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }} aria-label="LIFEQUEST Home">
+          <img
+            src={collapsed ? '/assets/crystal-emblem.svg' : isLight ? '/assets/logo-light.svg' : '/assets/logo-dark.svg'}
+            alt="LIFEQUEST Real Life RPG"
+            style={{ height: collapsed ? 34 : 38, width: 'auto', display: 'block' }}
+          />
+        </NavLink>
+      </div>
+
       <div className="sidebar-mobile-head mobile-only">
-        <span className="rpg-title" style={{ color: 'var(--text-accent-cyan)', fontSize: 15 }}>LIFEQUEST</span>
+        <img
+          src={isLight ? '/assets/logo-light.svg' : '/assets/logo-dark.svg'}
+          alt="LIFEQUEST Real Life RPG"
+          style={{ height: 32, width: 'auto', display: 'block' }}
+        />
         <button
           type="button"
           className="btn btn-sm"

@@ -1,6 +1,7 @@
 import React from 'react';
-import { Bell, Coins, Flame, Gem, RefreshCw, Shield, WifiOff } from 'lucide-react';
+import { Bell, Coins, Flame, Gem, RefreshCw, WifiOff } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
+import { useTheme } from '../context/ThemeContext';
 import CharacterAvatar from './CharacterAvatar';
 import ConnectionStatus from './loading/ConnectionStatus';
 import ThemeToggle from './ThemeToggle';
@@ -13,6 +14,7 @@ export default function PlayerHUD({
   pendingCount = 0,
   onSyncNow,
 }) {
+  const { isLight } = useTheme();
   const playerName = stats?.playerName || profileView?.profile?.playerName || 'Hunter';
   const avatarUrl = profileView?.profile?.avatarUrl;
   const streak = Number(stats?.currentStreak ?? profileView?.profile?.currentStreak ?? 0);
@@ -23,13 +25,11 @@ export default function PlayerHUD({
     <header className="lq-ref-header">
       {/* Left Brand Crest */}
       <NavLink to="/dashboard" className="lq-ref-brand" style={{ textDecoration: 'none' }}>
-        <div className="lq-ref-emblem">
-          <Shield size={22} strokeWidth={2.2} />
-        </div>
-        <div style={{ lineHeight: 1 }}>
-          <div className="lq-ref-brand-title">LIFEQUEST</div>
-          <div className="lq-ref-brand-sub">Real Life RPG</div>
-        </div>
+        <img
+          src={isLight ? '/assets/logo-light.svg' : '/assets/logo-dark.svg'}
+          alt="LIFEQUEST Real Life RPG"
+          style={{ height: 42, width: 'auto', display: 'block' }}
+        />
       </NavLink>
 
       {/* Center Welcome Message */}
