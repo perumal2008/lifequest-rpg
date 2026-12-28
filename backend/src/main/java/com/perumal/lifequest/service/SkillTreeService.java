@@ -27,17 +27,20 @@ public class SkillTreeService {
     private final XpLedgerService xpLedgerService;
     private final AchievementService achievementService;
     private final AuditLogService auditLogService;
+    private final AttributeService attributeService;
 
     public SkillTreeService(SkillCatalogRepository skillCatalogRepository,
                             UserSkillRepository userSkillRepository,
                             XpLedgerService xpLedgerService,
                             AchievementService achievementService,
-                            AuditLogService auditLogService) {
+                            AuditLogService auditLogService,
+                            AttributeService attributeService) {
         this.skillCatalogRepository = skillCatalogRepository;
         this.userSkillRepository = userSkillRepository;
         this.xpLedgerService = xpLedgerService;
         this.achievementService = achievementService;
         this.auditLogService = auditLogService;
+        this.attributeService = attributeService;
     }
 
     private static final long CATALOG_TTL_MS = 300_000L;
@@ -197,6 +200,15 @@ public class SkillTreeService {
                 "SKILL-" + userId + "-" + skillCode,
                 "Unlocked skill: " + skill.getName()
         );
+
+        if (skill.getTargetAttribute() != null) {
+            attributeService.awardProgressionFromCompletion(
+                    userId,
+                    skill.getTargetAttribute(),
+                    skill.getXpReward(),
+                    "Unlocked skill: " + skill.getName()
+            );
+        }
 
         var unlockedAchievements = achievementService.evaluateAndUnlock(userId);
         auditLogService.record(userId, "SKILL_UNLOCKED", "user_skills", userSkill.getId(),

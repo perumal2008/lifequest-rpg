@@ -9,5 +9,7 @@ import java.util.Optional;
 
 public interface CharacterAttributeRepository extends MongoRepository<CharacterAttribute, String> {
     List<CharacterAttribute> findByUserIdOrderByAttributeKeyAsc(String userId);
+    List<CharacterAttribute> findByUserIdAndDeletedFalseOrderByAttributeKeyAsc(String userId);
+    List<CharacterAttribute> findByUserIdAndDeletedTrueOrderByAttributeKeyAsc(String userId);
     Optional<CharacterAttribute> findByUserIdAndAttributeKey(String userId, Enums.AttributeKey key);
 }

@@ -466,22 +466,26 @@ export default function HomeDashboardPage() {
                     const Icon = ATTR_ICONS[attr.attributeKey] || Target;
                     const hasScore = typeof attr.currentScore === 'number';
                     return (
-                      <div key={attr.attributeKey || attr.displayName}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, marginBottom: 2 }}>
+                      <Link
+                        key={attr.attributeKey || attr.displayName}
+                        to={attr.attributeKey ? `/attributes?detail=${attr.attributeKey}` : '/attributes'}
+                        style={{ textDecoration: 'none', display: 'block' }}
+                      >
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, marginBottom: 2, gap: 6 }}>
                           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--text-primary)' }}>
                             <Icon size={13} color="var(--text-accent-cyan)" />
                             {attr.displayName}
                           </span>
                           {hasScore ? (
-                            <strong className="mono" style={{ fontSize: 12 }}>{attr.currentScore}</strong>
+                            <strong className="mono" style={{ fontSize: 12, color: 'var(--text-primary)' }}>{attr.currentScore}</strong>
                           ) : (
-                            <Link to="/attributes" style={{ fontSize: 11, color: 'var(--text-muted)' }}>Unassessed</Link>
+                            <span style={{ fontSize: 11, color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>Unassessed</span>
                           )}
                         </div>
                         <div className="attr-bar-track">
                           <div className="attr-bar-fill" style={{ width: `${hasScore ? Math.min(100, attr.currentScore) : 0}%` }} />
                         </div>
-                      </div>
+                      </Link>
                     );
                   })}
                 </div>

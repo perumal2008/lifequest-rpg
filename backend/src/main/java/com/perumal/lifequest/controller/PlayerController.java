@@ -84,6 +84,29 @@ public class PlayerController {
         return ResponseEntity.ok(ApiResponse.ok(attributeService.getAllForUser(auditLogService.currentUserId())));
     }
 
+    @GetMapping("/attributes/deleted")
+    public ResponseEntity<ApiResponse<List<CharacterAttribute>>> getDeletedAttributes() {
+        return ResponseEntity.ok(ApiResponse.ok(attributeService.getDeletedForUser(auditLogService.currentUserId())));
+    }
+
+    @GetMapping("/attributes/{key}/detail")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> getAttributeDetail(@PathVariable Enums.AttributeKey key) {
+        return ResponseEntity.ok(ApiResponse.ok(attributeService.getAttributeDetail(auditLogService.currentUserId(), key)));
+    }
+
+    @DeleteMapping("/attributes/{key}")
+    public ResponseEntity<ApiResponse<CharacterAttribute>> deleteAttribute(@PathVariable Enums.AttributeKey key) {
+        return ResponseEntity.ok(ApiResponse.ok("Attribute removed from active list",
+                attributeService.deleteAttribute(auditLogService.currentUserId(), key)));
+    }
+
+    @PostMapping("/attributes/restore")
+    public ResponseEntity<ApiResponse<CharacterAttribute>> restoreAttribute(@RequestBody Map<String, String> body) {
+        String rawKey = body != null ? body.get("attributeKey") : null;
+        return ResponseEntity.ok(ApiResponse.ok("Attribute restored",
+                attributeService.restoreAttribute(auditLogService.currentUserId(), rawKey)));
+    }
+
     @PostMapping("/attributes/{key}/assess")
     public ResponseEntity<ApiResponse<CharacterAttribute>> assessAttribute(@PathVariable Enums.AttributeKey key,
                                                                            @Valid @RequestBody RpgDtos.AttributeAssessmentRequest req) {

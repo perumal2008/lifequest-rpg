@@ -28,6 +28,9 @@ public class CharacterAttribute {
     private List<String> improvementMissions = new ArrayList<>();
     private String nextMilestone = "Submit initial practical assessment or project evidence";
     private PendingAiRecommendation pendingAiRecommendation;
+    private boolean deleted = false;
+    private Instant deletedAt;
+    private long attributeXp = 0L;
 
     public static class AttributeDelta {
         private Integer fromScore;
@@ -97,4 +100,27 @@ public class CharacterAttribute {
     public void setNextMilestone(String nextMilestone) { this.nextMilestone = nextMilestone; }
     public PendingAiRecommendation getPendingAiRecommendation() { return pendingAiRecommendation; }
     public void setPendingAiRecommendation(PendingAiRecommendation pendingAiRecommendation) { this.pendingAiRecommendation = pendingAiRecommendation; }
+    public boolean isDeleted() { return deleted; }
+    public void setDeleted(boolean deleted) { this.deleted = deleted; }
+    public Instant getDeletedAt() { return deletedAt; }
+    public void setDeletedAt(Instant deletedAt) { this.deletedAt = deletedAt; }
+    public long getAttributeXp() { return attributeXp; }
+    public void setAttributeXp(long attributeXp) { this.attributeXp = attributeXp; }
+
+    public int getAttributeLevel() {
+        int scoreLv = currentScore != null ? Math.max(1, (currentScore / 10) + 1) : 1;
+        int xpLv = 1 + (int) (Math.max(0L, attributeXp) / 100L);
+        return Math.max(scoreLv, xpLv);
+    }
+
+    public String getAttributeRank() {
+        if (currentScore == null && attributeXp <= 0) return "UNASSESSED";
+        int lv = getAttributeLevel();
+        if (lv >= 10) return "S-Rank";
+        if (lv >= 8) return "A-Rank";
+        if (lv >= 6) return "B-Rank";
+        if (lv >= 4) return "C-Rank";
+        if (lv >= 2) return "D-Rank";
+        return "E-Rank";
+    }
 }

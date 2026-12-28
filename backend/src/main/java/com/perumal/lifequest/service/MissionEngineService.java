@@ -49,6 +49,7 @@ public class MissionEngineService {
     private final SkillCatalogRepository skillCatalogRepository;
     private final UserSkillRepository userSkillRepository;
     private final ScheduleService scheduleService;
+    private final AttributeService attributeService;
 
     public MissionEngineService(MissionRepository missionRepository,
                                 MissionCompletionRepository completionRepository,
@@ -59,7 +60,8 @@ public class MissionEngineService {
                                 UserAccountRepository userAccountRepository,
                                 SkillCatalogRepository skillCatalogRepository,
                                 UserSkillRepository userSkillRepository,
-                                ScheduleService scheduleService) {
+                                ScheduleService scheduleService,
+                                AttributeService attributeService) {
         this.missionRepository = missionRepository;
         this.completionRepository = completionRepository;
         this.xpLedgerService = xpLedgerService;
@@ -70,6 +72,7 @@ public class MissionEngineService {
         this.skillCatalogRepository = skillCatalogRepository;
         this.userSkillRepository = userSkillRepository;
         this.scheduleService = scheduleService;
+        this.attributeService = attributeService;
     }
 
     public Page<Mission> listMissions(String userId, Enums.MissionCategory category, Enums.MissionStatus status, int page, int size) {
@@ -473,6 +476,15 @@ public class MissionEngineService {
                 progress.setCompletionEvidence(combinedEvidence);
                 userSkillRepository.save(progress);
             }
+        }
+
+        if (savedMission.getTargetAttribute() != null) {
+            attributeService.awardProgressionFromCompletion(
+                    userId,
+                    savedMission.getTargetAttribute(),
+                    savedMission.getXpReward(),
+                    "Completed mission: " + savedMission.getTitle()
+            );
         }
 
         var unlockedAchievements = achievementService.evaluateAndUnlock(userId);
