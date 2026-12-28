@@ -21,6 +21,11 @@ public class TnpscExamService {
     private final TnpscUserAnswerRepository answerRepository;
     private final TnpscExamResultRepository resultRepository;
     private final TnpscQuestionReportRepository reportRepository;
+    private final UserQuestionHistoryRepository historyRepository;
+    private final TopicPerformanceRepository topicPerformanceRepository;
+    private final UserAccountRepository userAccountRepository;
+    private final TnpscQuestionSelectionService selectionService;
+    private final GeminiQuestionService geminiQuestionService;
     private final XpLedgerService xpLedgerService;
     private final TnpscCatalogSeeder catalogSeeder;
 
@@ -31,6 +36,11 @@ public class TnpscExamService {
                             TnpscUserAnswerRepository answerRepository,
                             TnpscExamResultRepository resultRepository,
                             TnpscQuestionReportRepository reportRepository,
+                            UserQuestionHistoryRepository historyRepository,
+                            TopicPerformanceRepository topicPerformanceRepository,
+                            UserAccountRepository userAccountRepository,
+                            TnpscQuestionSelectionService selectionService,
+                            GeminiQuestionService geminiQuestionService,
                             XpLedgerService xpLedgerService,
                             TnpscCatalogSeeder catalogSeeder) {
         this.questionRepository = questionRepository;
@@ -40,6 +50,11 @@ public class TnpscExamService {
         this.answerRepository = answerRepository;
         this.resultRepository = resultRepository;
         this.reportRepository = reportRepository;
+        this.historyRepository = historyRepository;
+        this.topicPerformanceRepository = topicPerformanceRepository;
+        this.userAccountRepository = userAccountRepository;
+        this.selectionService = selectionService;
+        this.geminiQuestionService = geminiQuestionService;
         this.xpLedgerService = xpLedgerService;
         this.catalogSeeder = catalogSeeder;
     }
@@ -63,6 +78,8 @@ public class TnpscExamService {
         List<TnpscExamPaper> papers = paperRepository.findAllByOrderByExamGroupAscYearDesc();
         List<TnpscExamSession> activeSessions = sessionRepository.findByUserIdAndStatusOrderByStartedAtDesc(userId, "IN_PROGRESS");
         List<TnpscExamResult> recentResults = resultRepository.findByUserIdOrderByCreatedAtDesc(userId);
+        long verifiedPyqCount = questionRepository.countByExamGroupAndQuestionOriginAndLanguage("GROUP_4", "OFFICIAL_PREVIOUS_YEAR", "EN");
+        long verifiedPracticeCount = questionRepository.countByExamGroupAndQuestionOriginAndLanguage("GROUP_4", "VERIFIED_REFERENCE_QUESTION", "EN");
 
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("groups", groups);
@@ -70,10 +87,13 @@ public class TnpscExamService {
         out.put("papers", papers);
         out.put("activeSessions", activeSessions);
         out.put("recentResults", recentResults.stream().limit(10).toList());
+        out.put("verifiedPyqCount", verifiedPyqCount);
+        out.put("verifiedPracticeCount", verifiedPracticeCount);
         return out;
     }
 
     public List<TnpscExamPaper> getPapers(String examGroup, Integer year) {
+        ensureCatalogReady();
         List<TnpscExamPaper> list = (examGroup != null && !examGroup.isBlank())
                 ? paperRepository.findByExamGroupOrderByYearDesc(examGroup.trim().toUpperCase())
                 : paperRepository.findAllByOrderByExamGroupAscYearDesc();
@@ -84,10 +104,124 @@ public class TnpscExamService {
     }
 
     public Map<String, Object> getPaper(String id) {
+        ensureCatalogReady();
         TnpscExamPaper paper = paperRepository.findById(id)
                 .or(() -> paperRepository.findByPaperCode(id))
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "Paper not found"));
         return Map.of("paper", paper);
+    }
+
+    public Map<String, Object> getPreviousYearQuestions(String userId, String examGroup, Integer year, String subject, String topic, String language, int limit) {
+        ensureCatalogReady();
+        String normGroup = (examGroup != null && !examGroup.isBlank()) ? examGroup.trim().toUpperCase() : "GROUP_4";
+        String normLang = "TA".equalsIgnoreCase(language) ? "TA" : "EN";
+
+        List<TnpscQuestion> pyqs = questionRepository.findByExamGroupAndQuestionOriginAndLanguage(normGroup, "OFFICIAL_PREVIOUS_YEAR", normLang)
+                .stream()
+                .filter(q -> "SOURCE_VERIFIED".equals(q.getVerificationStatus()) || "ANSWER_KEY_VERIFIED".equals(q.getVerificationStatus()))
+                .filter(q -> year == null || year.equals(q.getYear()))
+                .filter(q -> subject == null || subject.isBlank() || subject.equalsIgnoreCase(q.getSubject()))
+                .filter(q -> topic == null || topic.isBlank() || (q.getTopic() != null && q.getTopic().toLowerCase().contains(topic.toLowerCase())))
+                .sorted(Comparator.comparing(TnpscQuestion::getYear, Comparator.nullsLast(Comparator.reverseOrder()))
+                        .thenComparing(TnpscQuestion::getOriginalQuestionNumber, Comparator.nullsLast(Comparator.naturalOrder())))
+                .limit(Math.max(1, Math.min(200, limit)))
+                .toList();
+
+        return Map.of(
+                "questions", pyqs,
+                "total", pyqs.size(),
+                "origin", "OFFICIAL_PREVIOUS_YEAR",
+                "notice", pyqs.isEmpty()
+                        ? "No verified official previous-year questions are imported for this filter yet. AI or practice questions are never disguised as official PYQs."
+                        : "Showing verified official previous-year questions with primary source provenance."
+        );
+    }
+
+    public Map<String, Object> getPracticeQuestions(String userId, String examGroup, String subject, String unit, String topic, String difficulty, String language, int count) {
+        ensureCatalogReady();
+        TnpscQuestionSelectionService.SelectionResult sel = selectionService.selectQuestions(
+                userId, examGroup, language, subject, unit, topic, null, difficulty,
+                Set.of("VERIFIED_REFERENCE_QUESTION", "AI_GENERATED", "MANUALLY_CREATED"),
+                Math.max(1, Math.min(50, count)), true
+        );
+        return Map.of(
+                "questions", sel.questions(),
+                "requestedCount", sel.requestedCount(),
+                "shortageCount", sel.shortageCount(),
+                "shortageMessage", sel.shortageMessage() != null ? sel.shortageMessage() : ""
+        );
+    }
+
+    @SuppressWarnings("unchecked")
+    public Map<String, Object> generateQuizSession(String userId, Map<String, Object> req) {
+        ensureCatalogReady();
+        String quizMode = req.get("quizMode") != null ? req.get("quizMode").toString().toUpperCase() : "TOPIC_PRACTICE";
+        String examGroup = req.get("examGroup") != null ? req.get("examGroup").toString().toUpperCase() : "GROUP_4";
+        String language = req.get("language") != null && "TA".equalsIgnoreCase(req.get("language").toString()) ? "TA" : "EN";
+        String subject = req.get("subject") != null ? req.get("subject").toString() : null;
+        String unit = req.get("unit") != null ? req.get("unit").toString() : null;
+        String topic = req.get("topic") != null ? req.get("topic").toString() : null;
+        String difficulty = req.get("difficulty") != null ? req.get("difficulty").toString() : "MEDIUM";
+        int count = req.get("count") instanceof Number n ? Math.max(1, Math.min(200, n.intValue())) : 10;
+
+        List<TnpscQuestion> chosen;
+        String sessionMode = "PRACTICE";
+        String title;
+        int durationMinutes = 0;
+
+        if ("AI_QUIZ".equals(quizMode)) {
+            Map<String, Object> aiRes = geminiQuestionService.generatePracticeBatch(
+                    userId, examGroup, subject != null ? subject : "General Studies",
+                    topic != null ? topic : "Indian Constitution & Governance",
+                    difficulty, language, Math.min(25, count)
+            );
+            chosen = (List<TnpscQuestion>) aiRes.get("questions");
+            title = "AI Topic Quiz: " + (topic != null ? topic : subject);
+        } else if ("PREVIOUS_YEAR".equals(quizMode)) {
+            Integer year = req.get("year") instanceof Number yn ? yn.intValue() : null;
+            List<TnpscQuestion> pyqs = (List<TnpscQuestion>) getPreviousYearQuestions(userId, examGroup, year, subject, topic, language, count).get("questions");
+            if (pyqs.isEmpty()) {
+                throw new BusinessException(HttpStatus.NOT_FOUND, "No verified official previous-year questions available for this filter.");
+            }
+            chosen = pyqs;
+            sessionMode = "EXAM".equalsIgnoreCase(String.valueOf(req.get("deliveryMode"))) ? "EXAM" : "PRACTICE";
+            durationMinutes = "EXAM".equals(sessionMode) ? Math.max(15, chosen.size()) : 0;
+            title = "Official PYQ" + (year != null ? " (" + year + ")" : "");
+        } else if ("WEAK_TOPICS".equals(quizMode)) {
+            List<TopicPerformance> weak = topicPerformanceRepository.findByUserIdOrderByWeaknessScoreDesc(userId);
+            String targetTopic = !weak.isEmpty() ? weak.get(0).getTopic() : topic;
+            TnpscQuestionSelectionService.SelectionResult sel = selectionService.selectQuestions(
+                    userId, examGroup, language, null, null, targetTopic, null, null,
+                    Set.of("VERIFIED_REFERENCE_QUESTION", "AI_GENERATED", "MANUALLY_CREATED"),
+                    count, true
+            );
+            chosen = sel.questions();
+            if (chosen.isEmpty()) {
+                throw new BusinessException(HttpStatus.NOT_FOUND, sel.shortageMessage() != null ? sel.shortageMessage() : "No unseen weak-topic questions found.");
+            }
+            title = "Weak Topic Practice" + (targetTopic != null ? ": " + targetTopic : "");
+        } else {
+            TnpscQuestionSelectionService.SelectionResult sel = selectionService.selectQuestions(
+                    userId, examGroup, language, subject, unit, topic, null, "ALL".equalsIgnoreCase(difficulty) ? null : difficulty,
+                    Set.of("VERIFIED_REFERENCE_QUESTION", "AI_GENERATED", "MANUALLY_CREATED"),
+                    count, true
+            );
+            chosen = sel.questions();
+            if (chosen.isEmpty()) {
+                throw new BusinessException(HttpStatus.NOT_FOUND, sel.shortageMessage() != null ? sel.shortageMessage() : "No unseen questions match this filter.");
+            }
+            title = "Topic Practice" + (topic != null ? ": " + topic : (subject != null ? ": " + subject : ""));
+        }
+
+        List<String> qIds = chosen.stream().map(TnpscQuestion::getQuestionId).toList();
+        Map<String, Object> sessionReq = new LinkedHashMap<>();
+        sessionReq.put("mode", sessionMode);
+        sessionReq.put("examGroup", examGroup);
+        sessionReq.put("language", language);
+        sessionReq.put("title", title);
+        sessionReq.put("durationMinutes", durationMinutes);
+        sessionReq.put("questionIds", qIds);
+        return createSession(userId, sessionReq);
     }
 
     public Map<String, Object> createSession(String userId, Map<String, Object> req) {
@@ -109,7 +243,21 @@ public class TnpscExamService {
             examGroup = paper.getExamGroup();
             title = paper.getTitle() + (mode.equals("PRACTICE") ? " (Practice)" : " (Mock Exam)");
             durationMinutes = mode.equals("EXAM") ? paper.getDurationMinutes() : 0;
-            questionIds.addAll(paper.getQuestionIds());
+            if (!paper.getQuestionIds().isEmpty()) {
+                questionIds.addAll(paper.getQuestionIds());
+            } else {
+                // Only load verified OFFICIAL_PREVIOUS_YEAR questions for this year!
+                List<TnpscQuestion> pyqs = questionRepository.findByExamGroupAndQuestionOriginAndLanguage(examGroup, "OFFICIAL_PREVIOUS_YEAR", language)
+                        .stream()
+                        .filter(q -> paper.getYear() != null && paper.getYear().equals(q.getYear()))
+                        .filter(q -> "SOURCE_VERIFIED".equals(q.getVerificationStatus()) || "ANSWER_KEY_VERIFIED".equals(q.getVerificationStatus()))
+                        .toList();
+                if (pyqs.isEmpty()) {
+                    throw new BusinessException(HttpStatus.NOT_FOUND,
+                            "No verified official previous-year questions are imported for " + paper.getTitle() + " yet.");
+                }
+                questionIds.addAll(pyqs.stream().map(TnpscQuestion::getQuestionId).toList());
+            }
         } else if (templateId != null && !templateId.isBlank()) {
             TnpscMockTemplate tpl = templateRepository.findById(templateId)
                     .or(() -> templateRepository.findByTemplateCode(templateId))
@@ -117,22 +265,22 @@ public class TnpscExamService {
             examGroup = tpl.getExamGroup();
             title = tpl.getTitle() + (mode.equals("PRACTICE") ? " (Practice)" : "");
             durationMinutes = mode.equals("EXAM") ? tpl.getDurationMinutes() : 0;
-            questionIds.addAll(pickQuestionIds(examGroup, tpl.getQuestionCount()));
+            questionIds.addAll(pickDistinctQuestionIds(userId, examGroup, language, tpl.getQuestionCount()));
         } else if (req.get("questionIds") instanceof List<?> customIds && !customIds.isEmpty()) {
             for (Object o : customIds) {
                 if (o != null) questionIds.add(o.toString());
             }
             title = req.get("title") != null ? req.get("title").toString() : "TNPSC Custom Practice";
-            durationMinutes = mode.equals("EXAM") ? 60 : 0;
+            durationMinutes = req.get("durationMinutes") instanceof Number dm ? dm.intValue() : (mode.equals("EXAM") ? 60 : 0);
         } else {
-            int count = req.get("questionCount") instanceof Number n ? Math.max(1, Math.min(200, n.intValue())) : 200;
-            title = "TNPSC " + examGroup.replace("_", " ") + (mode.equals("PRACTICE") ? " Practice" : " Full Mock Test");
-            durationMinutes = mode.equals("EXAM") ? 180 : 0;
-            questionIds.addAll(pickQuestionIds(examGroup, count));
+            int count = req.get("questionCount") instanceof Number n ? Math.max(1, Math.min(200, n.intValue())) : 25;
+            title = "TNPSC " + examGroup.replace("_", " ") + (mode.equals("PRACTICE") ? " Practice" : " Mock Test");
+            durationMinutes = mode.equals("EXAM") ? Math.max(15, count) : 0;
+            questionIds.addAll(pickDistinctQuestionIds(userId, examGroup, language, count));
         }
 
         if (questionIds.isEmpty()) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "No questions available for the selected configuration");
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "No distinct unseen questions available for the selected configuration.");
         }
 
         Instant now = Instant.now();
@@ -152,7 +300,6 @@ public class TnpscExamService {
         session.setStatus("IN_PROGRESS");
         session = sessionRepository.save(session);
 
-        // Pre-initialize answer palette records
         List<TnpscUserAnswer> answers = new ArrayList<>(questionIds.size());
         for (int i = 0; i < questionIds.size(); i++) {
             TnpscUserAnswer ans = new TnpscUserAnswer();
@@ -226,7 +373,6 @@ public class TnpscExamService {
         res.put("answer", ans);
         res.put("remainingSeconds", computeRemainingSeconds(session));
 
-        // In PRACTICE mode, return immediate verification & explanation
         if ("PRACTICE".equals(session.getMode()) && selectedIdx != null) {
             TnpscQuestion q = loadQuestionWithFallback(questionId, session.getLanguage());
             if (q != null) {
@@ -234,6 +380,7 @@ public class TnpscExamService {
                         "isCorrect", selectedIdx == q.getCorrectAnswerIndex(),
                         "correctAnswerIndex", q.getCorrectAnswerIndex(),
                         "explanation", q.getExplanation(),
+                        "hint", q.getHint() != null ? q.getHint() : "",
                         "optionExplanations", q.getOptionExplanations()
                 ));
             }
@@ -284,6 +431,127 @@ public class TnpscExamService {
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "TNPSC result not found"));
     }
 
+    public Map<String, Object> getPerformanceAnalytics(String userId) {
+        List<TopicPerformance> topics = topicPerformanceRepository.findByUserIdOrderByWeaknessScoreDesc(userId);
+        List<TnpscExamResult> results = resultRepository.findByUserIdOrderByCreatedAtDesc(userId);
+        List<UserQuestionHistory> history = historyRepository.findByUserIdOrderByLastServedAtDesc(userId);
+
+        List<TopicPerformance> weakTopics = topics.stream()
+                .filter(t -> t.getAccuracyPercent() < 70.0 || t.getIncorrectCount() > 0)
+                .limit(8)
+                .toList();
+
+        return Map.of(
+                "topicPerformance", topics,
+                "weakTopics", weakTopics,
+                "totalQuestionsPracticed", history.size(),
+                "totalQuizzesCompleted", results.size(),
+                "recentResults", results.stream().limit(10).toList()
+        );
+    }
+
+    public List<UserQuestionHistory> getQuestionHistory(String userId) {
+        return historyRepository.findByUserIdOrderByLastServedAtDesc(userId);
+    }
+
+    public Map<String, Object> adminImportQuestions(String userId, List<Map<String, Object>> items) {
+        requireAdmin(userId);
+        if (items == null || items.isEmpty()) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "Import batch cannot be empty");
+        }
+
+        int imported = 0;
+        int duplicatesSkipped = 0;
+        List<String> errors = new ArrayList<>();
+
+        for (int i = 0; i < items.size(); i++) {
+            Map<String, Object> item = items.get(i);
+            String origin = item.get("questionOrigin") != null ? item.get("questionOrigin").toString().toUpperCase() : "MANUALLY_CREATED";
+            String lang = item.get("language") != null && "TA".equalsIgnoreCase(item.get("language").toString()) ? "TA" : "EN";
+            String qText = item.get("questionText") != null ? item.get("questionText").toString().trim() : "";
+            String exp = item.get("explanation") != null ? item.get("explanation").toString().trim() : "";
+
+            if (qText.isEmpty() || exp.isEmpty()) {
+                errors.add("Row " + i + ": missing questionText or explanation");
+                continue;
+            }
+            if ("OFFICIAL_PREVIOUS_YEAR".equals(origin)) {
+                if (!(item.get("year") instanceof Number) || item.get("sourceReference") == null || item.get("sourceReference").toString().isBlank()) {
+                    errors.add("Row " + i + ": OFFICIAL_PREVIOUS_YEAR requires verifiable year and sourceReference");
+                    continue;
+                }
+            }
+
+            String fp = selectionService.computeFingerprint(qText);
+            if (questionRepository.findFirstByContentFingerprintAndLanguage(fp, lang).isPresent()) {
+                duplicatesSkipped++;
+                continue;
+            }
+
+            @SuppressWarnings("unchecked")
+            List<String> opts = item.get("options") instanceof List<?> raw ? raw.stream().map(Object::toString).toList() : List.of();
+            if (opts.size() != 4) {
+                errors.add("Row " + i + ": must have exactly 4 options");
+                continue;
+            }
+            int correctIdx = item.get("correctAnswerIndex") instanceof Number n ? n.intValue() : -1;
+            if (correctIdx < 0 || correctIdx > 3) {
+                errors.add("Row " + i + ": invalid correctAnswerIndex");
+                continue;
+            }
+
+            TnpscQuestion q = new TnpscQuestion();
+            q.setQuestionId(item.get("questionId") != null ? item.get("questionId").toString()
+                    : ("IMP-" + UUID.randomUUID().toString().substring(0, 10).toUpperCase()));
+            q.setExamGroup(item.getOrDefault("examGroup", "GROUP_4").toString().toUpperCase());
+            q.setSubject(item.getOrDefault("subject", "General Studies").toString());
+            q.setUnit(item.getOrDefault("unit", "General").toString());
+            q.setTopic(item.getOrDefault("topic", "General").toString());
+            q.setSubtopic(item.getOrDefault("subtopic", "General").toString());
+            q.setLearningObjective(item.getOrDefault("learningObjective", q.getTopic()).toString());
+            q.setLanguage(lang);
+            q.setQuestionText(qText);
+            q.setOptions(opts);
+            q.setCorrectAnswerIndex(correctIdx);
+            q.setExplanation(exp);
+            q.setQuestionOrigin(origin);
+            q.setSource(origin);
+            q.setVerificationStatus("OFFICIAL_PREVIOUS_YEAR".equals(origin) ? "SOURCE_VERIFIED" : "UNVERIFIED");
+            if (item.get("year") instanceof Number yr) q.setYear(yr.intValue());
+            if (item.get("paperCode") != null) q.setPaperCode(item.get("paperCode").toString());
+            if (item.get("originalQuestionNumber") instanceof Number qn) q.setOriginalQuestionNumber(qn.intValue());
+            if (item.get("sourceReference") != null) q.setSourceReference(item.get("sourceReference").toString());
+            if (item.get("pageNumber") instanceof Number pg) q.setPageNumber(pg.intValue());
+            q.setContentFingerprint(fp);
+            q.setSemanticSignature(selectionService.computeSemanticSignature(qText));
+            q.setCreatedAt(Instant.now());
+            questionRepository.save(q);
+            imported++;
+        }
+
+        return Map.of("imported", imported, "duplicatesSkipped", duplicatesSkipped, "errors", errors);
+    }
+
+    public TnpscQuestion adminVerifyQuestion(String userId, Map<String, Object> req) {
+        requireAdmin(userId);
+        String qid = req.get("questionId") != null ? req.get("questionId").toString() : "";
+        String lang = req.get("language") != null ? req.get("language").toString().toUpperCase() : "EN";
+        String status = req.get("verificationStatus") != null ? req.get("verificationStatus").toString().toUpperCase() : "ANSWER_KEY_VERIFIED";
+        TnpscQuestion q = questionRepository.findByQuestionIdAndLanguage(qid, lang)
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "Question not found"));
+        q.setVerificationStatus(status);
+        q.setVersion(q.getVersion() + 1);
+        return questionRepository.save(q);
+    }
+
+    private void requireAdmin(String userId) {
+        UserAccount acc = userAccountRepository.findById(userId)
+                .orElseThrow(() -> new BusinessException(HttpStatus.UNAUTHORIZED, "User not found"));
+        if (!"ADMIN".equalsIgnoreCase(acc.getRole()) && !"ROLE_ADMIN".equalsIgnoreCase(acc.getRole())) {
+            throw new BusinessException(HttpStatus.FORBIDDEN, "Administrator privileges required for question bank import/verification");
+        }
+    }
+
     public TnpscQuestionReport reportQuestion(String userId, Map<String, String> req) {
         TnpscQuestionReport report = new TnpscQuestionReport();
         report.setUserId(userId);
@@ -330,6 +598,8 @@ public class TnpscExamService {
 
         Map<String, int[]> subjStats = new LinkedHashMap<>();
         Map<String, int[]> topicStats = new LinkedHashMap<>();
+        Map<String, String> topicToSubj = new HashMap<>();
+        Map<String, String> topicToUnit = new HashMap<>();
         List<Map<String, Object>> reviewItems = new ArrayList<>();
 
         for (int i = 0; i < session.getQuestionIds().size(); i++) {
@@ -351,12 +621,20 @@ public class TnpscExamService {
                 status = "INCORRECT";
             }
 
-            int[] sArr = subjStats.computeIfAbsent(q.getSubject(), k -> new int[3]);
+            // Record user question history & topic performance
+            recordQuestionHistory(session.getUserId(), q, status, now);
+
+            String subj = q.getSubject() != null ? q.getSubject() : "General Studies";
+            String topic = q.getTopic() != null ? q.getTopic() : "General";
+            topicToSubj.putIfAbsent(topic, subj);
+            topicToUnit.putIfAbsent(topic, q.getUnit());
+
+            int[] sArr = subjStats.computeIfAbsent(subj, k -> new int[3]);
             sArr[0]++;
             if ("CORRECT".equals(status)) sArr[1]++;
             else if ("INCORRECT".equals(status)) sArr[2]++;
 
-            int[] tArr = topicStats.computeIfAbsent(q.getTopic(), k -> new int[3]);
+            int[] tArr = topicStats.computeIfAbsent(topic, k -> new int[3]);
             tArr[0]++;
             if ("CORRECT".equals(status)) tArr[1]++;
             else if ("INCORRECT".equals(status)) tArr[2]++;
@@ -364,20 +642,32 @@ public class TnpscExamService {
             Map<String, Object> rev = new LinkedHashMap<>();
             rev.put("index", i + 1);
             rev.put("questionId", qid);
-            rev.put("subject", q.getSubject());
-            rev.put("topic", q.getTopic());
+            rev.put("subject", subj);
+            rev.put("topic", topic);
+            rev.put("learningObjective", q.getLearningObjective());
+            rev.put("questionOrigin", q.getQuestionOrigin());
             rev.put("questionText", q.getQuestionText());
             rev.put("options", q.getOptions());
             rev.put("selectedOptionIndex", sel);
             rev.put("correctAnswerIndex", q.getCorrectAnswerIndex());
             rev.put("explanation", q.getExplanation());
+            rev.put("optionExplanations", q.getOptionExplanations());
             rev.put("status", status);
             reviewItems.add(rev);
         }
 
+        // Persist TopicPerformance updates
+        for (Map.Entry<String, int[]> e : topicStats.entrySet()) {
+            String topic = e.getKey();
+            int[] arr = e.getValue();
+            updateTopicPerformance(session.getUserId(), session.getExamGroup(),
+                    topicToSubj.getOrDefault(topic, "General Studies"),
+                    topicToUnit.get(topic), topic, arr[0], arr[1], arr[2], now);
+        }
+
         int total = session.getTotalQuestions();
         double accuracy = total > 0 ? Math.round((correct * 10000.0) / total) / 100.0 : 0.0;
-        double marks = correct * 1.5; // Standard TNPSC 1.5 marks per question (300 marks for 200 Qs)
+        double marks = correct * 1.5;
         long spentSec = session.getStartedAt() != null ? Math.max(1L, Duration.between(session.getStartedAt(), now).getSeconds()) : 0L;
 
         TnpscExamResult result = new TnpscExamResult();
@@ -408,10 +698,50 @@ public class TnpscExamService {
                 xp,
                 "Completed TNPSC " + session.getTitle() + " (" + correct + "/" + total + " correct)",
                 "TNPSC:" + session.getId(),
-                "TNPSC Mock Exam completed: " + session.getTitle()
+                "TNPSC Quiz completed: " + session.getTitle()
         );
 
         return result;
+    }
+
+    private void recordQuestionHistory(String userId, TnpscQuestion q, String status, Instant now) {
+        UserQuestionHistory hist = historyRepository.findByUserIdAndQuestionId(userId, q.getQuestionId())
+                .orElseGet(UserQuestionHistory::new);
+        hist.setUserId(userId);
+        hist.setQuestionId(q.getQuestionId());
+        hist.setContentFingerprint(selectionService.ensureFingerprint(q));
+        hist.setSemanticSignature(selectionService.ensureSemanticSignature(q));
+        hist.setSubject(q.getSubject());
+        hist.setTopic(q.getTopic());
+        hist.setLearningObjective(q.getLearningObjective());
+        hist.setLastServedAt(now);
+        if (!"UNANSWERED".equals(status)) {
+            hist.setAttempts(hist.getAttempts() + 1);
+            boolean ok = "CORRECT".equals(status);
+            if (ok) hist.setCorrectAttempts(hist.getCorrectAttempts() + 1);
+            hist.setLastCorrect(ok);
+        }
+        historyRepository.save(hist);
+    }
+
+    private void updateTopicPerformance(String userId, String examGroup, String subject, String unit, String topic,
+                                        int total, int correct, int incorrect, Instant now) {
+        TopicPerformance tp = topicPerformanceRepository
+                .findByUserIdAndExamGroupAndSubjectAndTopic(userId, examGroup, subject, topic)
+                .orElseGet(TopicPerformance::new);
+        tp.setUserId(userId);
+        tp.setExamGroup(examGroup);
+        tp.setSubject(subject);
+        tp.setUnit(unit);
+        tp.setTopic(topic);
+        tp.setAttempts(tp.getAttempts() + total);
+        tp.setCorrectCount(tp.getCorrectCount() + correct);
+        tp.setIncorrectCount(tp.getIncorrectCount() + incorrect);
+        double acc = tp.getAttempts() > 0 ? Math.round((tp.getCorrectCount() * 10000.0) / tp.getAttempts()) / 100.0 : 0.0;
+        tp.setAccuracyPercent(acc);
+        tp.setWeaknessScore(Math.max(0.0, 100.0 - acc) + (tp.getIncorrectCount() * 2.0));
+        tp.setLastAttemptedAt(now);
+        topicPerformanceRepository.save(tp);
     }
 
     private Map<String, Map<String, Object>> toBreakdownMap(Map<String, int[]> raw) {
@@ -440,15 +770,22 @@ public class TnpscExamService {
             qDto.put("index", i);
             qDto.put("questionId", q.getQuestionId());
             qDto.put("subject", q.getSubject());
+            qDto.put("unit", q.getUnit());
             qDto.put("topic", q.getTopic());
+            qDto.put("learningObjective", q.getLearningObjective());
             qDto.put("language", q.getLanguage());
             qDto.put("difficulty", q.getDifficulty());
+            qDto.put("questionOrigin", q.getQuestionOrigin());
+            qDto.put("verificationStatus", q.getVerificationStatus());
+            qDto.put("year", q.getYear());
+            qDto.put("originalQuestionNumber", q.getOriginalQuestionNumber());
             qDto.put("source", q.getSource());
             qDto.put("questionText", q.getQuestionText());
             qDto.put("options", q.getOptions());
             if (!hideKeys) {
                 qDto.put("correctAnswerIndex", q.getCorrectAnswerIndex());
                 qDto.put("explanation", q.getExplanation());
+                qDto.put("hint", q.getHint());
                 qDto.put("optionExplanations", q.getOptionExplanations());
             }
             sanitizedQuestions.add(qDto);
@@ -509,11 +846,20 @@ public class TnpscExamService {
                 .orElse(null);
     }
 
-    private List<String> pickQuestionIds(String examGroup, int targetCount) {
-        List<TnpscQuestion> pool = questionRepository.findByExamGroupAndLanguage(examGroup, "EN");
-        if (pool.isEmpty()) {
-            pool = questionRepository.findByExamGroupAndLanguage("GROUP_4", "EN");
+    private List<String> pickDistinctQuestionIds(String userId, String examGroup, String language, int targetCount) {
+        TnpscQuestionSelectionService.SelectionResult sel = selectionService.selectQuestions(
+                userId, examGroup, language, null, null, null, null, null,
+                Set.of("VERIFIED_REFERENCE_QUESTION", "OFFICIAL_PREVIOUS_YEAR", "AI_GENERATED", "MANUALLY_CREATED"),
+                targetCount, false
+        );
+        if (!sel.questions().isEmpty()) {
+            return sel.questions().stream().map(TnpscQuestion::getQuestionId).toList();
         }
-        return pool.stream().limit(targetCount).map(TnpscQuestion::getQuestionId).toList();
+        TnpscQuestionSelectionService.SelectionResult fallback = selectionService.selectQuestions(
+                userId, "GROUP_4", language, null, null, null, null, null,
+                Set.of("VERIFIED_REFERENCE_QUESTION", "OFFICIAL_PREVIOUS_YEAR", "AI_GENERATED", "MANUALLY_CREATED"),
+                targetCount, false
+        );
+        return fallback.questions().stream().map(TnpscQuestion::getQuestionId).toList();
     }
 }

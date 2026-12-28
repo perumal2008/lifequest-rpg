@@ -56,12 +56,15 @@ export default function TnpscExamCentrePage() {
   const [paperLangMap, setPaperLangMap] = useState({});
   const [mockLang, setMockLang] = useState('EN');
 
-  // AI Practice Generator
-  const [aiTopic, setAiTopic] = useState('Indian Polity');
+  // Syllabus, AI & Weak Topic state
+  const [syllabus, setSyllabus] = useState(null);
+  const [performance, setPerformance] = useState(null);
+  const [aiTopic, setAiTopic] = useState('Indus Valley Civilization');
   const [aiSubject, setAiSubject] = useState('General Studies');
   const [aiDifficulty, setAiDifficulty] = useState('MEDIUM');
   const [aiLanguage, setAiLanguage] = useState('EN');
-  const [aiCount, setAiCount] = useState(5);
+  const [aiCount, setAiCount] = useState(10);
+  const [quizGenError, setQuizGenError] = useState('');
 
   // Active Session state
   const [sessionData, setSessionData] = useState(null);
@@ -79,8 +82,14 @@ export default function TnpscExamCentrePage() {
     setLoading(true);
     setError('');
     try {
-      const res = await apiClient.get('/tnpsc/exams');
-      setOverview(res.data);
+      const [examRes, sylRes, perfRes] = await Promise.all([
+        apiClient.get('/tnpsc/exams'),
+        apiClient.get('/tnpsc/syllabus').catch(() => ({ data: null })),
+        apiClient.get('/tnpsc/performance').catch(() => ({ data: null })),
+      ]);
+      setOverview(examRes.data);
+      if (sylRes?.data) setSyllabus(sylRes.data);
+      if (perfRes?.data) setPerformance(perfRes.data);
     } catch (err) {
       setError(extractErrorMessage(err));
     } finally {
@@ -157,36 +166,37 @@ export default function TnpscExamCentrePage() {
     }
   };
 
-  const handleGenerateAiPractice = async (e) => {
-    e.preventDefault();
+  const startGeneratedQuiz = async (quizMode, overrides = {}) => {
     setBusy(true);
+    setQuizGenError('');
     try {
-      const genRes = await apiClient.post('/tnpsc/practice/generate', {
+      const res = await apiClient.post('/tnpsc/quiz/generate', {
+        quizMode,
         examGroup: activeGroup,
-        subject: aiSubject,
-        topic: aiTopic,
+        subject: overrides.subject ?? aiSubject,
+        topic: overrides.topic ?? aiTopic,
         difficulty: aiDifficulty,
         language: aiLanguage,
         count: Number(aiCount),
       });
-      const qs = genRes.data?.questions || [];
-      if (!qs.length) {
-        addToast('No practice questions generated.', 'error');
-        return;
-      }
-      addToast(genRes.data?.notice || 'Practice batch ready.', 'info');
-      await startSession({
-        mode: 'PRACTICE',
-        examGroup: activeGroup,
-        language: aiLanguage,
-        title: `AI Practice: ${aiTopic}`,
-        questionIds: qs.map((q) => q.questionId),
-      });
+      setSessionData(res.data);
+      setCurrentIdx(res.data.session?.currentQuestionIndex || 0);
+      setRemainingSeconds(res.data.remainingSeconds || 0);
+      setPracticeFeedback(null);
+      setShowSubmitModal(false);
+      setView('EXAM');
     } catch (err) {
-      addToast(extractErrorMessage(err), 'error');
+      const msg = extractErrorMessage(err);
+      setQuizGenError(msg);
+      addToast(msg, 'error');
     } finally {
       setBusy(false);
     }
+  };
+
+  const handleGenerateAiPractice = async (e) => {
+    e.preventDefault();
+    await startGeneratedQuiz('AI_QUIZ');
   };
 
   const switchSessionLanguage = async (lang) => {
@@ -508,35 +518,104 @@ export default function TnpscExamCentrePage() {
             </div>
           </div>
 
-          {/* Gemini AI Topic Practice Generator */}
+          {/* Topic-Wise Practice & Gemini AI Quiz Generator */}
           <div className="rpg-card">
             <h3 className="rpg-title" style={{ margin: '0 0 8px', fontSize: 16, color: 'var(--arcane-400)', display: 'flex', alignItems: 'center', gap: 8 }}>
-              <Sparkles size={17} /> AI Topic Practice Generator (Gemini Powered)
+              <Sparkles size={17} /> Syllabus Topic Practice & AI Quiz Engine
             </h3>
             <p style={{ margin: '0 0 12px', fontSize: 12.5, color: 'var(--text-secondary)' }}>
-              Generate untimed topic-specific practice questions with full explanations. AI questions are practice aids, separate from verified previous-year papers.
+              Select an official TNPSC syllabus topic. Every quiz enforces unique learning objectives, excludes already-seen questions, and never duplicates questions.
             </p>
+            {quizGenError && (
+              <div className="alert alert-warning" style={{ marginBottom: 10 }}>
+                {quizGenError}
+              </div>
+            )}
             <form onSubmit={handleGenerateAiPractice} className="grid-3" style={{ gap: 10 }}>
-              <input className="input" required value={aiSubject} onChange={(e) => setAiSubject(e.target.value)} placeholder="Subject (e.g. General Studies)" />
-              <input className="input" required value={aiTopic} onChange={(e) => setAiTopic(e.target.value)} placeholder="Official Syllabus Topic (e.g. Indian Polity)" />
+              <select
+                className="select"
+                value={aiSubject}
+                onChange={(e) => {
+                  const nextSubj = e.target.value;
+                  setAiSubject(nextSubj);
+                  const firstTopic = syllabus?.subjects?.find((s) => s.subject === nextSubj)?.units?.[0]?.topics?.[0]?.topic;
+                  if (firstTopic) setAiTopic(firstTopic);
+                }}
+              >
+                {(syllabus?.subjects || [
+                  { subject: 'General Studies' },
+                  { subject: 'Aptitude and Mental Ability' },
+                  { subject: 'General Tamil' },
+                  { subject: 'General English' },
+                ]).map((s) => (
+                  <option key={s.subject} value={s.subject}>{s.subject}</option>
+                ))}
+              </select>
+
+              <select className="select" value={aiTopic} onChange={(e) => setAiTopic(e.target.value)}>
+                {(syllabus?.subjects?.find((s) => s.subject === aiSubject)?.units?.flatMap((u) => u.topics || []) || [
+                  { topic: 'Indus Valley Civilization' },
+                  { topic: 'Indian Constitution & Governance' },
+                  { topic: 'Simplification & Percentage' },
+                ]).map((t) => (
+                  <option key={t.topic} value={t.topic}>{t.topic}</option>
+                ))}
+              </select>
+
               <select className="select" value={aiDifficulty} onChange={(e) => setAiDifficulty(e.target.value)}>
                 <option value="EASY">Difficulty: Easy</option>
                 <option value="MEDIUM">Difficulty: Medium</option>
                 <option value="HARD">Difficulty: Hard</option>
               </select>
+
               <select className="select" value={aiLanguage} onChange={(e) => setAiLanguage(e.target.value)}>
                 <option value="EN">Language: English</option>
                 <option value="TA">Language: தமிழ் (Tamil)</option>
               </select>
+
               <select className="select" value={aiCount} onChange={(e) => setAiCount(e.target.value)}>
-                <option value={5}>5 Questions</option>
-                <option value={10}>10 Questions</option>
+                <option value={5}>5 Distinct Questions</option>
+                <option value={10}>10 Distinct Questions</option>
+                <option value={15}>15 Distinct Questions</option>
+                <option value={20}>20 Distinct Questions</option>
               </select>
-              <button type="submit" className="btn btn-arcane" disabled={busy}>
-                <Sparkles size={14} /> {busy ? 'Generating...' : 'Start AI Practice'}
-              </button>
+
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  className="btn btn-cyan"
+                  style={{ flex: 1 }}
+                  disabled={busy}
+                  onClick={() => startGeneratedQuiz('TOPIC_PRACTICE')}
+                >
+                  <BookOpen size={14} /> Topic Practice
+                </button>
+                <button type="submit" className="btn btn-arcane" style={{ flex: 1 }} disabled={busy}>
+                  <Sparkles size={14} /> {busy ? 'Generating...' : 'AI Quiz'}
+                </button>
+              </div>
             </form>
           </div>
+
+          {/* Weak Topic Practice Analytics */}
+          {performance?.weakTopics?.length > 0 && (
+            <div className="rpg-card">
+              <div className="card-header" style={{ flexWrap: 'wrap', gap: 8 }}>
+                <strong style={{ color: 'var(--gold-bright)', fontSize: 14 }}>Weak Topic Radar ({performance.totalQuestionsPracticed} Questions Practiced)</strong>
+                <button type="button" className="btn btn-sm btn-cyan" disabled={busy} onClick={() => startGeneratedQuiz('WEAK_TOPICS')}>
+                  Practice Weakest Topic
+                </button>
+              </div>
+              <div style={{ display: 'grid', gap: 6, marginTop: 8 }}>
+                {performance.weakTopics.slice(0, 4).map((wt) => (
+                  <div key={`${wt.subject}-${wt.topic}`} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12.5, padding: '6px 8px', border: '1px solid var(--border-subtle)', borderRadius: 6 }}>
+                    <span><strong>{wt.topic}</strong> ({wt.subject})</span>
+                    <span className="badge badge-gold">{wt.accuracyPercent}% accuracy</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Recent Results */}
           {overview.recentResults?.length > 0 && (
@@ -612,6 +691,15 @@ export default function TnpscExamCentrePage() {
                   <span className="badge badge-cyan">Question {currentIdx + 1} / {questions.length}</span>
                   <span className="badge">{currentQ.subject}</span>
                   <span className="badge">{currentQ.topic}</span>
+                  {currentQ.questionOrigin && (
+                    <span className={`badge ${currentQ.questionOrigin === 'OFFICIAL_PREVIOUS_YEAR' ? 'badge-gold' : 'badge-arcane'}`}>
+                      {currentQ.questionOrigin === 'OFFICIAL_PREVIOUS_YEAR'
+                        ? `Official PYQ${currentQ.year ? ` ${currentQ.year}` : ''}`
+                        : currentQ.questionOrigin === 'AI_GENERATED'
+                          ? 'AI Practice'
+                          : 'Verified Syllabus'}
+                    </span>
+                  )}
                 </div>
                 <button type="button" className="btn btn-sm" onClick={handleReportQuestion}>
                   <Flag size={13} /> Report

@@ -1,11 +1,10 @@
 package com.perumal.lifequest.controller;
 
-import com.perumal.lifequest.model.TnpscExamPaper;
-import com.perumal.lifequest.model.TnpscExamResult;
-import com.perumal.lifequest.model.TnpscQuestionReport;
+import com.perumal.lifequest.model.*;
 import com.perumal.lifequest.service.AuditLogService;
 import com.perumal.lifequest.service.GeminiQuestionService;
 import com.perumal.lifequest.service.TnpscExamService;
+import com.perumal.lifequest.service.TnpscSyllabusService;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -17,19 +16,57 @@ public class TnpscController {
 
     private final TnpscExamService examService;
     private final GeminiQuestionService geminiQuestionService;
+    private final TnpscSyllabusService syllabusService;
     private final AuditLogService auditLogService;
 
     public TnpscController(TnpscExamService examService,
                            GeminiQuestionService geminiQuestionService,
+                           TnpscSyllabusService syllabusService,
                            AuditLogService auditLogService) {
         this.examService = examService;
         this.geminiQuestionService = geminiQuestionService;
+        this.syllabusService = syllabusService;
         this.auditLogService = auditLogService;
     }
 
     @GetMapping("/exams")
     public Map<String, Object> getExams() {
         return examService.getExamsOverview(auditLogService.currentUserId());
+    }
+
+    @GetMapping("/syllabus")
+    public Map<String, Object> getSyllabus() {
+        return syllabusService.getFullSyllabus();
+    }
+
+    @GetMapping("/questions/topics")
+    public List<TnpscSyllabusService.SyllabusTopic> getTopics() {
+        return syllabusService.getAllTopics();
+    }
+
+    @GetMapping("/questions/practice")
+    public Map<String, Object> getPracticeQuestions(
+            @RequestParam(defaultValue = "GROUP_4") String examGroup,
+            @RequestParam(required = false) String subject,
+            @RequestParam(required = false) String unit,
+            @RequestParam(required = false) String topic,
+            @RequestParam(required = false) String difficulty,
+            @RequestParam(defaultValue = "EN") String language,
+            @RequestParam(defaultValue = "10") int count) {
+        return examService.getPracticeQuestions(
+                auditLogService.currentUserId(), examGroup, subject, unit, topic, difficulty, language, count);
+    }
+
+    @GetMapping("/questions/previous-year")
+    public Map<String, Object> getPreviousYearQuestions(
+            @RequestParam(defaultValue = "GROUP_4") String examGroup,
+            @RequestParam(required = false) Integer year,
+            @RequestParam(required = false) String subject,
+            @RequestParam(required = false) String topic,
+            @RequestParam(defaultValue = "EN") String language,
+            @RequestParam(defaultValue = "50") int limit) {
+        return examService.getPreviousYearQuestions(
+                auditLogService.currentUserId(), examGroup, year, subject, topic, language, limit);
     }
 
     @GetMapping("/papers")
@@ -41,6 +78,47 @@ public class TnpscController {
     @GetMapping("/papers/{id}")
     public Map<String, Object> getPaper(@PathVariable String id) {
         return examService.getPaper(id);
+    }
+
+    @PostMapping("/quiz/generate")
+    public Map<String, Object> generateQuiz(@RequestBody Map<String, Object> body) {
+        return examService.generateQuizSession(auditLogService.currentUserId(), body);
+    }
+
+    @GetMapping("/quiz/{quizId}")
+    public Map<String, Object> getQuiz(@PathVariable String quizId,
+                                       @RequestParam(required = false) String language) {
+        return examService.getSession(auditLogService.currentUserId(), quizId, language);
+    }
+
+    @PostMapping("/quiz/{quizId}/submit")
+    public TnpscExamResult submitQuiz(@PathVariable String quizId) {
+        return examService.submitSession(auditLogService.currentUserId(), quizId);
+    }
+
+    @GetMapping("/quiz/{quizId}/results")
+    public TnpscExamResult getQuizResults(@PathVariable String quizId) {
+        return examService.getResult(auditLogService.currentUserId(), quizId);
+    }
+
+    @GetMapping("/performance")
+    public Map<String, Object> getPerformance() {
+        return examService.getPerformanceAnalytics(auditLogService.currentUserId());
+    }
+
+    @GetMapping("/question-history")
+    public List<UserQuestionHistory> getQuestionHistory() {
+        return examService.getQuestionHistory(auditLogService.currentUserId());
+    }
+
+    @PostMapping("/admin/questions/import")
+    public Map<String, Object> adminImport(@RequestBody List<Map<String, Object>> items) {
+        return examService.adminImportQuestions(auditLogService.currentUserId(), items);
+    }
+
+    @PostMapping("/admin/questions/verify")
+    public TnpscQuestion adminVerify(@RequestBody Map<String, Object> body) {
+        return examService.adminVerifyQuestion(auditLogService.currentUserId(), body);
     }
 
     @PostMapping("/sessions")
@@ -80,7 +158,7 @@ public class TnpscController {
     public Map<String, Object> generatePractice(@RequestBody Map<String, Object> body) {
         String examGroup = body.getOrDefault("examGroup", "GROUP_4").toString();
         String subject = body.getOrDefault("subject", "General Studies").toString();
-        String topic = body.getOrDefault("topic", "Indian Polity").toString();
+        String topic = body.getOrDefault("topic", "Indian Constitution & Governance").toString();
         String difficulty = body.getOrDefault("difficulty", "MEDIUM").toString();
         String language = body.getOrDefault("language", "EN").toString();
         int count = body.get("count") instanceof Number n ? n.intValue() : 5;

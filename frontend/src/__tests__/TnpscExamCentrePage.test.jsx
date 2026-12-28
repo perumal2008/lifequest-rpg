@@ -70,6 +70,8 @@ const MOCK_SESSION = {
       questionId: 'Q1',
       subject: 'Indian Polity',
       topic: 'Fundamental Rights',
+      questionOrigin: 'OFFICIAL_PREVIOUS_YEAR',
+      year: 2024,
       questionText: 'Which Article abolishes Untouchability?',
       options: ['Article 15', 'Article 16', 'Article 17', 'Article 18'],
     },
@@ -78,6 +80,7 @@ const MOCK_SESSION = {
       questionId: 'Q2',
       subject: 'General Tamil',
       topic: 'Thirukkural',
+      questionOrigin: 'VERIFIED_REFERENCE_QUESTION',
       questionText: 'How many chapters are in Thirukkural?',
       options: ['108', '133', '144', '120'],
     },
@@ -94,7 +97,34 @@ describe('TnpscExamCentrePage', () => {
   });
 
   it('renders exam groups, launches full mock test, saves answer, and submits exam', async () => {
-    vi.spyOn(apiClient, 'get').mockResolvedValue({ data: MOCK_OVERVIEW });
+    vi.spyOn(apiClient, 'get').mockImplementation((url) => {
+      if (url === '/tnpsc/syllabus') {
+        return Promise.resolve({
+          data: {
+            subjects: [
+              {
+                subject: 'General Studies',
+                units: [
+                  {
+                    unit: 'Unit VI: Indian Polity',
+                    topics: [{ topic: 'Indian Polity', subtopics: ['Fundamental Rights'] }],
+                  },
+                ],
+              },
+            ],
+          },
+        });
+      }
+      if (url === '/tnpsc/performance') {
+        return Promise.resolve({
+          data: {
+            totalQuestionsPracticed: 10,
+            weakTopics: [{ subject: 'Indian Polity', topic: 'Fundamental Rights', accuracyPercent: 40 }],
+          },
+        });
+      }
+      return Promise.resolve({ data: MOCK_OVERVIEW });
+    });
     vi.spyOn(apiClient, 'post').mockImplementation((url) => {
       if (url === '/tnpsc/sessions') {
         return Promise.resolve({ data: MOCK_SESSION });
@@ -150,12 +180,17 @@ describe('TnpscExamCentrePage', () => {
       expect(screen.getByText('TNPSC Group 4 Full Mock Test')).toBeInTheDocument();
     });
     expect(screen.getByText(/2025 Previous Year Question Test/i)).toBeInTheDocument();
+    expect(screen.getByText(/Syllabus Topic Practice & AI Quiz Engine/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Topic Practice/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /AI Quiz/i })).toBeInTheDocument();
+    expect(screen.getByText(/Weak Topic Radar/i)).toBeInTheDocument();
 
     // Start Full Mock Test
     fireEvent.click(screen.getByRole('button', { name: /Start Full Mock Test/i }));
     await waitFor(() => {
       expect(screen.getByText('Which Article abolishes Untouchability?')).toBeInTheDocument();
     });
+    expect(screen.getByText(/Official PYQ 2024/i)).toBeInTheDocument();
     expect(screen.getByTestId('exam-timer')).toHaveTextContent('03:00:00');
 
     // Select Option C

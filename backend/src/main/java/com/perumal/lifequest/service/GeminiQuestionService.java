@@ -2,11 +2,17 @@ package com.perumal.lifequest.service;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.perumal.lifequest.common.BusinessException;
+import com.perumal.lifequest.model.QuestionGenerationJob;
 import com.perumal.lifequest.model.TnpscQuestion;
+import com.perumal.lifequest.model.UserQuestionHistory;
+import com.perumal.lifequest.repository.QuestionGenerationJobRepository;
 import com.perumal.lifequest.repository.TnpscQuestionRepository;
+import com.perumal.lifequest.repository.UserQuestionHistoryRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
@@ -20,10 +26,14 @@ import java.util.concurrent.ConcurrentHashMap;
 public class GeminiQuestionService {
 
     private static final Logger log = LoggerFactory.getLogger(GeminiQuestionService.class);
-    private static final int MAX_RETRIES = 2;
+    private static final int MAX_REPAIR_ROUNDS = 2;
     private static final int MAX_REQUESTS_PER_MINUTE = 10;
 
     private final TnpscQuestionRepository questionRepository;
+    private final UserQuestionHistoryRepository historyRepository;
+    private final QuestionGenerationJobRepository jobRepository;
+    private final TnpscSyllabusService syllabusService;
+    private final TnpscQuestionSelectionService selectionService;
     private final ObjectMapper objectMapper;
     private final RestClient restClient;
 
@@ -35,12 +45,20 @@ public class GeminiQuestionService {
 
     public GeminiQuestionService(
             TnpscQuestionRepository questionRepository,
+            UserQuestionHistoryRepository historyRepository,
+            QuestionGenerationJobRepository jobRepository,
+            TnpscSyllabusService syllabusService,
+            TnpscQuestionSelectionService selectionService,
             ObjectMapper objectMapper,
             @Value("${app.gemini.enabled:false}") boolean geminiEnabled,
             @Value("${app.gemini.api-key:}") String geminiApiKey,
             @Value("${app.gemini.model:gemini-2.0-flash}") String geminiModel,
             @Value("${app.gemini.timeout-ms:20000}") int timeoutMs) {
         this.questionRepository = questionRepository;
+        this.historyRepository = historyRepository;
+        this.jobRepository = jobRepository;
+        this.syllabusService = syllabusService;
+        this.selectionService = selectionService;
         this.objectMapper = objectMapper;
         this.geminiEnabled = geminiEnabled;
         this.geminiApiKey = geminiApiKey != null ? geminiApiKey.trim() : "";
@@ -64,54 +82,247 @@ public class GeminiQuestionService {
         String normLang = "TA".equalsIgnoreCase(language) ? "TA" : "EN";
         String normDiff = (difficulty != null && !difficulty.isBlank()) ? difficulty.trim().toUpperCase() : "MEDIUM";
         String normSubject = (subject != null && !subject.isBlank()) ? subject.trim() : "General Studies";
-        String normTopic = (topic != null && !topic.isBlank()) ? topic.trim() : "Indian Polity & Constitution";
-        int safeCount = Math.max(1, Math.min(20, count));
+        String normTopic = (topic != null && !topic.isBlank()) ? topic.trim() : "Indian Constitution & Governance";
+        int safeCount = Math.max(1, Math.min(25, count));
 
-        // 1. Check cached AI/verified questions first to avoid unnecessary Gemini calls
-        List<TnpscQuestion> cached = questionRepository.findByExamGroupAndTopicAndLanguage(normGroup, normTopic, normLang);
-        if (cached.size() >= safeCount) {
-            List<TnpscQuestion> subset = cached.subList(0, safeCount);
+        // Step 1: Try selecting unseen validated questions from MongoDB first (verified reference + cached AI)
+        TnpscQuestionSelectionService.SelectionResult existing = selectionService.selectQuestions(
+                userId, normGroup, normLang, normSubject, null, normTopic, null, normDiff,
+                Set.of("VERIFIED_REFERENCE_QUESTION", "AI_GENERATED", "MANUALLY_CREATED"),
+                safeCount, true
+        );
+        if (existing.questions().size() >= safeCount) {
             return Map.of(
-                    "questions", subset,
-                    "source", "CACHED_BANK",
+                    "questions", existing.questions(),
+                    "source", "VERIFIED_PRACTICE_BANK",
                     "aiGenerated", false,
-                    "notice", "Loaded from cached practice bank."
+                    "requestedCount", safeCount,
+                    "notice", "Loaded " + safeCount + " unseen syllabus-mapped questions."
             );
         }
 
-        // 2. Call Gemini if enabled, configured, and within rate limit
-        if (geminiEnabled && !geminiApiKey.isBlank() && allowRate(userId)) {
-            for (int attempt = 0; attempt <= MAX_RETRIES; attempt++) {
-                try {
-                    String prompt = buildQuestionPrompt(normGroup, normSubject, normTopic, normDiff, normLang, safeCount);
-                    String raw = callGeminiApi(prompt);
-                    List<TnpscQuestion> parsed = parseAndValidateBatch(raw, normGroup, normSubject, normTopic, normDiff, normLang);
-                    if (!parsed.isEmpty()) {
-                        List<TnpscQuestion> saved = questionRepository.saveAll(parsed);
-                        log.info("Gemini generated and cached {} TNPSC practice questions (group={}, topic={}, lang={})",
-                                saved.size(), normGroup, normTopic, normLang);
-                        return Map.of(
-                                "questions", saved,
-                                "source", "GEMINI_AI",
-                                "aiGenerated", true,
-                                "notice", "AI-generated practice questions (not official TNPSC previous-year questions)."
-                        );
-                    }
-                } catch (Exception ex) {
-                    log.warn("Gemini question generation attempt {} failed: {}", attempt + 1, ex.getMessage());
+        // Step 2: Need fresh AI generation for the missing count (or full count if none unseen)
+        int needed = safeCount - existing.questions().size();
+        List<TnpscQuestion> combined = new ArrayList<>(existing.questions());
+
+        if (!geminiEnabled || geminiApiKey.isBlank()) {
+            // If we have NO Gemini configured, do NOT fake duplicates! Return clear failure or partial shortage error.
+            throw new BusinessException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "Gemini AI generation is not enabled on this server and only " + existing.questions().size()
+                            + " of " + safeCount + " unseen questions exist for '" + normTopic + "'. Enable GEMINI_ENABLED=true or choose a broader topic.");
+        }
+
+        if (!allowRate(userId)) {
+            throw new BusinessException(HttpStatus.TOO_MANY_REQUESTS,
+                    "AI generation rate limit reached. Please wait a minute before generating another batch.");
+        }
+
+        String requestId = "GEN-" + UUID.randomUUID().toString().substring(0, 12).toUpperCase();
+        QuestionGenerationJob job = new QuestionGenerationJob();
+        job.setRequestId(requestId);
+        job.setUserId(userId);
+        job.setExamGroup(normGroup);
+        job.setSubject(normSubject);
+        job.setTopic(normTopic);
+        job.setLanguage(normLang);
+        job.setRequestedCount(needed);
+        job.setProvider("gemini:" + geminiModel);
+        job = jobRepository.save(job);
+
+        List<String> coveragePlan = syllabusService.buildCoveragePlan(normSubject, normTopic, needed);
+        List<TnpscQuestion> userSeenPool = loadUserSeenQuestions(userId);
+        List<TnpscQuestion> generated = generateAndRepairWithSupplier(
+                normGroup, normSubject, normTopic, normDiff, normLang,
+                coveragePlan, combined, userSeenPool, job,
+                (objectives, exclusionHints) -> {
+                    String prompt = buildCoveragePrompt(normGroup, normSubject, normTopic, normDiff, normLang, objectives, exclusionHints);
+                    return callGeminiApi(prompt);
                 }
+        );
+
+        if (generated.size() < needed) {
+            job.setStatus("FAILED");
+            job.setGeneratedCount(generated.size());
+            job.setCompletedAt(Instant.now());
+            job.setErrorMessage("Generated only " + generated.size() + " of " + needed + " distinct validated questions.");
+            jobRepository.save(job);
+            throw new BusinessException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "Could not generate the complete set of " + safeCount + " distinct questions for '" + normTopic + "'. Please retry.");
+        }
+
+        List<TnpscQuestion> savedNew = questionRepository.saveAll(generated);
+        combined.addAll(savedNew);
+
+        job.setStatus("COMPLETED");
+        job.setGeneratedCount(savedNew.size());
+        job.setCompletedAt(Instant.now());
+        jobRepository.save(job);
+
+        return Map.of(
+                "requestId", requestId,
+                "questions", combined,
+                "source", "GEMINI_AI",
+                "aiGenerated", true,
+                "requestedCount", safeCount,
+                "notice", "Generated " + savedNew.size() + " new AI practice questions (separate from official previous-year papers)."
+        );
+    }
+
+    @FunctionalInterface
+    public interface RawBatchSupplier {
+        String generate(List<String> missingObjectives, List<String> exclusionTexts) throws Exception;
+    }
+
+    public List<TnpscQuestion> generateAndRepairWithSupplier(
+            String examGroup,
+            String subject,
+            String topic,
+            String difficulty,
+            String language,
+            List<String> coveragePlan,
+            List<TnpscQuestion> existingInQuiz,
+            List<TnpscQuestion> userSeenPool,
+            QuestionGenerationJob job,
+            RawBatchSupplier supplier) {
+
+        List<TnpscQuestion> accepted = new ArrayList<>();
+        List<String> remainingObjectives = new ArrayList<>(coveragePlan);
+        int totalRejected = 0;
+
+        for (int round = 0; round <= MAX_REPAIR_ROUNDS && !remainingObjectives.isEmpty(); round++) {
+            if (round > 0 && job != null) {
+                job.setRepairAttempts(round);
+            }
+            try {
+                List<TnpscQuestion> allExclusions = new ArrayList<>(existingInQuiz);
+                allExclusions.addAll(accepted);
+                allExclusions.addAll(userSeenPool);
+                List<String> exclusionSnippets = allExclusions.stream()
+                        .map(TnpscQuestion::getQuestionText)
+                        .filter(Objects::nonNull)
+                        .limit(25)
+                        .toList();
+
+                String rawJson = supplier.generate(remainingObjectives, exclusionSnippets);
+                List<TnpscQuestion> parsed = parseAndValidateBatch(rawJson, examGroup, subject, topic, difficulty, language);
+
+                for (TnpscQuestion candidate : parsed) {
+                    if (accepted.size() >= coveragePlan.size()) break;
+                    if (selectionService.isNearDuplicateOfAny(candidate, existingInQuiz)
+                            || selectionService.isNearDuplicateOfAny(candidate, accepted)
+                            || selectionService.isNearDuplicateOfAny(candidate, userSeenPool)) {
+                        totalRejected++;
+                        continue;
+                    }
+                    accepted.add(candidate);
+                }
+
+                // Recompute remaining uncovered objectives
+                remainingObjectives = new ArrayList<>();
+                for (int i = accepted.size(); i < coveragePlan.size(); i++) {
+                    remainingObjectives.add(coveragePlan.get(i));
+                }
+            } catch (Exception ex) {
+                log.warn("Gemini generation/repair round {} failed: {}", round, ex.getMessage());
             }
         }
 
-        // 3. Deterministic fallback if Gemini is disabled/unavailable/throttled
-        List<TnpscQuestion> fallback = buildFallbackBatch(normGroup, normSubject, normTopic, normDiff, normLang, safeCount);
-        List<TnpscQuestion> savedFallback = questionRepository.saveAll(fallback);
-        return Map.of(
-                "questions", savedFallback,
-                "source", "RULE_BASED_FALLBACK",
-                "aiGenerated", false,
-                "notice", "Generated offline practice questions (Gemini unavailable or disabled)."
-        );
+        if (job != null) {
+            job.setRejectedDuplicates(totalRejected);
+        }
+        return accepted;
+    }
+
+    public List<TnpscQuestion> parseAndValidateBatch(String rawJson,
+                                                     String examGroup,
+                                                     String subject,
+                                                     String topic,
+                                                     String difficulty,
+                                                     String language) throws Exception {
+        if (rawJson == null || rawJson.isBlank()) {
+            throw new IllegalArgumentException("Empty AI response");
+        }
+        String cleaned = stripMarkdownFences(rawJson.trim());
+        List<Map<String, Object>> items = objectMapper.readValue(cleaned, new TypeReference<>() {});
+        List<TnpscQuestion> valid = new ArrayList<>();
+
+        for (Map<String, Object> item : items) {
+            String qText = item.get("questionText") != null ? item.get("questionText").toString().trim() : "";
+            String exp = item.get("explanation") != null ? item.get("explanation").toString().trim() : "";
+            String obj = item.get("learningObjective") != null ? item.get("learningObjective").toString().trim() : topic;
+            String hint = item.get("hint") != null ? item.get("hint").toString().trim() : "Eliminate clearly mismatched options based on syllabus principles.";
+            String qType = item.get("questionType") != null ? item.get("questionType").toString().trim().toUpperCase() : "CONCEPTUAL";
+            Object optsObj = item.get("options");
+            Object idxObj = item.get("correctAnswerIndex");
+
+            if (qText.isEmpty() || exp.isEmpty() || !(optsObj instanceof List<?> rawOpts) || rawOpts.size() != 4) {
+                continue;
+            }
+            if (!(idxObj instanceof Number n)) {
+                continue;
+            }
+            int correctIdx = n.intValue();
+            if (correctIdx < 0 || correctIdx > 3) {
+                continue;
+            }
+
+            List<String> options = new ArrayList<>();
+            Set<String> uniqueOpts = new HashSet<>();
+            boolean invalidOption = false;
+            for (Object o : rawOpts) {
+                String s = o != null ? o.toString().trim() : "";
+                if (s.isEmpty() || !uniqueOpts.add(s.toLowerCase())) {
+                    invalidOption = true;
+                    break;
+                }
+                options.add(s);
+            }
+            if (invalidOption) {
+                continue;
+            }
+
+            TnpscQuestion q = new TnpscQuestion();
+            q.setQuestionId("AI-" + UUID.randomUUID().toString().substring(0, 12).toUpperCase());
+            q.setExamGroup(examGroup);
+            q.setSubject(subject);
+            q.setTopic(topic);
+            q.setSubtopic(topic);
+            q.setLearningObjective(obj);
+            q.setLanguage(language);
+            q.setQuestionText(qText);
+            q.setOptions(options);
+            q.setCorrectAnswerIndex(correctIdx);
+            q.setExplanation(exp);
+            q.setHint(hint);
+            q.setQuestionType(qType);
+
+            List<String> optExps = new ArrayList<>();
+            if (item.get("optionExplanations") instanceof List<?> rawOptExps && rawOptExps.size() == 4) {
+                for (Object oe : rawOptExps) {
+                    optExps.add(oe != null ? oe.toString().trim() : "");
+                }
+            } else {
+                optExps = buildOptionExplanations(q);
+            }
+            q.setOptionExplanations(optExps);
+            q.setQuestionOrigin("AI_GENERATED");
+            q.setSource("AI_GENERATED");
+            q.setVerificationStatus("AI_PRACTICE_CACHED");
+            q.setDifficulty(difficulty);
+            q.setContentFingerprint(selectionService.computeFingerprint(qText));
+            q.setSemanticSignature(selectionService.computeSemanticSignature(qText));
+            q.setCreatedAt(Instant.now());
+
+            // Check internal batch near-duplicates right away
+            if (!selectionService.isNearDuplicateOfAny(q, valid)) {
+                valid.add(q);
+            }
+        }
+
+        if (valid.isEmpty()) {
+            throw new IllegalArgumentException("No valid distinct TNPSC questions found in JSON");
+        }
+        return valid;
     }
 
     public Map<String, Object> explainQuestion(String questionId, String language, Integer selectedOptionIndex) {
@@ -134,97 +345,19 @@ public class GeminiQuestionService {
 
         boolean isCorrect = selectedOptionIndex != null && selectedOptionIndex == q.getCorrectAnswerIndex();
         String revisionTip = isCorrect
-                ? "Great accuracy! Reinforce " + q.getTopic() + " with a quick spaced-repetition check."
-                : "Weak topic detected: " + q.getTopic() + " (" + q.getSubject() + "). Review the core concept and retry 5 practice questions.";
+                ? "Strong recall! Reinforce " + q.getTopic() + " (" + q.getLearningObjective() + ") in weekly review."
+                : "Weak objective detected: " + q.getTopic() + " — " + (q.getLearningObjective() != null ? q.getLearningObjective() : q.getSubject()) + ". Review and practice unseen questions.";
 
         Map<String, Object> res = new LinkedHashMap<>();
         res.put("questionId", q.getQuestionId());
         res.put("correctAnswerIndex", q.getCorrectAnswerIndex());
         res.put("isCorrect", isCorrect);
         res.put("explanation", q.getExplanation());
+        res.put("hint", q.getHint());
         res.put("optionExplanations", optExp);
         res.put("revisionTip", revisionTip);
-        res.put("source", q.getSource());
+        res.put("questionOrigin", q.getQuestionOrigin());
         return res;
-    }
-
-    public List<TnpscQuestion> parseAndValidateBatch(String rawJson,
-                                                     String examGroup,
-                                                     String subject,
-                                                     String topic,
-                                                     String difficulty,
-                                                     String language) throws Exception {
-        if (rawJson == null || rawJson.isBlank()) {
-            throw new IllegalArgumentException("Empty AI response");
-        }
-        String cleaned = stripMarkdownFences(rawJson.trim());
-        List<Map<String, Object>> items = objectMapper.readValue(cleaned, new TypeReference<>() {});
-        Set<String> seenTexts = new HashSet<>();
-        List<TnpscQuestion> valid = new ArrayList<>();
-
-        for (Map<String, Object> item : items) {
-            String qText = item.get("questionText") != null ? item.get("questionText").toString().trim() : "";
-            String exp = item.get("explanation") != null ? item.get("explanation").toString().trim() : "";
-            Object optsObj = item.get("options");
-            Object idxObj = item.get("correctAnswerIndex");
-
-            if (qText.isEmpty() || exp.isEmpty() || !(optsObj instanceof List<?> rawOpts) || rawOpts.size() != 4) {
-                continue;
-            }
-            if (!(idxObj instanceof Number n)) {
-                continue;
-            }
-            int correctIdx = n.intValue();
-            if (correctIdx < 0 || correctIdx > 3) {
-                continue;
-            }
-
-            List<String> options = new ArrayList<>();
-            boolean blankOption = false;
-            for (Object o : rawOpts) {
-                String s = o != null ? o.toString().trim() : "";
-                if (s.isEmpty()) {
-                    blankOption = true;
-                    break;
-                }
-                options.add(s);
-            }
-            if (blankOption || !seenTexts.add(qText.toLowerCase())) {
-                continue;
-            }
-
-            TnpscQuestion q = new TnpscQuestion();
-            q.setQuestionId("AI-" + UUID.randomUUID().toString().substring(0, 12).toUpperCase());
-            q.setExamGroup(examGroup);
-            q.setSubject(subject);
-            q.setTopic(topic);
-            q.setSubtopic(topic);
-            q.setLanguage(language);
-            q.setQuestionText(qText);
-            q.setOptions(options);
-            q.setCorrectAnswerIndex(correctIdx);
-            q.setExplanation(exp);
-
-            List<String> optExps = new ArrayList<>();
-            if (item.get("optionExplanations") instanceof List<?> rawOptExps && rawOptExps.size() == 4) {
-                for (Object oe : rawOptExps) {
-                    optExps.add(oe != null ? oe.toString().trim() : "");
-                }
-            } else {
-                optExps = buildOptionExplanations(q);
-            }
-            q.setOptionExplanations(optExps);
-            q.setSource("GEMINI_AI");
-            q.setVerificationStatus("AI_PRACTICE_CACHED");
-            q.setDifficulty(difficulty);
-            q.setCreatedAt(Instant.now());
-            valid.add(q);
-        }
-
-        if (valid.isEmpty()) {
-            throw new IllegalArgumentException("No valid TNPSC questions found in JSON");
-        }
-        return valid;
     }
 
     @SuppressWarnings("unchecked")
@@ -257,59 +390,38 @@ public class GeminiQuestionService {
         return "";
     }
 
-    private String buildQuestionPrompt(String examGroup, String subject, String topic, String difficulty, String language, int count) {
+    private String buildCoveragePrompt(String examGroup, String subject, String topic, String difficulty, String language,
+                                       List<String> objectives, List<String> exclusionSnippets) {
         String langName = "TA".equals(language) ? "Tamil" : "English";
-        return "Generate " + count + " original TNPSC " + examGroup + " practice multiple-choice questions in " + langName
-                + " on Subject: '" + subject + "', Topic: '" + topic + "', Difficulty: " + difficulty + ".\n"
-                + "Return ONLY a valid JSON array where each object has:\n"
-                + "- questionText (non-empty string)\n"
-                + "- options (array of exactly 4 distinct strings)\n"
-                + "- correctAnswerIndex (integer 0 to 3)\n"
-                + "- explanation (clear explanation of the correct answer)\n"
-                + "- optionExplanations (array of 4 strings explaining why each option is right or wrong)\n"
-                + "Do not claim these are official previous-year questions.";
+        StringBuilder sb = new StringBuilder();
+        sb.append("Generate exactly ").append(objectives.size()).append(" genuinely distinct TNPSC ").append(examGroup)
+                .append(" practice MCQs in ").append(langName)
+                .append(" for Subject: '").append(subject).append("', Topic: '").append(topic)
+                .append("', Difficulty: ").append(difficulty).append(".\n")
+                .append("Each question MUST cover a DIFFERENT learning objective from this numbered list:\n");
+        for (int i = 0; i < objectives.size(); i++) {
+            sb.append(i + 1).append(". ").append(objectives.get(i)).append("\n");
+        }
+        sb.append("Vary question formats (FACTUAL, CONCEPTUAL, APPLICATION, CHRONOLOGY, CAUSE_EFFECT, NUMERICAL) and vary correctAnswerIndex (0..3).\n");
+        if (!exclusionSnippets.isEmpty()) {
+            sb.append("DO NOT repeat or paraphrase any of these already-seen questions:\n");
+            for (String ex : exclusionSnippets) {
+                sb.append("- ").append(ex).append("\n");
+            }
+        }
+        sb.append("Return ONLY a valid JSON array of ").append(objectives.size()).append(" objects with fields: ")
+                .append("questionText, options (array of 4 distinct strings), correctAnswerIndex (0..3), ")
+                .append("explanation, hint, learningObjective, questionType, optionExplanations (array of 4 strings).");
+        return sb.toString();
     }
 
-    private List<TnpscQuestion> buildFallbackBatch(String examGroup, String subject, String topic, String difficulty, String language, int count) {
-        List<TnpscQuestion> list = new ArrayList<>();
-        boolean isTamil = "TA".equals(language);
-        for (int i = 1; i <= count; i++) {
-            TnpscQuestion q = new TnpscQuestion();
-            q.setQuestionId("FB-" + examGroup + "-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase());
-            q.setExamGroup(examGroup);
-            q.setSubject(subject);
-            q.setTopic(topic);
-            q.setSubtopic(topic);
-            q.setLanguage(language);
-            q.setDifficulty(difficulty);
-            q.setSource("RULE_BASED_FALLBACK");
-            q.setVerificationStatus("AI_PRACTICE_CACHED");
-
-            if (isTamil) {
-                q.setQuestionText("TNPSC " + examGroup + " பயிற்சி வினா #" + i + " (" + topic + "): சரியான கருத்தை தேர்ந்தெடுக்கவும்.");
-                q.setOptions(List.of(
-                        topic + " தொடர்பான அடிப்படை விதி மற்றும் அரசியலமைப்பு நோக்கம்",
-                        "பொருத்தமற்ற நிர்வாக நடைமுறை",
-                        "தவறான காலவரிசை ஒப்பீடு",
-                        "மேற்கண்ட எதுவுமில்லை"
-                ));
-                q.setExplanation(topic + " பாடப்பிரிவில் அடிப்படை விதிகள் மற்றும் முக்கிய சரத்துகளை சரியாக புரிந்துகொள்வது அவசியம்.");
-            } else {
-                q.setQuestionText("TNPSC " + examGroup + " Practice Question #" + i + " (" + topic + "): Which statement accurately reflects the core syllabus principle?");
-                q.setOptions(List.of(
-                        "Core statutory and conceptual framework governing " + topic,
-                        "Unrelated administrative exception not in " + subject,
-                        "Chronologically inaccurate historical attribution",
-                        "None of the above"
-                ));
-                q.setExplanation("In " + subject + " (" + topic + "), Option A accurately captures the standard TNPSC syllabus concept.");
-            }
-            q.setCorrectAnswerIndex(0);
-            q.setOptionExplanations(buildOptionExplanations(q));
-            q.setCreatedAt(Instant.now());
-            list.add(q);
-        }
-        return list;
+    private List<TnpscQuestion> loadUserSeenQuestions(String userId) {
+        if (userId == null) return List.of();
+        List<String> ids = historyRepository.findByUserIdOrderByLastServedAtDesc(userId).stream()
+                .limit(60)
+                .map(UserQuestionHistory::getQuestionId)
+                .toList();
+        return ids.isEmpty() ? List.of() : questionRepository.findByQuestionIdIn(ids);
     }
 
     private List<String> buildOptionExplanations(TnpscQuestion q) {

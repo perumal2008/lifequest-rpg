@@ -12,5 +12,10 @@ public interface TnpscQuestionRepository extends MongoRepository<TnpscQuestion, 
     Optional<TnpscQuestion> findByQuestionIdAndLanguage(String questionId, String language);
     List<TnpscQuestion> findByExamGroupAndLanguage(String examGroup, String language);
     List<TnpscQuestion> findByExamGroupAndTopicAndLanguage(String examGroup, String topic, String language);
+    List<TnpscQuestion> findByExamGroupAndQuestionOriginAndLanguage(String examGroup, String questionOrigin, String language);
+    List<TnpscQuestion> findByQuestionOriginAndLanguage(String questionOrigin, String language);
+    Optional<TnpscQuestion> findFirstByContentFingerprintAndLanguage(String contentFingerprint, String language);
     long countByExamGroupAndLanguage(String examGroup, String language);
+    long countByExamGroupAndQuestionOriginAndLanguage(String examGroup, String questionOrigin, String language);
+    void deleteByQuestionIdStartingWith(String prefix);
 }
