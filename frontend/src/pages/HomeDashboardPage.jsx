@@ -35,7 +35,7 @@ import { useOffline } from '../context/OfflineContext';
 import { useTheme } from '../context/ThemeContext';
 import { useToast } from '../context/ToastContext';
 import { apiClient, extractErrorMessage } from '../services/apiClient';
-import { storage } from '../services/storage';
+import { getSnapshot, saveSnapshot } from '../services/offlineDb';
 
 const DIFFICULTY_COLORS = {
   EASY: '#22C55E',
@@ -129,9 +129,35 @@ export default function HomeDashboardPage() {
   const [weeklyReport, setWeeklyReport] = useState(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [isCachedView, setIsCachedView] = useState(false);
+  const [cachedAt, setCachedAt] = useState(null);
 
   const loadDashboard = async () => {
     const toList = (val) => (Array.isArray(val) ? val : Array.isArray(val?.content) ? val.content : []);
+    const applyCachedSnapshot = (cached) => {
+      if (!cached?.data) return false;
+      const d = cached.data;
+      setStats(d.stats);
+      setProfileView(d.profileView);
+      setAttributes(toList(d.attributes));
+      setMissions(toList(d.missions));
+      setAchievements(toList(d.achievements));
+      setSkillsProgress(d.skillsProgress || null);
+      setCustomTrees(toList(d.customTrees));
+      setAnalytics(d.analytics || null);
+      setWeeklyReport(d.weeklyReport || null);
+      if (d.schedule) setTodaySchedule(d.schedule);
+      setIsCachedView(true);
+      setCachedAt(cached.cachedAt || null);
+      setLoading(false);
+      return true;
+    };
+
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      const cached = await getSnapshot('dashboard');
+      if (applyCachedSnapshot(cached)) return;
+    }
+
     try {
       const bootRes = await apiClient.get('/player/dashboard-bootstrap');
       const boot = bootRes.data?.data;
@@ -174,8 +200,10 @@ export default function HomeDashboardPage() {
       setAchievements(nextAch);
       setAnalytics(nextAnalytics);
       setWeeklyReport(nextWeekly);
+      setIsCachedView(false);
+      setCachedAt(null);
 
-      await storage.setJson('cached_dashboard', {
+      await saveSnapshot('dashboard', {
         stats: boot?.stats || null,
         profileView: boot?.profileView || null,
         attributes: nextAttrs,
@@ -188,30 +216,24 @@ export default function HomeDashboardPage() {
         schedule: boot?.schedule || null,
       });
     } catch (err) {
-      const cached = await storage.getJson('cached_dashboard', null);
-      if (cached) {
-        setStats(cached.stats);
-        setProfileView(cached.profileView);
-        setAttributes(toList(cached.attributes));
-        setMissions(toList(cached.missions));
-        setAchievements(toList(cached.achievements));
-        setSkillsProgress(cached.skillsProgress || null);
-        setCustomTrees(toList(cached.customTrees));
-        setAnalytics(cached.analytics || null);
-        setWeeklyReport(cached.weeklyReport || null);
-        if (cached.schedule) setTodaySchedule(cached.schedule);
-      } else {
+      const cached = await getSnapshot('dashboard');
+      if (!applyCachedSnapshot(cached)) {
         addToast(extractErrorMessage(err), 'error');
+        setLoading(false);
       }
-      setLoading(false);
     }
   };
 
   useEffect(() => {
     loadDashboard();
     const onRetry = () => loadDashboard();
+    const onSyncComplete = () => loadDashboard();
     window.addEventListener('lifequest:retry-connection', onRetry);
-    return () => window.removeEventListener('lifequest:retry-connection', onRetry);
+    window.addEventListener('lifequest:sync-complete', onSyncComplete);
+    return () => {
+      window.removeEventListener('lifequest:retry-connection', onRetry);
+      window.removeEventListener('lifequest:sync-complete', onSyncComplete);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -355,6 +377,12 @@ export default function HomeDashboardPage() {
         </div>
       ) : (
         <div className="lq-dual-dashboard">
+          {isCachedView && (
+            <div className="lq-cached-banner" role="status">
+              <span>Cached offline view</span>
+              {cachedAt && <span>· Saved {new Date(cachedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>}
+            </div>
+          )}
           {/* TOP HERO ROW: Left Integrated Character + Character Level + Attributes + Today's Progress */}
           <section className="lq-rpg-stage" aria-label="Hunter Character Showcase">
             {/* 1. Left Integrated Character Showcase */}

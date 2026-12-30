@@ -23,8 +23,11 @@ import PageLoading from '../components/loading/PageLoading';
 import SkillTreeNode from '../components/SkillTreeNode';
 import SkillIntelligencePanel from '../components/SkillIntelligencePanel';
 import { useGameUi } from '../context/GameUiContext';
+import { useOffline } from '../context/OfflineContext';
 import { useToast } from '../context/ToastContext';
 import { apiClient, extractErrorMessage } from '../services/apiClient';
+import { getSnapshot, isOfflineError, saveSnapshot } from '../services/offlineDb';
+import { enqueueOfflineAction } from '../services/offlineQueue';
 
 const EMPTY_CREATE = {
   skillName: '',
@@ -96,6 +99,8 @@ export default function SkillTreesPage() {
   const [submitting, setSubmitting] = useState(false);
   const [initialLoading, setInitialLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
+  const [isCachedView, setIsCachedView] = useState(false);
+  const { isOnline, refreshQueueCount } = useOffline();
 
   const loadAll = async () => {
     setInitialLoading(true);
@@ -108,18 +113,45 @@ export default function SkillTreesPage() {
       ]);
       const ctData = ctRes.data?.data || {};
       const activeList = Array.isArray(ctData.trees) ? ctData.trees : [];
+      const archivedList = Array.isArray(ctData.archivedTrees) ? ctData.archivedTrees : [];
+      const historyList = Array.isArray(ctData.history) ? ctData.history : [];
+      const skillsList = sRes.data.data || [];
+      const progressData = pRes.data.data;
+
       setCustomTrees(activeList);
-      setArchivedTrees(Array.isArray(ctData.archivedTrees) ? ctData.archivedTrees : []);
-      setTreeHistory(Array.isArray(ctData.history) ? ctData.history : []);
+      setArchivedTrees(archivedList);
+      setTreeHistory(historyList);
       setSelectedTreeId((prev) => (prev && activeList.some((t) => t.id === prev) ? prev : (activeList[0]?.id || null)));
 
-      setSkills(sRes.data.data || []);
-      setProgress(pRes.data.data);
+      setSkills(skillsList);
+      setProgress(progressData);
+      setIsCachedView(false);
+      await saveSnapshot('skill_trees_bundle', {
+        trees: activeList,
+        archivedTrees: archivedList,
+        history: historyList,
+        skills: skillsList,
+        progress: progressData,
+      });
       refreshGameHud();
     } catch (err) {
-      const msg = extractErrorMessage(err);
-      setLoadError(msg);
-      addToast(msg, 'error');
+      const cached = await getSnapshot('skill_trees_bundle');
+      if (cached?.data) {
+        const d = cached.data;
+        const activeList = Array.isArray(d.trees) ? d.trees : [];
+        setCustomTrees(activeList);
+        setArchivedTrees(Array.isArray(d.archivedTrees) ? d.archivedTrees : []);
+        setTreeHistory(Array.isArray(d.history) ? d.history : []);
+        setSelectedTreeId((prev) => (prev && activeList.some((t) => t.id === prev) ? prev : (activeList[0]?.id || null)));
+        setSkills(d.skills || []);
+        setProgress(d.progress || null);
+        setIsCachedView(true);
+        setLoadError('');
+      } else {
+        const msg = extractErrorMessage(err);
+        setLoadError(msg);
+        if (!isOfflineError(err)) addToast(msg, 'error');
+      }
     } finally {
       setInitialLoading(false);
     }
@@ -128,8 +160,13 @@ export default function SkillTreesPage() {
   useEffect(() => {
     loadAll();
     const onRetry = () => loadAll();
+    const onSyncComplete = () => loadAll();
     window.addEventListener('lifequest:retry-connection', onRetry);
-    return () => window.removeEventListener('lifequest:retry-connection', onRetry);
+    window.addEventListener('lifequest:sync-complete', onSyncComplete);
+    return () => {
+      window.removeEventListener('lifequest:retry-connection', onRetry);
+      window.removeEventListener('lifequest:sync-complete', onSyncComplete);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -532,13 +569,30 @@ export default function SkillTreesPage() {
   const handleUnlock = async (e) => {
     e.preventDefault();
     setSubmitting(true);
-    try {
-      const res = await apiClient.post(`/skills/${selectedSkill.code}/unlock`, {
-        completedMilestones: checkedMilestones,
-        challengeSubmission,
-        assessmentAnswer,
-        completionEvidence,
+    const payload = {
+      completedMilestones: checkedMilestones,
+      challengeSubmission,
+      assessmentAnswer,
+      completionEvidence,
+    };
+    const queueOfflineUnlock = async () => {
+      await enqueueOfflineAction({
+        type: 'SKILL_UNLOCK',
+        skillCode: selectedSkill.code,
+        payload,
       });
+      setSkills((prev) => prev.map((s) => (s.code === selectedSkill.code ? { ...s, unlocked: true, pendingSync: true } : s)));
+      await refreshQueueCount();
+      setSelectedSkill(null);
+      addToast('Offline: skill unlock queued for sync.', 'info');
+    };
+    if (!isOnline) {
+      await queueOfflineUnlock();
+      setSubmitting(false);
+      return;
+    }
+    try {
+      const res = await apiClient.post(`/skills/${selectedSkill.code}/unlock`, payload);
       const tx = res.data.data?.xpTransaction;
       showReward({
         badge: 'SKILL NODE UNLOCKED',
@@ -550,7 +604,11 @@ export default function SkillTreesPage() {
       setSelectedSkill(null);
       loadAll();
     } catch (err) {
-      addToast(extractErrorMessage(err), 'error');
+      if (isOfflineError(err)) {
+        await queueOfflineUnlock();
+      } else {
+        addToast(extractErrorMessage(err), 'error');
+      }
     } finally {
       setSubmitting(false);
     }
@@ -558,6 +616,12 @@ export default function SkillTreesPage() {
 
   return (
     <AppShell title="AI & Custom Skill Trees">
+      {isCachedView && (
+        <div className="lq-cached-banner" role="status" style={{ marginBottom: 10 }}>
+          <span>Cached offline view</span>
+          <span>· Skill unlocks made offline will sync automatically</span>
+        </div>
+      )}
       <div className="rpg-card blue-frame" style={{ marginBottom: 14, display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <button type="button" className={`btn btn-sm ${mode === 'CUSTOM' ? 'btn-cyan' : ''}`} onClick={() => setMode('CUSTOM')}>

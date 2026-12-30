@@ -1,14 +1,15 @@
 /* LIFEQUEST PWA Service Worker — static shell + Web Push, NEVER caches API/auth data */
-const CACHE_VERSION = 'v5';
+const CACHE_VERSION = 'v6';
 const STATIC_CACHE = `lifequest-static-${CACHE_VERSION}`;
 const PRECACHE_URLS = [
+  '/',
   '/offline.html',
   '/manifest.webmanifest',
-  '/icons/icon-192.png?v=3',
-  '/icons/icon-512.png?v=3',
-  '/icons/maskable-192.png?v=3',
-  '/icons/maskable-512.png?v=3',
-  '/icons/apple-touch-icon.png?v=3',
+  '/icons/icon-192.png?v=4',
+  '/icons/icon-512.png?v=4',
+  '/icons/maskable-192.png?v=4',
+  '/icons/maskable-512.png?v=4',
+  '/icons/apple-touch-icon.png?v=4',
 ];
 
 self.addEventListener('install', (event) => {
@@ -54,7 +55,15 @@ self.addEventListener('fetch', (event) => {
 
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request).catch(() => caches.match('/offline.html'))
+      fetch(request)
+        .then((response) => {
+          if (response && response.ok && response.type === 'basic') {
+            const copy = response.clone();
+            caches.open(STATIC_CACHE).then((cache) => cache.put('/', copy));
+          }
+          return response;
+        })
+        .catch(() => caches.match('/').then((shell) => shell || caches.match('/offline.html')))
     );
     return;
   }

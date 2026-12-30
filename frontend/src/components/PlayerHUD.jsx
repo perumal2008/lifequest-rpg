@@ -1,6 +1,7 @@
 import React from 'react';
-import { Bell, Coins, Flame, Gem, RefreshCw, WifiOff } from 'lucide-react';
+import { AlertTriangle, Bell, CheckCircle2, Coins, Flame, Gem, Loader2, RefreshCw, WifiOff } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
+import { useOffline } from '../context/OfflineContext';
 import { useTheme } from '../context/ThemeContext';
 import CharacterAvatar from './CharacterAvatar';
 import ConnectionStatus from './loading/ConnectionStatus';
@@ -10,10 +11,16 @@ export default function PlayerHUD({
   stats,
   profileView,
   unreadNotifs = 0,
-  isOnline = true,
-  pendingCount = 0,
+  isOnline: isOnlineProp,
+  pendingCount: pendingProp,
   onSyncNow,
 }) {
+  const offline = useOffline();
+  const isOnline = typeof isOnlineProp === 'boolean' ? isOnlineProp : offline.isOnline;
+  const pendingCount = typeof pendingProp === 'number' && pendingProp > 0 ? pendingProp : offline.pendingCount;
+  const syncState = offline.syncState || (isOnline ? 'ONLINE' : 'OFFLINE');
+  const lastSyncedAt = offline.lastSyncedAt;
+  const handleSync = onSyncNow || offline.syncNow;
   const { isLight, isGreen, isFire } = useTheme();
   const playerName = stats?.playerName || profileView?.profile?.playerName || 'Hunter';
   const avatarUrl = profileView?.profile?.avatarUrl;
@@ -68,14 +75,34 @@ export default function PlayerHUD({
 
         <ConnectionStatus compact />
 
-        {!isOnline && (
-          <span className="badge badge-crimson" title="Offline Mode">
-            <WifiOff size={12} />
+        {syncState === 'OFFLINE' && (
+          <span className="lq-sync-pill lq-sync-pill--offline" title={lastSyncedAt ? `Offline · Last synced ${new Date(lastSyncedAt).toLocaleTimeString()}` : 'Offline Mode'}>
+            <WifiOff size={12} /> Offline{pendingCount > 0 ? ` (${pendingCount})` : ''}
           </span>
         )}
-        {pendingCount > 0 && (
-          <button type="button" className="btn btn-sm btn-cyan" onClick={onSyncNow} title="Sync queued actions">
-            <RefreshCw size={13} /> {pendingCount}
+        {syncState === 'SYNCING' && (
+          <span className="lq-sync-pill lq-sync-pill--syncing" title="Synchronizing queued actions">
+            <Loader2 size={12} className="lq-spin" /> Syncing{pendingCount > 0 ? ` (${pendingCount})` : '...'}
+          </span>
+        )}
+        {syncState === 'SYNC_COMPLETE' && (
+          <span className="lq-sync-pill lq-sync-pill--complete" title={lastSyncedAt ? `Synced at ${new Date(lastSyncedAt).toLocaleTimeString()}` : 'Sync complete'}>
+            <CheckCircle2 size={12} /> Synced
+          </span>
+        )}
+        {syncState === 'SYNC_FAILED' && (
+          <button
+            type="button"
+            className="lq-sync-pill lq-sync-pill--failed"
+            onClick={handleSync}
+            title={offline.lastError || 'Sync failed — click to retry'}
+          >
+            <AlertTriangle size={12} /> Retry Sync ({pendingCount})
+          </button>
+        )}
+        {syncState === 'ONLINE' && pendingCount > 0 && (
+          <button type="button" className="btn btn-sm btn-cyan" onClick={handleSync} title="Sync queued actions">
+            <RefreshCw size={13} /> Sync {pendingCount}
           </button>
         )}
 

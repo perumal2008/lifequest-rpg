@@ -8,6 +8,7 @@ import { useGameUi } from '../context/GameUiContext';
 import { useOffline } from '../context/OfflineContext';
 import { useToast } from '../context/ToastContext';
 import { apiClient, extractErrorMessage } from '../services/apiClient';
+import { getSnapshot, isOfflineError, saveSnapshot } from '../services/offlineDb';
 import { enqueueOfflineAction } from '../services/offlineQueue';
 
 const CATEGORY_TABS = [
@@ -37,6 +38,7 @@ export default function MissionsPage({ fixedCategory = null, pageTitle = 'Quest 
   const [savingPreferences, setSavingPreferences] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [completedMissions, setCompletedMissions] = useState([]);
+  const [isCachedView, setIsCachedView] = useState(false);
 
   useEffect(() => {
     setCategoryFilter(fixedCategory || '');
@@ -44,16 +46,26 @@ export default function MissionsPage({ fixedCategory = null, pageTitle = 'Quest 
 
   const loadMissions = async () => {
     setLoading(true);
+    const effectiveCat = fixedCategory || categoryFilter;
+    const cacheKey = `missions:${effectiveCat || 'ALL'}:${statusFilter || 'ALL'}`;
     try {
       const params = new URLSearchParams({ size: '80' });
-      const effectiveCat = fixedCategory || categoryFilter;
       if (effectiveCat) params.set('category', effectiveCat);
       if (statusFilter) params.set('status', statusFilter);
       const res = await apiClient.get(`/missions?${params.toString()}`);
-      setMissions(res.data.data.content || []);
+      const list = res.data.data.content || [];
+      setMissions(list);
+      setIsCachedView(false);
+      await saveSnapshot(cacheKey, list);
       refreshGameHud();
     } catch (err) {
-      addToast(extractErrorMessage(err), 'error');
+      const cached = (await getSnapshot(cacheKey)) || (await getSnapshot('missions:ALL:ALL'));
+      if (cached?.data) {
+        setMissions(Array.isArray(cached.data) ? cached.data : []);
+        setIsCachedView(true);
+      } else if (!isOfflineError(err)) {
+        addToast(extractErrorMessage(err), 'error');
+      }
     } finally {
       setLoading(false);
     }
@@ -67,12 +79,24 @@ export default function MissionsPage({ fixedCategory = null, pageTitle = 'Quest 
         apiClient.get('/missions?status=COMPLETED&size=80'),
       ]);
       const preferenceData = preferenceRes.data.data || {};
+      const skillsList = skillsRes.data.data || [];
+      const historyList = historyRes.data.data.content || [];
       setPreferences(preferenceData);
       setSelectedSkillTrees(preferenceData.selectedSkillTrees || []);
-      setSkillData(skillsRes.data.data || []);
-      setCompletedMissions(historyRes.data.data.content || []);
+      setSkillData(skillsList);
+      setCompletedMissions(historyList);
+      await saveSnapshot('missions:meta', { preferences: preferenceData, skills: skillsList, completedMissions: historyList });
     } catch (err) {
-      addToast(extractErrorMessage(err), 'error');
+      const cached = await getSnapshot('missions:meta');
+      if (cached?.data) {
+        const d = cached.data;
+        setPreferences(d.preferences || { configured: false, selectedSkillTrees: [], availableSkillTrees: [] });
+        setSelectedSkillTrees(d.preferences?.selectedSkillTrees || []);
+        setSkillData(d.skills || []);
+        setCompletedMissions(d.completedMissions || []);
+      } else if (!isOfflineError(err)) {
+        addToast(extractErrorMessage(err), 'error');
+      }
     }
   };
 
@@ -82,6 +106,12 @@ export default function MissionsPage({ fixedCategory = null, pageTitle = 'Quest 
 
   useEffect(() => {
     loadPreferences();
+    const onSyncComplete = () => {
+      loadMissions();
+      loadPreferences();
+    };
+    window.addEventListener('lifequest:sync-complete', onSyncComplete);
+    return () => window.removeEventListener('lifequest:sync-complete', onSyncComplete);
   }, []);
 
   const displayedMissions = useMemo(() => {
@@ -167,27 +197,46 @@ export default function MissionsPage({ fixedCategory = null, pageTitle = 'Quest 
   };
 
   const handleComplete = async (id, body) => {
-    if (!isOnline) {
+    const queueOfflineCompletion = async () => {
       await enqueueOfflineAction({ type: 'COMPLETE_MISSION', missionId: id, ...body });
+      setMissions((prev) => prev.map((m) => (m.id === id ? { ...m, status: 'COMPLETED', pendingSync: true } : m)));
       await refreshQueueCount();
       addToast('Offline: completion queued safely for server verification.', 'info');
+    };
+
+    if (!isOnline) {
+      await queueOfflineCompletion();
       return;
     }
-    const res = await apiClient.post(`/missions/${id}/complete`, body);
-    const tx = res.data.data?.xpTransaction;
-    showReward({
-      badge: 'QUEST CLEARED',
-      title: res.data.data?.mission?.title || 'Quest Verified',
-      subtitle: 'XP recorded in immutable backend ledger.',
-      xp: tx?.xpAmount || 0,
-      achievements: res.data.data?.newlyUnlockedAchievements || [],
-    });
-    loadMissions();
-    loadPreferences();
+    try {
+      const res = await apiClient.post(`/missions/${id}/complete`, body);
+      const tx = res.data.data?.xpTransaction;
+      showReward({
+        badge: 'QUEST CLEARED',
+        title: res.data.data?.mission?.title || 'Quest Verified',
+        subtitle: 'XP recorded in immutable backend ledger.',
+        xp: tx?.xpAmount || 0,
+        achievements: res.data.data?.newlyUnlockedAchievements || [],
+      });
+      loadMissions();
+      loadPreferences();
+    } catch (err) {
+      if (isOfflineError(err)) {
+        await queueOfflineCompletion();
+      } else {
+        throw err;
+      }
+    }
   };
 
   return (
     <AppShell title={pageTitle}>
+      {isCachedView && (
+        <div className="lq-cached-banner" role="status" style={{ marginBottom: 10 }}>
+          <span>Cached offline view</span>
+          <span>· Queued completions will auto-sync when online</span>
+        </div>
+      )}
       {!fixedCategory && (
         <div className="tabs">
           {CATEGORY_TABS.map(([key, label]) => (

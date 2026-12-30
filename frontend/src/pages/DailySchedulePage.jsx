@@ -26,8 +26,11 @@ import FocusModePanel from '../components/FocusModePanel';
 import ConnectionError from '../components/loading/ConnectionError';
 import PageLoading from '../components/loading/PageLoading';
 import { useGameUi } from '../context/GameUiContext';
+import { useOffline } from '../context/OfflineContext';
 import { useToast } from '../context/ToastContext';
 import { apiClient, extractErrorMessage } from '../services/apiClient';
+import { getSnapshot, isOfflineError, saveSnapshot } from '../services/offlineDb';
+import { enqueueOfflineAction } from '../services/offlineQueue';
 import {
   getNotificationPermissionStatus,
   requestNotificationPermission,
@@ -195,6 +198,8 @@ export default function DailySchedulePage() {
   const [monthlyLoading, setMonthlyLoading] = useState(false);
   const [loadError, setLoadError] = useState('');
   const [loading, setLoading] = useState(true);
+  const [isCachedView, setIsCachedView] = useState(false);
+  const { isOnline, refreshQueueCount } = useOffline();
   const [busyId, setBusyId] = useState(null);
   const [istClock, setIstClock] = useState(nowIstParts());
   const [countdown, setCountdown] = useState(null);
@@ -227,10 +232,13 @@ export default function DailySchedulePage() {
       const res = await apiClient.get(`/schedule?${qs.toString()}`);
       const d = res.data?.data;
       setView(d);
+      setIsCachedView(false);
       setSelectedDate(d.selectedDate);
       setDayGroup(d.dayGroup);
       setCountdown(d.secondsToNext);
       if (d.stats) setHudStats(d.stats);
+      await saveSnapshot(`schedule:${d.selectedDate}:${d.dayGroup}`, d);
+      await saveSnapshot('schedule:latest', d);
       const r = d.todayReview || {};
       const tt = r.topThree || {};
       setReviewForm({
@@ -249,9 +257,21 @@ export default function DailySchedulePage() {
       const sync = await scheduleActivityNotifications(d.activities || [], d.dayGroup, d.notificationPref);
       setNotifSyncNote(sync.note || '');
     } catch (err) {
-      const msg = extractErrorMessage(err);
-      setLoadError(msg);
-      addToast(msg, 'error');
+      const cacheKey = `schedule:${dateOverride || 'today'}:${dgOverride || 'AUTO'}`;
+      const cached = (await getSnapshot(cacheKey)) || (await getSnapshot('schedule:latest'));
+      if (cached?.data) {
+        const d = cached.data;
+        setView(d);
+        setIsCachedView(true);
+        setLoadError('');
+        setSelectedDate(d.selectedDate);
+        setDayGroup(d.dayGroup);
+        setCountdown(d.secondsToNext);
+      } else {
+        const msg = extractErrorMessage(err);
+        setLoadError(msg);
+        if (!isOfflineError(err)) addToast(msg, 'error');
+      }
     } finally {
       setLoading(false);
     }
@@ -334,14 +354,32 @@ export default function DailySchedulePage() {
 
   const handleStart = async (act) => {
     setBusyId(act.id);
+    const queueOfflineStart = async () => {
+      await enqueueOfflineAction({
+        type: 'SCHEDULE_START',
+        activityId: act.id,
+        payload: { date: view.selectedDate },
+      });
+      await refreshQueueCount();
+      addToast(`Offline: "${act.title}" start queued for sync.`, 'info');
+    };
+    if (!isOnline) {
+      await queueOfflineStart();
+      setBusyId(null);
+      return;
+    }
     try {
       await apiClient.post(`/schedule/activities/${act.id}/start`, { date: view.selectedDate });
       addToast(`Started "${act.title}" (0 XP until verified completion).`, 'info');
       await loadSchedule(view.selectedDate, view.dayGroup);
     } catch (err) {
-      const msg = extractErrorMessage(err);
-      setLoadError(msg);
-      addToast(msg, 'error');
+      if (isOfflineError(err)) {
+        await queueOfflineStart();
+      } else {
+        const msg = extractErrorMessage(err);
+        setLoadError(msg);
+        addToast(msg, 'error');
+      }
     } finally {
       setBusyId(null);
     }
@@ -357,17 +395,40 @@ export default function DailySchedulePage() {
       return;
     }
     setBusyId(activity.id);
+    const payload = {
+      date: view.selectedDate,
+      notes: notes.trim(),
+      durationMinutes: durationMinutes ? Number(durationMinutes) : undefined,
+      breakMinutesTaken: breakMinutesTaken !== '' ? Number(breakMinutesTaken) : undefined,
+      practiceQuestionsSolved: practiceQuestionsSolved !== '' ? Number(practiceQuestionsSolved) : undefined,
+      syllabusTopics: syllabusTopicsText ? syllabusTopicsText.split(',').map((s) => s.trim()).filter(Boolean) : undefined,
+      muscleGroup: muscleGroup?.trim() || undefined,
+      subKey: subKey || undefined,
+    };
+    const queueOfflineCompletion = async () => {
+      await enqueueOfflineAction({
+        type: 'SCHEDULE_COMPLETE',
+        activityId: activity.id,
+        payload,
+      });
+      setView((prev) => {
+        if (!prev) return prev;
+        const nextCompletions = { ...(prev.completions || {}), [activity.id]: { status: 'COMPLETED', pendingSync: true } };
+        const updated = { ...prev, completions: nextCompletions };
+        saveSnapshot(`schedule:${prev.selectedDate}:${prev.dayGroup}`, updated);
+        saveSnapshot('schedule:latest', updated);
+        return updated;
+      });
+      await refreshQueueCount();
+      setCompleteModal(null);
+      addToast(`Offline: "${activity.title}" completion queued for sync.`, 'info');
+    };
+    if (!isOnline) {
+      await queueOfflineCompletion();
+      setBusyId(null);
+      return;
+    }
     try {
-      const payload = {
-        date: view.selectedDate,
-        notes: notes.trim(),
-        durationMinutes: durationMinutes ? Number(durationMinutes) : undefined,
-        breakMinutesTaken: breakMinutesTaken !== '' ? Number(breakMinutesTaken) : undefined,
-        practiceQuestionsSolved: practiceQuestionsSolved !== '' ? Number(practiceQuestionsSolved) : undefined,
-        syllabusTopics: syllabusTopicsText ? syllabusTopicsText.split(',').map((s) => s.trim()).filter(Boolean) : undefined,
-        muscleGroup: muscleGroup?.trim() || undefined,
-        subKey: subKey || undefined,
-      };
       const res = await apiClient.post(`/schedule/activities/${activity.id}/complete`, payload);
       const data = res.data?.data || {};
       if (data.stats) setHudStats(data.stats);
@@ -387,9 +448,13 @@ export default function DailySchedulePage() {
       await loadSchedule(view.selectedDate, view.dayGroup);
       loadWeekly();
     } catch (err) {
-      const msg = extractErrorMessage(err);
-      setLoadError(msg);
-      addToast(msg, 'error');
+      if (isOfflineError(err)) {
+        await queueOfflineCompletion();
+      } else {
+        const msg = extractErrorMessage(err);
+        setLoadError(msg);
+        addToast(msg, 'error');
+      }
     } finally {
       setBusyId(null);
     }
@@ -397,15 +462,35 @@ export default function DailySchedulePage() {
 
   const handleSkip = async (act) => {
     setBusyId(act.id);
+    const payload = { date: view.selectedDate, reason: 'Skipped by user' };
+    const queueOfflineSkip = async () => {
+      await enqueueOfflineAction({ type: 'SCHEDULE_SKIP', activityId: act.id, payload });
+      setView((prev) => {
+        if (!prev) return prev;
+        const nextCompletions = { ...(prev.completions || {}), [act.id]: { status: 'SKIPPED', pendingSync: true } };
+        return { ...prev, completions: nextCompletions };
+      });
+      await refreshQueueCount();
+      addToast(`Offline: "${act.title}" skip queued for sync.`, 'info');
+    };
+    if (!isOnline) {
+      await queueOfflineSkip();
+      setBusyId(null);
+      return;
+    }
     try {
-      await apiClient.post(`/schedule/activities/${act.id}/skip`, { date: view.selectedDate, reason: 'Skipped by user' });
+      await apiClient.post(`/schedule/activities/${act.id}/skip`, payload);
       addToast(`Skipped "${act.title}" (0 XP, no penalty).`, 'info');
       await loadSchedule(view.selectedDate, view.dayGroup);
       loadWeekly();
     } catch (err) {
-      const msg = extractErrorMessage(err);
-      setLoadError(msg);
-      addToast(msg, 'error');
+      if (isOfflineError(err)) {
+        await queueOfflineSkip();
+      } else {
+        const msg = extractErrorMessage(err);
+        setLoadError(msg);
+        addToast(msg, 'error');
+      }
     } finally {
       setBusyId(null);
     }
@@ -623,6 +708,12 @@ export default function DailySchedulePage() {
 
   return (
     <AppShell title="Daily Schedule & Smart Focus">
+      {isCachedView && (
+        <div className="lq-cached-banner" role="status" style={{ marginBottom: 10 }}>
+          <span>Cached offline view</span>
+          <span>· Changes made offline will sync automatically when connected</span>
+        </div>
+      )}
       <div style={{ display: 'grid', gap: 16 }}>
         {loadError && !view && (
           <ConnectionError

@@ -12,7 +12,7 @@ const STATUS_META = {
 
 export default function ConnectionStatus({ compact = false, statusOverride = null }) {
   const connection = useConnection();
-  const status = statusOverride || connection.status || 'connected';
+  const status = statusOverride || connection?.status || 'connected';
   const meta = STATUS_META[status] || STATUS_META.connected;
   const { Icon } = meta;
 

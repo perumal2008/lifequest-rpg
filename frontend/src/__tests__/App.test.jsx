@@ -55,6 +55,7 @@ describe('LIFEQUEST Frontend Core & Security Checks', () => {
   });
 
   it('queues offline mission completions with unique clientSyncId for safe backend deduplication', async () => {
+    localStorage.setItem('lifequest_session', JSON.stringify({ userId: 'test-hunter-42', accessToken: 'tok-42' }));
     const item = await enqueueOfflineAction({
       type: 'COMPLETE_MISSION',
       missionId: 'mission-42',
