@@ -46,6 +46,10 @@ describe('LIFEQUEST Dual-Theme RPG Interface (Shadow Awakening & Sky Glass Awake
     expect(document.documentElement.getAttribute('data-theme')).toBe('green');
     expect(localStorage.getItem('lifequest_theme')).toBe('green');
 
+    fireEvent.click(screen.getByTestId('theme-btn-fire'));
+    expect(document.documentElement.getAttribute('data-theme')).toBe('fire');
+    expect(localStorage.getItem('lifequest_theme')).toBe('fire');
+
     fireEvent.click(screen.getByTestId('theme-btn-light'));
     expect(document.documentElement.getAttribute('data-theme')).toBe('light');
     expect(localStorage.getItem('lifequest_theme')).toBe('light');

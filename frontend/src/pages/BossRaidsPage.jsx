@@ -294,10 +294,10 @@ export default function BossRaidsPage() {
                     gap: 8,
                   }}>
                     <div>
-                      <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--cyan-accent)', letterSpacing: '0.08em' }}>
+                      <div style={{ fontSize: 11, fontWeight: 700, color: '#67E8F9', letterSpacing: '0.08em' }}>
                         {CATEGORY_LABELS[selectedRaid.category] || selectedRaid.category} · {selectedRaid.cadence}
                       </div>
-                      <div className="rpg-title" style={{ fontSize: 20, color: 'var(--text-primary)' }}>{selectedRaid.bossName}</div>
+                      <div className="rpg-title" style={{ fontSize: 20, color: '#FFFFFF' }}>{selectedRaid.bossName}</div>
                     </div>
                     <span className="badge badge-crimson">{selectedRaid.rankLabel}</span>
                   </div>
@@ -306,7 +306,7 @@ export default function BossRaidsPage() {
                 {/* Boss Health Bar */}
                 <div style={{ marginTop: 12 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, marginBottom: 5 }}>
-                    <strong style={{ color: selectedRaid.status === 'DEFEATED' ? '#39E6AD' : '#FFB4BA' }}>
+                    <strong style={{ color: selectedRaid.status === 'DEFEATED' ? 'var(--emerald)' : 'var(--red)' }}>
                       {selectedRaid.status === 'DEFEATED' ? 'DEFEATED' : 'BOSS HP'}
                     </strong>
                     <span className="mono" style={{ color: 'var(--text-primary)', fontWeight: 700 }}>
@@ -326,8 +326,8 @@ export default function BossRaidsPage() {
                   marginTop: 12,
                   padding: '10px 12px',
                   borderRadius: 10,
-                  background: 'rgba(0, 14, 38, 0.85)',
-                  border: '1px solid rgba(255, 202, 101, 0.38)',
+                  background: 'var(--glass-secondary)',
+                  border: '1px solid var(--border-strong)',
                   display: 'flex',
                   justifyContent: 'space-between',
                   alignItems: 'center',
@@ -335,9 +335,9 @@ export default function BossRaidsPage() {
                   gap: 8,
                 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5 }}>
-                    <Trophy size={16} color="#FFCA65" />
+                    <Trophy size={16} color="var(--gold)" />
                     <div>
-                      <div style={{ color: '#FFD36A', fontWeight: 700 }}>Reward Preview</div>
+                      <div style={{ color: 'var(--gold-bright)', fontWeight: 700 }}>Reward Preview</div>
                       <div style={{ color: 'var(--text-secondary)' }}>+{selectedRaid.rewardXp} Verified XP · {selectedRaid.rewardTitle}</div>
                     </div>
                   </div>
@@ -351,7 +351,7 @@ export default function BossRaidsPage() {
               <div style={{ display: 'grid', gap: 12 }}>
                 <div>
                   <h3 className="rpg-title" style={{ fontSize: 19, color: 'var(--text-primary)', margin: 0 }}>{selectedRaid.title}</h3>
-                  <p style={{ fontSize: 13, color: '#A9C2DE', margin: '6px 0 0' }}>{selectedRaid.description}</p>
+                  <p style={{ fontSize: 13, color: 'var(--text-secondary)', margin: '6px 0 0' }}>{selectedRaid.description}</p>
                 </div>
 
                 {selectedRaid.status === 'AVAILABLE' && (
@@ -376,8 +376,8 @@ export default function BossRaidsPage() {
                       style={{
                         padding: '11px 12px',
                         borderRadius: 10,
-                        background: obj.completed ? 'rgba(20, 74, 58, 0.36)' : 'rgba(0, 20, 48, 0.78)',
-                        border: obj.completed ? '1px solid rgba(57, 230, 173, 0.45)' : '1px solid rgba(36, 206, 255, 0.25)',
+                        background: obj.completed ? 'rgba(16, 185, 129, 0.14)' : 'var(--glass-secondary)',
+                        border: obj.completed ? '1px solid var(--emerald)' : '1px solid var(--glass-border)',
                         display: 'flex',
                         justifyContent: 'space-between',
                         alignItems: 'center',
@@ -386,13 +386,13 @@ export default function BossRaidsPage() {
                       }}
                     >
                       <div style={{ flex: 1, minWidth: 190 }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700, fontSize: 13.5, color: obj.completed ? '#7CF7CC' : 'var(--text-primary)' }}>
-                          {obj.completed ? <CheckCircle2 size={15} color="#39E6AD" /> : <Shield size={14} color="#24CEFF" />}
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700, fontSize: 13.5, color: obj.completed ? 'var(--emerald)' : 'var(--text-primary)' }}>
+                          {obj.completed ? <CheckCircle2 size={15} color="var(--emerald)" /> : <Shield size={14} color="var(--text-accent-cyan)" />}
                           {obj.title}
                         </div>
-                        <div style={{ fontSize: 12, color: '#9EB8D6', marginTop: 3 }}>{obj.description}</div>
+                        <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 3 }}>{obj.description}</div>
                         {obj.completed && obj.evidence && (
-                          <div style={{ fontSize: 11, color: '#7CF7CC', marginTop: 4 }}>Proof: {obj.evidence}</div>
+                          <div style={{ fontSize: 11, color: 'var(--emerald)', marginTop: 4 }}>Proof: {obj.evidence}</div>
                         )}
                       </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>

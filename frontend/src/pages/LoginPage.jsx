@@ -44,16 +44,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div
-      style={{
-        minHeight: '100vh',
-        display: 'grid',
-        placeItems: 'center',
-        padding: 20,
-        background:
-          'linear-gradient(180deg, rgba(5, 7, 17, 0.72), rgba(5, 7, 17, 0.94)), url("/art/hunter-backdrop.jpg") center/cover no-repeat fixed',
-      }}
-    >
+    <div className="lq-auth-page">
       <div className="rpg-card blue-frame" style={{ maxWidth: 430, width: '100%', padding: 26 }}>
         <div style={{ textAlign: 'center', marginBottom: 16 }}>
           <img
@@ -62,7 +53,7 @@ export default function LoginPage() {
             style={{ height: 48, width: 'auto', margin: '0 auto 12px', display: 'block' }}
           />
           <span className="badge badge-cyan" style={{ marginBottom: 8 }}>[SYSTEM] HUNTER GATE</span>
-          <h1 className="rpg-title" style={{ fontSize: 22, color: '#B8E7FF' }}>Player Sign In</h1>
+          <h1 className="rpg-title" style={{ fontSize: 22, color: 'var(--text-accent-cyan)' }}>Player Sign In</h1>
           <p style={{ color: 'var(--text-secondary)', fontSize: 13, margin: '6px 0 0' }}>
             Sync across Web & Android with the same progression account.
           </p>

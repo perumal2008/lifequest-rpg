@@ -514,6 +514,18 @@
     inset 0 1px 0 var(--glass-reflection);
 }
 
+[data-theme='fire'] .lq-rpg-stage {
+  background:
+    radial-gradient(ellipse at 24% 48%, rgba(255, 90, 31, 0.30), transparent 52%),
+    radial-gradient(circle at 52% 22%, rgba(255, 194, 71, 0.18), transparent 48%),
+    linear-gradient(180deg, rgba(19, 7, 4, 0.54), rgba(33, 16, 10, 0.86)),
+    url('/assets/themes/fire/background.jpg') center/cover no-repeat;
+  box-shadow:
+    var(--shadow-card),
+    0 0 38px rgba(255, 90, 31, 0.28),
+    inset 0 1px 0 var(--glass-reflection);
+}
+
 .lq-rpg-center-hero {
   position: relative;
   z-index: 2;
@@ -548,6 +560,10 @@
 
 [data-theme='green'] .lq-rpg-char-figure img {
   filter: drop-shadow(0 0 24px rgba(0, 214, 143, 0.56)) drop-shadow(0 0 14px rgba(117, 255, 225, 0.38));
+}
+
+[data-theme='fire'] .lq-rpg-char-figure img {
+  filter: drop-shadow(0 0 26px rgba(255, 90, 31, 0.62)) drop-shadow(0 0 14px rgba(255, 194, 71, 0.44));
 }
 
 /* 3-Theme Selector Pill Group */
@@ -605,12 +621,29 @@
   box-shadow: 0 0 12px rgba(0, 214, 143, 0.45);
 }
 
+.lq-theme-pill.active[data-theme-choice='fire'] {
+  background: linear-gradient(135deg, rgba(255, 90, 31, 0.38), rgba(255, 194, 71, 0.22));
+  border-color: rgba(255, 138, 36, 0.90);
+  color: #FFF4E8;
+  box-shadow: 0 0 14px rgba(255, 90, 31, 0.52);
+}
+
 @media (max-width: 640px) {
   .lq-theme-pill-label {
     display: none;
   }
   .lq-theme-pill {
     padding: 5px 7px;
+  }
+}
+
+@media (max-width: 430px) {
+  .lq-theme-dot,
+  .mobile-brand-text {
+    display: none;
+  }
+  .lq-theme-pill {
+    padding: 5px 6px;
   }
 }
 
@@ -766,18 +799,36 @@
   color: #12304A !important;
 }
 
+@media (min-width: 1440px) {
+  :root {
+    --sidebar-width: 236px;
+  }
+  .lq-rpg-stage {
+    min-height: 295px;
+    grid-template-columns: minmax(300px, 390px) minmax(250px, 1.12fr) minmax(240px, 1fr) minmax(225px, 0.92fr);
+    gap: 16px;
+    padding: 18px 22px;
+  }
+  .lq-rpg-char-figure {
+    height: 268px;
+  }
+  .lq-rpg-char-figure img {
+    max-height: 266px;
+  }
+}
+
 @media (min-width: 1600px) {
   .lq-rpg-stage {
-    min-height: 300px;
-    grid-template-columns: minmax(310px, 390px) minmax(260px, 1.12fr) minmax(240px, 1fr) minmax(230px, 0.92fr);
+    min-height: 304px;
+    grid-template-columns: minmax(320px, 410px) minmax(260px, 1.12fr) minmax(240px, 1fr) minmax(230px, 0.92fr);
     gap: 18px;
     padding: 20px 24px;
   }
   .lq-rpg-char-figure {
-    height: 272px;
+    height: 278px;
   }
   .lq-rpg-char-figure img {
-    max-height: 270px;
+    max-height: 276px;
   }
 }
 
@@ -850,4 +901,318 @@ textarea::placeholder {
   background: rgba(224, 242, 254, 0.90);
   border-color: rgba(2, 132, 199, 0.45);
   color: #102D58;
+}
+
+/* ==================== UNIVERSAL GLASSMORPHISM: AUTH PAGES, FOCUS & MOBILE TOUCH ==================== */
+.lq-auth-page {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background-color: var(--bg-main);
+  background-image:
+    radial-gradient(ellipse at 50% 25%, var(--glow-purple), transparent 58%),
+    linear-gradient(180deg, rgba(8, 11, 24, 0.68), rgba(8, 11, 24, 0.90)),
+    url('/assets/themes/dark/background.jpg');
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+}
+
+[data-theme='light'] .lq-auth-page {
+  background-image:
+    radial-gradient(ellipse at 50% 22%, rgba(255, 255, 255, 0.85), transparent 55%),
+    linear-gradient(180deg, rgba(234, 247, 255, 0.72), rgba(217, 240, 255, 0.84)),
+    url('/assets/themes/light/background.jpg');
+}
+
+[data-theme='green'] .lq-auth-page {
+  background-image:
+    radial-gradient(ellipse at 50% 24%, rgba(0, 214, 143, 0.22), transparent 55%),
+    linear-gradient(180deg, rgba(6, 26, 20, 0.70), rgba(5, 37, 27, 0.90)),
+    url('/assets/themes/green/background.jpg');
+}
+
+[data-theme='fire'] .lq-auth-page {
+  background-image:
+    radial-gradient(ellipse at 50% 24%, rgba(255, 90, 31, 0.28), transparent 56%),
+    linear-gradient(180deg, rgba(19, 7, 4, 0.70), rgba(33, 16, 10, 0.90)),
+    url('/assets/themes/fire/background.jpg');
+}
+
+[data-theme='fire'] .modal-panel,
+[data-theme='fire'] .modal-card,
+[data-theme='fire'] .auth-card {
+  background: var(--color-surface-elevated);
+  border-color: var(--color-border);
+  color: var(--color-text-primary);
+}
+
+[data-theme='fire'] .btn-cyan,
+[data-theme='fire'] .btn-primary {
+  background: linear-gradient(135deg, #C2410C, #FF5A1F);
+  border-color: #FF8A24;
+  color: #FFF4E8;
+  box-shadow: 0 4px 16px rgba(255, 90, 31, 0.34);
+}
+
+[data-theme='fire'] .btn-cyan:hover,
+[data-theme='fire'] .btn-primary:hover {
+  background: linear-gradient(135deg, #EA580C, #FF8A24);
+}
+
+[data-theme='fire'] .alert-info {
+  background: rgba(60, 24, 12, 0.74);
+  border-color: rgba(255, 138, 36, 0.50);
+  color: #FFF4E8;
+}
+
+/* ==================== FLOATING AMBIENT THEME PARTICLES ==================== */
+.lq-ambient-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  overflow: hidden;
+}
+
+.lq-ambient-mote {
+  position: absolute;
+  bottom: -20px;
+  border-radius: 50%;
+  opacity: 0;
+  animation: lqFloatMote linear infinite;
+  will-change: transform, opacity;
+}
+
+[data-theme='dark'] .lq-ambient-mote {
+  background: radial-gradient(circle, #C084FC, #22D3EE);
+  box-shadow: 0 0 8px rgba(139, 92, 246, 0.65);
+}
+
+[data-theme='light'] .lq-ambient-mote {
+  background: radial-gradient(circle, #FFFFFF, #38BDF8);
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.55);
+}
+
+[data-theme='green'] .lq-ambient-mote {
+  background: radial-gradient(circle, #75FFE1, #00D68F);
+  box-shadow: 0 0 8px rgba(0, 214, 143, 0.65);
+}
+
+[data-theme='fire'] .lq-ambient-mote {
+  background: radial-gradient(circle, #FFC247, #FF5A1F);
+  box-shadow: 0 0 10px rgba(255, 90, 31, 0.78);
+}
+
+@keyframes lqFloatMote {
+  0% {
+    transform: translateY(0) translateX(0) scale(0.7);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.58;
+  }
+  80% {
+    opacity: 0.42;
+  }
+  100% {
+    transform: translateY(-105vh) translateX(24px) scale(1.1);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lq-ambient-layer,
+  .lq-rpg-hero-aura,
+  .lq-rpg-energy-ring {
+    display: none;
+  }
+  .lq-char-awakening,
+  .page-transition,
+  .modal-panel {
+    animation: none !important;
+  }
+}
+
+[data-reduced-motion='true'] .lq-ambient-layer,
+[data-reduced-motion='true'] .lq-rpg-hero-aura,
+[data-reduced-motion='true'] .lq-rpg-energy-ring {
+  display: none;
+}
+
+[data-reduced-motion='true'] .lq-char-awakening,
+[data-reduced-motion='true'] .page-transition,
+[data-reduced-motion='true'] .modal-panel {
+  animation: none !important;
+}
+
+/* ==================== ADVANCED 4-THEME MOTION SYSTEM ==================== */
+.lq-ambient-rays {
+  position: absolute;
+  inset: -25%;
+  opacity: 0.45;
+  animation: lqRayDrift 22s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+
+[data-theme='dark'] .lq-ambient-rays {
+  background: conic-gradient(from 210deg at 35% 25%, transparent 0deg, rgba(139, 92, 246, 0.14) 24deg, transparent 56deg, rgba(34, 211, 238, 0.10) 90deg, transparent 140deg);
+}
+
+[data-theme='light'] .lq-ambient-rays {
+  background: conic-gradient(from 200deg at 40% 15%, transparent 0deg, rgba(56, 189, 248, 0.18) 28deg, transparent 62deg, rgba(255, 255, 255, 0.35) 95deg, transparent 145deg);
+}
+
+[data-theme='green'] .lq-ambient-rays {
+  background: conic-gradient(from 210deg at 35% 20%, transparent 0deg, rgba(0, 214, 143, 0.15) 26deg, transparent 60deg, rgba(117, 255, 225, 0.10) 92deg, transparent 145deg);
+}
+
+[data-theme='fire'] .lq-ambient-rays {
+  background: conic-gradient(from 195deg at 38% 30%, transparent 0deg, rgba(255, 90, 31, 0.16) 24deg, transparent 58deg, rgba(255, 194, 71, 0.12) 90deg, transparent 140deg);
+}
+
+.lq-ambient-wave {
+  position: absolute;
+  inset: 0;
+  opacity: 0.35;
+  animation: lqWavePulse 10s ease-in-out infinite;
+  will-change: opacity, transform;
+}
+
+[data-theme='dark'] .lq-ambient-wave {
+  background: radial-gradient(ellipse at 70% 80%, rgba(139, 92, 246, 0.16), transparent 60%);
+}
+[data-theme='light'] .lq-ambient-wave {
+  background: radial-gradient(ellipse at 70% 80%, rgba(0, 200, 240, 0.14), transparent 60%);
+}
+[data-theme='green'] .lq-ambient-wave {
+  background: radial-gradient(ellipse at 70% 80%, rgba(0, 214, 143, 0.15), transparent 60%);
+}
+[data-theme='fire'] .lq-ambient-wave {
+  background: radial-gradient(ellipse at 70% 82%, rgba(255, 90, 31, 0.18), transparent 60%);
+}
+
+@keyframes lqRayDrift {
+  0% { transform: translate3d(-2%, -1%, 0) rotate(-2deg); }
+  100% { transform: translate3d(2%, 1.5%, 0) rotate(2deg); }
+}
+
+@keyframes lqWavePulse {
+  0%, 100% { opacity: 0.25; transform: scale(1); }
+  50% { opacity: 0.48; transform: scale(1.04); }
+}
+
+/* Character Awakening Aura & Ring */
+.lq-rpg-hero-aura {
+  position: absolute;
+  width: 240px;
+  height: 240px;
+  bottom: 24px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 0;
+  filter: blur(26px);
+  animation: lqAuraPulse 3.6s ease-in-out infinite;
+}
+
+[data-theme='dark'] .lq-rpg-hero-aura {
+  background: radial-gradient(circle, rgba(139, 92, 246, 0.45), rgba(34, 211, 238, 0.18), transparent 72%);
+}
+[data-theme='light'] .lq-rpg-hero-aura {
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.36), rgba(0, 200, 240, 0.16), transparent 72%);
+}
+[data-theme='green'] .lq-rpg-hero-aura {
+  background: radial-gradient(circle, rgba(0, 214, 143, 0.42), rgba(117, 255, 225, 0.16), transparent 72%);
+}
+[data-theme='fire'] .lq-rpg-hero-aura {
+  background: radial-gradient(circle, rgba(255, 90, 31, 0.48), rgba(255, 194, 71, 0.22), transparent 72%);
+}
+
+.lq-rpg-energy-ring {
+  position: absolute;
+  width: 210px;
+  height: 54px;
+  bottom: 26px;
+  border-radius: 50%;
+  border: 1.5px solid var(--glass-highlight-border);
+  box-shadow: 0 0 16px var(--glow-cyan-soft);
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.55;
+  animation: lqRingBreath 4s ease-in-out infinite;
+}
+
+@keyframes lqAuraPulse {
+  0%, 100% { transform: scale(0.96); opacity: 0.72; }
+  50% { transform: scale(1.06); opacity: 1; }
+}
+
+@keyframes lqRingBreath {
+  0%, 100% { transform: scaleX(0.96) scaleY(0.94); opacity: 0.42; }
+  50% { transform: scaleX(1.04) scaleY(1.02); opacity: 0.78; }
+}
+
+.lq-char-awakening {
+  position: relative;
+  z-index: 1;
+  animation: lqCharAwaken 0.55s cubic-bezier(0.22, 1, 0.36, 1) both, floatSubtle 4.2s ease-in-out 0.55s infinite;
+}
+
+@keyframes lqCharAwaken {
+  from { opacity: 0; transform: translateY(14px) scale(0.95); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Smooth Page & Modal Entrances */
+.page-transition {
+  animation: lqPageEnter 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes lqPageEnter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.modal-panel {
+  animation: lqModalPop 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes lqModalPop {
+  from { opacity: 0; transform: scale(0.97) translateY(6px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@media (max-width: 768px) {
+  .lq-mote-desktop,
+  .lq-ambient-rays {
+    display: none;
+  }
+}
+
+[data-theme='light'] .rpg-card.boss-frame {
+  background: rgba(255, 241, 242, 0.74);
+  border-color: rgba(180, 35, 50, 0.45);
+  color: var(--text-primary);
+}
+
+:where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--cyan-accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 768px) {
+  .rpg-card,
+  .lq-dual-card,
+  .modal-panel {
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+  .btn:not(.btn-sm),
+  .game-nav-link,
+  .tab-btn,
+  .input,
+  .select {
+    min-height: 44px;
+  }
 }

@@ -1,10 +1,12 @@
 .boss-raid-hero {
   position: relative;
-  border-radius: 16px;
+  border-radius: 18px;
   overflow: hidden;
-  border: 1px solid rgba(150, 87, 255, 0.55);
-  background: linear-gradient(135deg, rgba(6, 17, 42, 0.94), rgba(20, 10, 44, 0.94));
-  box-shadow: 0 0 28px rgba(150, 87, 255, 0.22), inset 0 0 36px rgba(36, 206, 255, 0.12);
+  border: 1px solid var(--glass-highlight-border);
+  background: var(--glass-elevated);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: var(--shadow-card), var(--shadow-purple);
 }
 
 .boss-raid-hero.hit-shake {
@@ -73,10 +75,14 @@
   width: 100%;
   height: 18px;
   border-radius: 999px;
-  background: rgba(5, 10, 26, 0.92);
+  background: rgba(15, 23, 42, 0.34);
   border: 1px solid rgba(255, 82, 119, 0.45);
   overflow: hidden;
-  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.7);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+
+[data-theme='light'] .boss-hp-track {
+  background: rgba(8, 117, 185, 0.14);
 }
 
 .boss-hp-fill {
@@ -100,15 +106,17 @@
 
 .boss-raid-card {
   position: relative;
-  border-radius: 14px;
+  border-radius: 16px;
   overflow: hidden;
-  background: rgba(4, 15, 38, 0.88);
-  border: 1px solid rgba(36, 206, 255, 0.28);
+  background: var(--glass-standard);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--glass-border);
   cursor: pointer;
-  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
   text-align: left;
   padding: 0;
-  color: inherit;
+  color: var(--text-primary);
   width: 100%;
 }
 

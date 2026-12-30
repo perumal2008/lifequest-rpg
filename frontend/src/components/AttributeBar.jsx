@@ -14,8 +14,8 @@ export default function AttributeBar({ attribute, onSelect, compact = true }) {
       style={{
         width: '100%',
         textAlign: 'left',
-        background: 'rgba(8, 9, 13, 0.55)',
-        border: '1px solid var(--border-subtle)',
+        background: 'var(--glass-secondary)',
+        border: '1px solid var(--glass-border)',
         borderRadius: 10,
         padding: compact ? '7px 10px' : '11px 13px',
         transition: 'border-color 0.16s ease, background 0.16s ease',

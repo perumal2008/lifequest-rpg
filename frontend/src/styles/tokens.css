@@ -3,24 +3,24 @@
   color-scheme: dark;
 
   /* === THEME A: SHADOW AWAKENING — DARK MODE === */
-  --bg-main: #030719;
-  --bg-secondary: #080D22;
-  --bg-tertiary: #101936;
-  --bg-sidebar: #080D20;
-  --bg-header: rgba(3, 7, 25, 0.86);
+  --bg-main: #080B18;
+  --bg-secondary: #10172B;
+  --bg-tertiary: #161F3B;
+  --bg-sidebar: rgba(16, 23, 43, 0.72);
+  --bg-header: rgba(8, 11, 24, 0.76);
   --bg-glow-deep: #171044;
 
   /* Glass Panels */
-  --glass-standard: rgba(8, 17, 48, 0.88);
-  --glass-secondary: rgba(16, 26, 68, 0.78);
-  --glass-elevated: rgba(24, 34, 88, 0.90);
-  --glass-border: rgba(147, 51, 234, 0.42);
-  --glass-highlight-border: rgba(34, 211, 238, 0.62);
-  --glass-reflection: rgba(255, 255, 255, 0.08);
+  --glass-standard: rgba(20, 27, 51, 0.62);
+  --glass-secondary: rgba(16, 23, 43, 0.56);
+  --glass-elevated: rgba(25, 35, 65, 0.78);
+  --glass-border: rgba(139, 92, 246, 0.30);
+  --glass-highlight-border: rgba(34, 211, 238, 0.58);
+  --glass-reflection: rgba(255, 255, 255, 0.09);
 
   /* Primary Colors */
-  --primary-purple: #9333EA;
-  --deep-purple: #6B21A8;
+  --primary-purple: #8B5CF6;
+  --deep-purple: #6D28D9;
   --bright-violet: #A855F7;
   --neon-purple: #C084FC;
   --electric-blue: #2563EB;
@@ -29,12 +29,12 @@
   --secondary-blue: #38BDF8;
 
   /* Typography */
-  --text-primary: #F8FAFF;
-  --text-secondary: #CBD5E1;
-  --text-muted: #8293B5;
-  --text-disabled: #52617E;
+  --text-primary: #F1F5FF;
+  --text-secondary: #B8C5DF;
+  --text-muted: #8FA1C4;
+  --text-disabled: #586888;
   --text-accent-purple: #C4B5FD;
-  --text-accent-cyan: #67E8F9;
+  --text-accent-cyan: #22D3EE;
 
   /* Glows & Shadows */
   --glow-purple: rgba(139, 92, 246, 0.32);
@@ -179,48 +179,48 @@
   color-scheme: light;
 
   /* === THEME B: SKY GLASS AWAKENING — LIGHT MODE === */
-  --bg-main: #EAF6FF;
-  --bg-secondary: #DCEEFF;
+  --bg-main: #EAF7FF;
+  --bg-secondary: #D9F0FF;
   --bg-tertiary: #F4FAFF;
-  --bg-sidebar: rgba(218, 239, 255, 0.76);
-  --bg-header: rgba(235, 248, 255, 0.76);
+  --bg-sidebar: rgba(217, 240, 255, 0.62);
+  --bg-header: rgba(234, 247, 255, 0.66);
   --bg-glow-deep: #C7E8FF;
 
   /* Glass Panels (Frosted Sky Glass with >=4.5:1 text contrast) */
-  --glass-standard: rgba(255, 255, 255, 0.76);
-  --glass-secondary: rgba(240, 249, 255, 0.82);
-  --glass-elevated: rgba(255, 255, 255, 0.88);
-  --glass-border: rgba(255, 255, 255, 0.90);
-  --glass-highlight-border: rgba(0, 119, 182, 0.36);
-  --glass-reflection: rgba(255, 255, 255, 0.95);
+  --glass-standard: rgba(255, 255, 255, 0.48);
+  --glass-secondary: rgba(234, 247, 255, 0.56);
+  --glass-elevated: rgba(255, 255, 255, 0.68);
+  --glass-border: rgba(56, 189, 248, 0.28);
+  --glass-highlight-border: rgba(0, 200, 240, 0.52);
+  --glass-reflection: rgba(255, 255, 255, 0.92);
 
   /* Primary Colors */
   --primary-purple: #7C3AED;
   --deep-purple: #6D28D9;
   --bright-violet: #8B5CF6;
   --neon-purple: #7C3AED;
-  --electric-blue: #0077B6;
-  --cyan-accent: #0077B6;
-  --bright-cyan: #0077B6;
-  --secondary-blue: #0284C7;
+  --electric-blue: #0875B9;
+  --cyan-accent: #00C8F0;
+  --bright-cyan: #38BDF8;
+  --secondary-blue: #38BDF8;
 
   /* Exact WCAG-AA Light Typography */
-  --text-primary: #12304A;
-  --text-secondary: #294D68;
-  --text-muted: #496B84;
+  --text-primary: #102C46;
+  --text-secondary: #355873;
+  --text-muted: #5D7890;
   --text-disabled: #71869A;
   --text-accent-purple: #6D28D9;
-  --text-accent-cyan: #0077B6;
+  --text-accent-cyan: #0875B9;
   --text-success: #087A45;
   --text-warning: #A85B00;
   --text-danger: #B42332;
 
   /* Glows & Shadows */
-  --glow-purple: rgba(139, 92, 246, 0.18);
-  --glow-violet: rgba(167, 139, 250, 0.22);
-  --glow-cyan-soft: rgba(34, 211, 238, 0.20);
-  --shadow-blue: 0 8px 24px rgba(72, 153, 207, 0.16);
-  --shadow-card: 0 8px 28px rgba(72, 153, 207, 0.16);
+  --glow-purple: rgba(139, 92, 246, 0.16);
+  --glow-violet: rgba(167, 139, 250, 0.20);
+  --glow-cyan-soft: rgba(56, 189, 248, 0.30);
+  --shadow-blue: 0 8px 26px rgba(56, 189, 248, 0.22);
+  --shadow-card: 0 10px 30px rgba(8, 117, 185, 0.14);
 
   /* Compatibility Aliases */
   --bg-deep: #DCEEFF;
@@ -461,5 +461,148 @@
   --color-placeholder: #8EC4AE;
   --color-success: #34D399;
   --color-warning: #FBBF24;
+  --color-danger: #FCA5A5;
+}
+
+[data-theme='fire'] {
+  color-scheme: dark;
+
+  /* === THEME D: INFERNO AWAKENING — FIRE MODE === */
+  --bg-main: #130704;
+  --bg-secondary: #21100A;
+  --bg-tertiary: #2D130A;
+  --bg-sidebar: rgba(33, 16, 10, 0.78);
+  --bg-header: rgba(19, 7, 4, 0.82);
+  --bg-glow-deep: #3C180C;
+
+  /* Glass Panels */
+  --glass-standard: rgba(45, 19, 10, 0.62);
+  --glass-secondary: rgba(60, 24, 12, 0.56);
+  --glass-elevated: rgba(60, 24, 12, 0.78);
+  --glass-border: rgba(255, 119, 48, 0.34);
+  --glass-highlight-border: rgba(255, 194, 71, 0.65);
+  --glass-reflection: rgba(255, 224, 180, 0.10);
+
+  /* Primary Colors */
+  --primary-purple: #FF5A1F;
+  --deep-purple: #B91C1C;
+  --bright-violet: #FF8A24;
+  --neon-purple: #FFC247;
+  --electric-blue: #EA580C;
+  --cyan-accent: #FFC247;
+  --bright-cyan: #FDE68A;
+  --secondary-blue: #FF8A24;
+
+  /* Typography */
+  --text-primary: #FFF4E8;
+  --text-secondary: #F0D6C3;
+  --text-muted: #D9B49C;
+  --text-disabled: #8A6856;
+  --text-accent-purple: #FF8A24;
+  --text-accent-cyan: #FFC247;
+
+  /* Glows & Shadows */
+  --glow-purple: rgba(255, 91, 31, 0.32);
+  --glow-violet: rgba(255, 138, 36, 0.26);
+  --glow-cyan-soft: rgba(255, 194, 71, 0.26);
+  --shadow-blue: 0 0 18px rgba(255, 90, 31, 0.28);
+  --shadow-card: 0 10px 30px rgba(14, 4, 2, 0.68);
+
+  /* Compatibility Aliases */
+  --bg-deep: #130704;
+  --bg-dark: #21100A;
+  --bg-navy: #1C0C07;
+  --bg-panel: #2D130A;
+  --bg-panel-dark: #1A0A05;
+  --bg-panel-light: #3C180C;
+  --bg-deep-black: #0E0402;
+  --bg-charcoal: #21100A;
+  --bg-elevated: var(--glass-elevated);
+  --bg-elevated-hover: rgba(78, 32, 16, 0.88);
+  --bg-glass: var(--glass-standard);
+  --bg-glass-light: var(--glass-secondary);
+  --bg-glass-dark: rgba(19, 7, 4, 0.88);
+  --bg-hud: var(--bg-header);
+  --bg-obsidian: #0E0402;
+  --bg-abyss: #0A0301;
+  --bg-surface: #1C0C07;
+
+  --blue-dark: #7C2D12;
+  --blue-primary: #EA580C;
+  --blue-electric: #FF5A1F;
+  --blue-bright: #FF8A24;
+  --cyan-dark: #B45309;
+  --cyan-primary: #FF8A24;
+  --cyan-bright: #FFC247;
+  --cyan-light: #FDE68A;
+  --cyan-white: #FFFBEB;
+
+  --purple-dark: #7F1D1D;
+  --purple-deep: #B91C1C;
+  --purple-primary: #FF5A1F;
+  --purple-bright: #FF8A24;
+  --purple-light: #FFC247;
+
+  --gold: #FFC247;
+  --gold-bright: #FDE68A;
+  --gold-dim: #D97706;
+  --gold-glow: rgba(255, 194, 71, 0.30);
+
+  --blue: #FF8A24;
+  --bright-blue: #FF5A1F;
+  --blue-glow: rgba(255, 90, 31, 0.28);
+  --purple: #FF5A1F;
+  --purple-dim: #B91C1C;
+  --purple-glow: var(--glow-purple);
+  --arcane-400: #FFC247;
+  --arcane-500: #FF5A1F;
+  --arcane-glow: var(--glow-purple);
+  --cyan-400: #FFC247;
+  --cyan-500: #FF8A24;
+  --cyan-glow: var(--glow-cyan-soft);
+
+  --emerald: #34D399;
+  --emerald-400: #34D399;
+  --emerald-500: #059669;
+  --emerald-glow: rgba(52, 211, 153, 0.26);
+
+  --red: #FCA5A5;
+  --crimson-400: #FCA5A5;
+  --crimson-500: #EF4444;
+  --red-glow: rgba(239, 68, 68, 0.30);
+
+  --holo-highlight: #FFC247;
+  --text-dim: #8A6856;
+
+  --border-subtle: var(--glass-border);
+  --border-strong: var(--glass-highlight-border);
+  --border-arcane: rgba(255, 90, 31, 0.72);
+  --border-blue: rgba(255, 194, 71, 0.65);
+
+  --shadow-gold: 0 0 18px rgba(255, 194, 71, 0.22);
+  --shadow-purple: 0 0 22px rgba(255, 90, 31, 0.34);
+  --glow-cyan: 0 0 8px rgba(255, 138, 36, 0.38), 0 0 16px rgba(255, 194, 71, 0.24);
+
+  --sidebar-active-bg: rgba(255, 90, 31, 0.24);
+  --sidebar-active-border: #FF8A24;
+  --sidebar-active-text: #FFF4E8;
+  --sidebar-active-glow: 0 0 16px rgba(255, 90, 31, 0.34);
+
+  /* Semantic Contrast Tokens (WCAG 2.2 AA) */
+  --color-background: #130704;
+  --color-surface: rgba(45, 19, 10, 0.72);
+  --color-surface-elevated: rgba(60, 24, 12, 0.88);
+  --color-text-primary: #FFF4E8;
+  --color-text-secondary: #F0D6C3;
+  --color-text-muted: #D9B49C;
+  --color-border: rgba(255, 119, 48, 0.44);
+  --color-accent: #FF5A1F;
+  --color-accent-text: #FFC247;
+  --color-button-text: #FFF4E8;
+  --color-input-background: rgba(33, 16, 10, 0.92);
+  --color-input-text: #FFF4E8;
+  --color-placeholder: #D9B49C;
+  --color-success: #34D399;
+  --color-warning: #FFC247;
   --color-danger: #FCA5A5;
 }

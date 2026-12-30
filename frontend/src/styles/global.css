@@ -52,8 +52,20 @@ html[data-theme='green'] body {
   background-image:
     radial-gradient(ellipse at 50% 22%, rgba(0, 214, 143, 0.20), transparent 54%),
     radial-gradient(circle at 18% 82%, rgba(117, 255, 225, 0.12), transparent 48%),
-    linear-gradient(135deg, rgba(6, 26, 20, 0.86) 0%, rgba(11, 43, 32, 0.74) 50%, rgba(5, 37, 27, 0.88) 100%),
+    linear-gradient(135deg, rgba(6, 26, 20, 0.84) 0%, rgba(11, 43, 32, 0.72) 50%, rgba(5, 37, 27, 0.86) 100%),
     url('/assets/themes/green/background.jpg');
+}
+
+[data-theme='fire'] html,
+[data-theme='fire'] body,
+html[data-theme='fire'],
+html[data-theme='fire'] body {
+  background-color: #130704;
+  background-image:
+    radial-gradient(ellipse at 50% 24%, rgba(255, 90, 31, 0.24), transparent 56%),
+    radial-gradient(circle at 18% 84%, rgba(255, 194, 71, 0.14), transparent 48%),
+    linear-gradient(135deg, rgba(19, 7, 4, 0.82) 0%, rgba(33, 16, 10, 0.68) 50%, rgba(45, 19, 10, 0.84) 100%),
+    url('/assets/themes/fire/background.jpg');
 }
 
 /* Smooth 300ms theme transitions across panels, headers, buttons, and borders */

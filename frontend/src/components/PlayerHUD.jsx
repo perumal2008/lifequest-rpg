@@ -14,13 +14,19 @@ export default function PlayerHUD({
   pendingCount = 0,
   onSyncNow,
 }) {
-  const { theme, isLight, isGreen } = useTheme();
+  const { isLight, isGreen, isFire } = useTheme();
   const playerName = stats?.playerName || profileView?.profile?.playerName || 'Hunter';
   const avatarUrl = profileView?.profile?.avatarUrl;
   const streak = Number(stats?.currentStreak ?? profileView?.profile?.currentStreak ?? 0);
   const gems = stats?.gems ?? profileView?.profile?.gems ?? null;
   const gold = stats?.gold ?? profileView?.profile?.gold ?? null;
-  const logoSrc = isGreen ? '/assets/logo-green.svg' : isLight ? '/assets/logo-light.svg' : '/assets/logo-dark.svg';
+  const logoSrc = isFire
+    ? '/assets/logo-fire.svg'
+    : isGreen
+      ? '/assets/logo-green.svg'
+      : isLight
+        ? '/assets/logo-light.svg'
+        : '/assets/logo-dark.svg';
 
   return (
     <header className="lq-ref-header">

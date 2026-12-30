@@ -3,7 +3,7 @@ import React, { createContext, useCallback, useContext, useEffect, useState } fr
 const THEME_STORAGE_KEY = 'lifequest_theme';
 const ThemeContext = createContext(null);
 
-const VALID_THEMES = ['dark', 'light', 'green'];
+const VALID_THEMES = ['dark', 'light', 'green', 'fire'];
 
 function resolveInitialTheme() {
   try {
@@ -49,6 +49,7 @@ export function ThemeProvider({ children }) {
         isDark: theme === 'dark',
         isLight: theme === 'light',
         isGreen: theme === 'green',
+        isFire: theme === 'fire',
         setTheme,
         toggleTheme,
       }}

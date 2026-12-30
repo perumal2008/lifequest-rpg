@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Shield } from 'lucide-react';
 import PasswordInput from '../components/PasswordInput';
 import { useAuth } from '../context/AuthContext';
 import { extractErrorMessage } from '../services/apiClient';
@@ -26,23 +25,16 @@ export default function RegisterPage() {
   };
 
   return (
-    <div
-      style={{
-        minHeight: '100vh',
-        display: 'grid',
-        placeItems: 'center',
-        padding: 20,
-        background:
-          'linear-gradient(180deg, rgba(5, 7, 17, 0.72), rgba(5, 7, 17, 0.94)), url("/art/hunter-backdrop.jpg") center/cover no-repeat fixed',
-      }}
-    >
+    <div className="lq-auth-page">
       <div className="rpg-card arcane-frame" style={{ maxWidth: 440, width: '100%', padding: 26 }}>
         <div style={{ textAlign: 'center', marginBottom: 20 }}>
-          <div className="brand-crest" style={{ margin: '0 auto 12px', borderColor: 'rgba(54, 200, 255, 0.5)', color: '#36C8FF', background: 'rgba(54, 200, 255, 0.14)' }}>
-            <Shield size={20} />
-          </div>
+          <img
+            src="/assets/logo-dark.svg"
+            alt="LIFEQUEST Real Life RPG"
+            style={{ height: 46, width: 'auto', margin: '0 auto 12px', display: 'block' }}
+          />
           <span className="badge badge-arcane" style={{ marginBottom: 8 }}>[SYSTEM] AWAKENING</span>
-          <h1 className="rpg-title" style={{ fontSize: 22, color: '#B8E7FF' }}>Forge New Account</h1>
+          <h1 className="rpg-title" style={{ fontSize: 22, color: 'var(--text-accent-cyan)' }}>Forge New Account</h1>
           <p style={{ color: 'var(--text-secondary)', fontSize: 13, margin: '6px 0 0' }}>
             Starts honestly at Level 1 with 0 XP and all attributes UNKNOWN.
           </p>

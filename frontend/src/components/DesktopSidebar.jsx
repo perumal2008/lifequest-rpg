@@ -30,8 +30,14 @@ export default function DesktopSidebar({
   isOnline = true,
   onLogout,
 }) {
-  const { isLight, isGreen } = useTheme();
-  const logoSrc = isGreen ? '/assets/logo-green.svg' : isLight ? '/assets/logo-light.svg' : '/assets/logo-dark.svg';
+  const { isLight, isGreen, isFire } = useTheme();
+  const logoSrc = isFire
+    ? '/assets/logo-fire.svg'
+    : isGreen
+      ? '/assets/logo-green.svg'
+      : isLight
+        ? '/assets/logo-light.svg'
+        : '/assets/logo-dark.svg';
   const navItems = [
     { to: '/dashboard', label: 'Dashboard', icon: Home },
     { to: '/schedule', label: 'Schedule', icon: CalendarDays },

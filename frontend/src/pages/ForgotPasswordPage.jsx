@@ -52,16 +52,7 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <div
-      style={{
-        minHeight: '100vh',
-        display: 'grid',
-        placeItems: 'center',
-        padding: 20,
-        background:
-          'linear-gradient(180deg, rgba(5, 7, 17, 0.72), rgba(5, 7, 17, 0.94)), url("/art/hunter-backdrop.jpg") center/cover no-repeat fixed',
-      }}
-    >
+    <div className="lq-auth-page">
       <div className="rpg-card arcane-frame" style={{ maxWidth: 440, width: '100%', padding: 26 }}>
         <div style={{ textAlign: 'center', marginBottom: 18 }}>
           <div className="brand-crest" style={{ margin: '0 auto 10px', borderColor: 'rgba(139, 92, 255, 0.5)', color: '#B599FF', background: 'rgba(139, 92, 255, 0.14)' }}>

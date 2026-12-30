@@ -235,7 +235,7 @@ export default function HomeDashboardPage() {
   const xpPercent = Math.min(100, Math.round(stats?.levelProgressPercentage ?? ((currentXp / Math.max(1, xpForNext)) * 100)));
   const remainingXp = Math.max(0, xpForNext - currentXp);
   const playerName = stats?.playerName || profileView?.profile?.playerName || 'Hunter';
-  const themeCharSrc = `/assets/themes/${theme === 'light' || theme === 'green' ? theme : 'dark'}/character.png`;
+  const themeCharSrc = `/assets/themes/${theme === 'light' || theme === 'green' || theme === 'fire' ? theme : 'dark'}/character.png`;
   const artSrc = characterGender === 'female' ? '/art/hunter-female.jpg' : themeCharSrc;
 
   // Prioritize assessed attributes (numeric score) first, without inventing fake numbers
@@ -359,7 +359,9 @@ export default function HomeDashboardPage() {
           <section className="lq-rpg-stage" aria-label="Hunter Character Showcase">
             {/* 1. Left Integrated Character Showcase */}
             <div className="lq-rpg-center-hero">
-              <div className="lq-rpg-char-figure">
+              <div className="lq-rpg-hero-aura" aria-hidden="true" />
+              <div className="lq-rpg-energy-ring" aria-hidden="true" />
+              <div className="lq-rpg-char-figure lq-char-awakening">
                 {performanceMode === 'high' ? (
                   <div style={{ width: '100%', height: 235 }}>
                     <CharacterStage3DWrapper

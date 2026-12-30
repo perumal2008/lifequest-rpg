@@ -1,11 +1,12 @@
 import React from 'react';
-import { Leaf, Moon, Sun } from 'lucide-react';
+import { Flame, Leaf, Moon, Sun } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 
 const THEME_OPTIONS = [
-  { id: 'dark', label: 'Dark', title: 'Shadow Monarch (Dark Purple)', icon: Moon },
-  { id: 'light', label: 'Light', title: 'Ice Kingdom (Sky Blue Glass)', icon: Sun },
-  { id: 'green', label: 'Green', title: 'Emerald Hunter (Nature Kingdom)', icon: Leaf },
+  { id: 'green', label: 'Green', dot: '#00D68F', title: 'Emerald Hunter (Nature Kingdom)', icon: Leaf },
+  { id: 'light', label: 'Light', dot: '#38BDF8', title: 'Sky Awakening (Ice Blue Glass)', icon: Sun },
+  { id: 'dark', label: 'Dark', dot: '#8B5CF6', title: 'Shadow Awakening (Purple & Cyan)', icon: Moon },
+  { id: 'fire', label: 'Fire', dot: '#FF5A1F', title: 'Inferno Awakening (Volcanic Flame)', icon: Flame },
 ];
 
 export default function ThemeToggle() {
@@ -29,6 +30,18 @@ export default function ThemeToggle() {
             aria-label={opt.title}
             aria-pressed={active}
           >
+            <span
+              className="lq-theme-dot"
+              aria-hidden="true"
+              style={{
+                width: 7,
+                height: 7,
+                borderRadius: '50%',
+                background: opt.dot,
+                boxShadow: active ? `0 0 8px ${opt.dot}` : 'none',
+                flexShrink: 0,
+              }}
+            />
             <Icon size={13} />
             <span className="lq-theme-pill-label">{opt.label}</span>
           </button>

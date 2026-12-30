@@ -7,6 +7,7 @@ import { useOffline } from '../context/OfflineContext';
 import { useToast } from '../context/ToastContext';
 import { apiClient, extractErrorMessage } from '../services/apiClient';
 import AIChatWindow from './AIChatWindow';
+import AmbientParticles from './AmbientParticles';
 import BottomNavigation from './BottomNavigation';
 import DesktopSidebar from './DesktopSidebar';
 import MobileHeader from './MobileHeader';
@@ -108,6 +109,8 @@ export default function AppShell({ children, title, hideRightPanel = false }) {
         onOpenCommands={() => setCommandOpen(true)}
         onToggleAiDock={() => setAiDockOpen(!aiDockOpen)}
       />
+
+      <AmbientParticles />
 
       <DesktopSidebar
         collapsed={sidebarCollapsed}

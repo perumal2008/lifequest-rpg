@@ -24,6 +24,7 @@ export default function CharacterAvatar({ avatarUrl, playerName = 'Player', size
   }
   const isLightTheme = activeTheme === 'light';
   const isGreenTheme = activeTheme === 'green';
+  const isFireTheme = activeTheme === 'fire';
   const crest = AVATAR_CRESTS.find((c) => c.id === avatarUrl);
   const isCustomImage =
     avatarUrl &&
@@ -31,9 +32,13 @@ export default function CharacterAvatar({ avatarUrl, playerName = 'Player', size
     !avatarUrl.startsWith('avatar3d:') &&
     (avatarUrl.startsWith('http') || avatarUrl.startsWith('data:image') || avatarUrl.startsWith('/'));
 
-  const defaultHunterAvatar = isLightTheme ? '/assets/avatar-hunter-light.png' : '/assets/avatar-hunter.png';
+  const defaultHunterAvatar = isFireTheme
+    ? '/assets/avatar-hunter-fire.png'
+    : isLightTheme
+      ? '/assets/avatar-hunter-light.png'
+      : '/assets/avatar-hunter.png';
   const resolvedSrc = isCustomImage ? avatarUrl : defaultHunterAvatar;
-  const accent = crest?.accent || (isGreenTheme ? '#00D68F' : isLightTheme ? '#168BFF' : '#8B35FF');
+  const accent = crest?.accent || (isFireTheme ? '#FF5A1F' : isGreenTheme ? '#00D68F' : isLightTheme ? '#0875B9' : '#8B5CF6');
 
   return (
     <div
