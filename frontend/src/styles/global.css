@@ -25,7 +25,6 @@ body {
   -webkit-font-smoothing: antialiased;
   overflow-wrap: break-word;
   scroll-padding-bottom: calc(var(--bottom-nav-height) + var(--safe-bottom) + 12px);
-  transition: background-color 0.3s ease, color 0.3s ease;
 }
 
 :where(a, code) {
@@ -68,24 +67,23 @@ html[data-theme='fire'] body {
     url('/assets/themes/fire/background.jpg');
 }
 
-/* Smooth 300ms theme transitions across panels, headers, buttons, and borders */
+/* Disable CSS transitions during the 1-frame theme switch so all surfaces and text swap synchronously */
+.lq-theme-switching,
+.lq-theme-switching * {
+  transition: none !important;
+}
+
+/* Smooth hover/focus interaction transitions (background/color swap synchronously on theme switch) */
 .rpg-card,
-.desktop-sidebar,
-.lq-ref-header,
 .lq-dual-card,
-.lq-dual-topbar,
-.mobile-hud-header,
-.mobile-bottom-nav,
 .btn,
 input,
 select,
 textarea {
   transition:
-    background-color 0.3s ease,
-    background 0.3s ease,
-    border-color 0.3s ease,
-    color 0.3s ease,
-    box-shadow 0.3s ease;
+    transform var(--glass-anim-fast, 180ms) ease,
+    border-color var(--glass-anim-fast, 180ms) ease,
+    box-shadow var(--glass-anim-fast, 180ms) ease;
 }
 
 a {

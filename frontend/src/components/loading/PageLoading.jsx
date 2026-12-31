@@ -41,10 +41,10 @@ export default function PageLoading({
       >
         <RPGLoadingAnimation size="sm" label={title} />
         <div style={{ flex: 1, minWidth: 200 }}>
-          <div style={{ fontSize: '0.96rem', fontWeight: 700, color: '#e2f6ff', marginBottom: 4 }}>
+          <div style={{ fontSize: '0.96rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: 4 }}>
             {title}
           </div>
-          <div style={{ fontSize: '0.82rem', color: '#9baac5', marginBottom: 10 }}>{subtitle}</div>
+          <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginBottom: 10 }}>{subtitle}</div>
           <LoadingProgress label={title} />
         </div>
       </div>

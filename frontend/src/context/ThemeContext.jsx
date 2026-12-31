@@ -21,8 +21,20 @@ export function ThemeProvider({ children }) {
   const applyThemeToDom = useCallback((nextTheme) => {
     if (typeof document === 'undefined') return;
     const root = document.documentElement;
+    // Disable background/color transitions for a single paint frame so header,
+    // sidebar, and cards switch synchronously with zero dark-on-light flicker.
+    root.classList.add('lq-theme-switching');
     root.setAttribute('data-theme', nextTheme);
     root.style.colorScheme = nextTheme === 'light' ? 'light' : 'dark';
+    if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => {
+          root.classList.remove('lq-theme-switching');
+        });
+      });
+    } else {
+      root.classList.remove('lq-theme-switching');
+    }
   }, []);
 
   useEffect(() => {
