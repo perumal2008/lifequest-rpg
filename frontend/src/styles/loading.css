@@ -11,10 +11,22 @@
   align-items: center;
   justify-content: center;
   padding: 20px;
-  background: radial-gradient(circle at 50% 38%, rgba(36, 206, 255, 0.12), rgba(4, 8, 23, 0.94) 58%),
-    rgba(4, 8, 23, 0.92);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background-color: var(--bg-main);
+  background-image:
+    radial-gradient(circle at 50% 40%, var(--glow-purple), transparent 62%),
+    linear-gradient(180deg, rgba(4, 8, 23, 0.42), rgba(4, 8, 23, 0.72)),
+    var(--loading-portal-bg);
+  background-size: 100% 100%, 100% 100%, cover;
+  background-position: center;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+[data-theme='light'] .rpg-loading-overlay {
+  background-image:
+    radial-gradient(circle at 50% 40%, rgba(255, 255, 255, 0.45), transparent 62%),
+    linear-gradient(180deg, rgba(234, 245, 255, 0.36), rgba(217, 238, 255, 0.56)),
+    var(--loading-portal-bg);
 }
 
 .rpg-loading-card {
@@ -22,13 +34,13 @@
   width: min(490px, 100%);
   padding: 32px 28px 26px;
   border-radius: 18px;
-  background: linear-gradient(155deg, rgba(12, 22, 48, 0.88), rgba(7, 13, 32, 0.94));
-  border: 1px solid rgba(54, 200, 255, 0.34);
-  box-shadow:
-    0 0 36px rgba(36, 206, 255, 0.16),
-    0 0 64px rgba(150, 87, 255, 0.14),
-    inset 0 1px 0 rgba(184, 231, 255, 0.16);
-  color: #f3f7ff;
+  background-color: var(--glass-l4-bg);
+  background-image: var(--glass-reflection-gradient);
+  border: 1px solid var(--glass-l4-border);
+  box-shadow: var(--glass-l4-shadow);
+  backdrop-filter: blur(var(--glass-l4-blur)) saturate(var(--glass-saturate));
+  -webkit-backdrop-filter: blur(var(--glass-l4-blur)) saturate(var(--glass-saturate));
+  color: var(--text-primary);
   text-align: center;
   overflow: hidden;
 }
@@ -37,7 +49,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: radial-gradient(circle at 50% 0%, rgba(54, 200, 255, 0.14), transparent 60%);
+  background: radial-gradient(circle at 50% 0%, var(--glass-inset-highlight), transparent 60%);
   pointer-events: none;
 }
 
@@ -46,7 +58,7 @@
   font-weight: 700;
   letter-spacing: 0.24em;
   text-transform: uppercase;
-  color: #83e7ff;
+  color: var(--cyan-accent);
   margin-bottom: 14px;
 }
 
@@ -67,17 +79,17 @@
 }
 
 .rpg-orb-ring--outer {
-  border-top-color: #24ceff;
-  border-right-color: rgba(36, 206, 255, 0.35);
-  box-shadow: 0 0 18px rgba(36, 206, 255, 0.32);
+  border-top-color: var(--cyan-accent);
+  border-right-color: var(--glass-l2-border);
+  box-shadow: 0 0 18px var(--glow-cyan-soft);
   animation: rpg-spin 2.4s linear infinite;
 }
 
 .rpg-orb-ring--inner {
   inset: 12px;
-  border-bottom-color: #9657ff;
-  border-left-color: rgba(150, 87, 255, 0.45);
-  box-shadow: 0 0 14px rgba(150, 87, 255, 0.32);
+  border-bottom-color: var(--primary-purple);
+  border-left-color: var(--glass-l3-border);
+  box-shadow: 0 0 14px var(--glow-purple);
   animation: rpg-spin-reverse 1.9s linear infinite;
 }
 
@@ -87,11 +99,11 @@
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: radial-gradient(circle at 35% 35%, #b8e7ff, #24ceff 45%, #6d3dff 95%);
+  background: radial-gradient(circle at 35% 35%, var(--bright-cyan), var(--cyan-accent) 45%, var(--primary-purple) 95%);
   box-shadow:
-    0 0 24px rgba(36, 206, 255, 0.65),
-    0 0 42px rgba(150, 87, 255, 0.42);
-  color: #040817;
+    0 0 24px var(--glow-cyan-soft),
+    0 0 42px var(--glow-purple);
+  color: var(--color-button-text);
   animation: rpg-core-pulse 2s ease-in-out infinite;
 }
 
@@ -115,8 +127,8 @@
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: #83e7ff;
-  box-shadow: 0 0 8px #24ceff;
+  background: var(--cyan-accent);
+  box-shadow: 0 0 8px var(--cyan-accent);
   opacity: 0.75;
   animation: rpg-core-pulse 2.1s ease-in-out infinite;
 }
@@ -125,7 +137,7 @@
   margin: 0 0 6px;
   font-size: 1.08rem;
   font-weight: 700;
-  color: #f3f7ff;
+  color: var(--text-primary);
   letter-spacing: 0.02em;
 }
 
@@ -133,7 +145,7 @@
   margin: 0 0 16px;
   font-size: 0.85rem;
   line-height: 1.48;
-  color: #9baac5;
+  color: var(--text-secondary);
 }
 
 /* Progress Bar (real determinate OR honest indeterminate sweep) */
@@ -142,8 +154,8 @@
   width: 100%;
   height: 8px;
   border-radius: 999px;
-  background: rgba(15, 25, 48, 0.9);
-  border: 1px solid rgba(54, 200, 255, 0.22);
+  background: var(--glass-l1-bg);
+  border: 1px solid var(--glass-l2-border);
   overflow: hidden;
   margin-bottom: 12px;
 }
@@ -151,8 +163,8 @@
 .rpg-progress-fill {
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #24ceff, #8b5cff, #39e6a5);
-  box-shadow: 0 0 12px rgba(36, 206, 255, 0.55);
+  background: linear-gradient(90deg, var(--cyan-accent), var(--primary-purple), var(--bright-cyan));
+  box-shadow: 0 0 12px var(--glow-cyan-soft);
   transition: width 280ms ease;
 }
 
@@ -162,8 +174,8 @@
   bottom: 0;
   width: 42%;
   border-radius: 999px;
-  background: linear-gradient(90deg, transparent, #24ceff, #9657ff, transparent);
-  box-shadow: 0 0 14px rgba(54, 200, 255, 0.6);
+  background: linear-gradient(90deg, transparent, var(--cyan-accent), var(--primary-purple), transparent);
+  box-shadow: 0 0 14px var(--glow-cyan-soft);
   animation: rpg-energy-sweep 1.5s ease-in-out infinite;
 }
 
@@ -171,10 +183,10 @@
   margin: 10px 0 0;
   padding: 9px 12px;
   border-radius: 10px;
-  background: rgba(36, 206, 255, 0.07);
-  border: 1px solid rgba(36, 206, 255, 0.16);
+  background: var(--glass-l1-bg);
+  border: 1px solid var(--glass-l1-border);
   font-size: 0.78rem;
-  color: #b8e7ff;
+  color: var(--text-secondary);
   line-height: 1.4;
 }
 
@@ -186,7 +198,7 @@
   flex-wrap: wrap;
   margin-top: 8px;
   font-size: 0.75rem;
-  color: #8ea1c2;
+  color: var(--text-muted);
 }
 
 .rpg-loading-actions {

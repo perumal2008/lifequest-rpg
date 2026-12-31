@@ -640,7 +640,7 @@ export default function SkillTreesPage() {
           className="btn btn-cyan"
           onClick={() => { setCreateForm(EMPTY_CREATE); setPreviewTree(null); setCreateOpen(true); }}
         >
-          <Plus size={15} /> + CREATE SKILL TREE
+          + CREATE SKILL TREE
         </button>
       </div>
 
@@ -699,7 +699,7 @@ export default function SkillTreesPage() {
                 className="btn btn-cyan"
                 onClick={() => { setCreateForm(EMPTY_CREATE); setPreviewTree(null); setCreateOpen(true); }}
               >
-                <Plus size={15} /> + CREATE SKILL TREE
+                + CREATE SKILL TREE
               </button>
             </div>
           ) : (

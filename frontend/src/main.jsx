@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client';
 import { Capacitor } from '@capacitor/core';
 import App from './App';
 import './styles/tokens.css';
+import './styles/glass.css';
 import './styles/global.css';
 import './styles/layout.css';
 import './styles/components.css';

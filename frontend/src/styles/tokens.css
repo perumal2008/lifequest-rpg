@@ -3,35 +3,68 @@
   color-scheme: dark;
 
   /* === THEME A: SHADOW AWAKENING — DARK MODE === */
-  --bg-main: #080B18;
-  --bg-secondary: #10172B;
-  --bg-tertiary: #161F3B;
-  --bg-sidebar: rgba(16, 23, 43, 0.72);
-  --bg-header: rgba(8, 11, 24, 0.76);
-  --bg-glow-deep: #171044;
+  --bg-main: #080611;
+  --bg-secondary: #100C1E;
+  --bg-tertiary: #171027;
+  --bg-sidebar: rgba(16, 12, 30, 0.72);
+  --bg-header: rgba(8, 6, 17, 0.76);
+  --bg-glow-deep: #1D1038;
+  --loading-portal-bg: url('/art/loading-portal-dark.jpg');
+
+  /* Glass Material Engine — 4 Elevations */
+  --glass-saturate: 155%;
+  --glass-l1-bg: rgba(23, 16, 39, 0.48);
+  --glass-l1-blur: 8px;
+  --glass-l1-border: rgba(168, 85, 247, 0.28);
+  --glass-l1-shadow: 0 4px 14px rgba(4, 2, 12, 0.45), inset 0 1px 0 rgba(216, 180, 254, 0.14);
+
+  --glass-l2-bg: rgba(23, 16, 39, 0.60);
+  --glass-l2-blur: 14px;
+  --glass-l2-border: rgba(168, 85, 247, 0.34);
+  --glass-l2-shadow: 0 10px 28px rgba(4, 2, 12, 0.58), 0 0 22px rgba(168, 85, 247, 0.14), inset 0 1px 0 rgba(216, 180, 254, 0.18), inset 0 -1px 0 rgba(0, 0, 0, 0.35);
+
+  --glass-l3-bg: rgba(18, 12, 33, 0.70);
+  --glass-l3-blur: 18px;
+  --glass-l3-border: rgba(168, 85, 247, 0.42);
+  --glass-l3-shadow: 0 14px 36px rgba(4, 2, 12, 0.66), 0 0 28px rgba(124, 58, 237, 0.18), inset 0 1px 0 rgba(216, 180, 254, 0.22), inset 0 -1px 0 rgba(0, 0, 0, 0.40);
+
+  --glass-l4-bg: rgba(20, 13, 36, 0.84);
+  --glass-l4-blur: 24px;
+  --glass-l4-border: rgba(216, 180, 254, 0.48);
+  --glass-l4-shadow: 0 22px 54px rgba(2, 1, 8, 0.78), 0 0 38px rgba(168, 85, 247, 0.26), inset 0 1px 0 rgba(248, 245, 255, 0.24);
+
+  --glass-inset-highlight: rgba(216, 180, 254, 0.20);
+  --glass-inset-shadow: rgba(4, 2, 12, 0.42);
+  --glass-reflection-gradient: linear-gradient(125deg, rgba(216, 180, 254, 0.14) 0%, rgba(34, 211, 238, 0.05) 38%, transparent 62%);
+  --glass-ambient-glow: 0 0 26px rgba(168, 85, 247, 0.22);
+  --glass-hover-border: rgba(34, 211, 238, 0.58);
+  --glass-hover-glow: 0 14px 34px rgba(4, 2, 12, 0.66), 0 0 26px rgba(168, 85, 247, 0.28), 0 0 14px rgba(34, 211, 238, 0.16);
+  --glass-anim-fast: 180ms;
+  --glass-anim-med: 280ms;
+  --glass-anim-slow: 6000ms;
 
   /* Glass Panels */
-  --glass-standard: rgba(20, 27, 51, 0.62);
-  --glass-secondary: rgba(16, 23, 43, 0.56);
-  --glass-elevated: rgba(25, 35, 65, 0.78);
-  --glass-border: rgba(139, 92, 246, 0.30);
-  --glass-highlight-border: rgba(34, 211, 238, 0.58);
-  --glass-reflection: rgba(255, 255, 255, 0.09);
+  --glass-standard: var(--glass-l2-bg);
+  --glass-secondary: var(--glass-l1-bg);
+  --glass-elevated: var(--glass-l4-bg);
+  --glass-border: var(--glass-l2-border);
+  --glass-highlight-border: var(--glass-hover-border);
+  --glass-reflection: rgba(216, 180, 254, 0.10);
 
   /* Primary Colors */
-  --primary-purple: #8B5CF6;
-  --deep-purple: #6D28D9;
-  --bright-violet: #A855F7;
-  --neon-purple: #C084FC;
+  --primary-purple: #A855F7;
+  --deep-purple: #7C3AED;
+  --bright-violet: #C084FC;
+  --neon-purple: #D8B4FE;
   --electric-blue: #2563EB;
   --cyan-accent: #22D3EE;
   --bright-cyan: #67E8F9;
   --secondary-blue: #38BDF8;
 
   /* Typography */
-  --text-primary: #F1F5FF;
-  --text-secondary: #B8C5DF;
-  --text-muted: #8FA1C4;
+  --text-primary: #F8F5FF;
+  --text-secondary: #C7BBE0;
+  --text-muted: #988AB8;
   --text-disabled: #586888;
   --text-accent-purple: #C4B5FD;
   --text-accent-cyan: #22D3EE;
@@ -179,10 +212,42 @@
   color-scheme: light;
 
   /* === THEME B: SKY GLASS AWAKENING — LIGHT MODE === */
-  --bg-main: #EAF7FF;
-  --bg-secondary: #D9F0FF;
-  --bg-tertiary: #F4FAFF;
-  --bg-sidebar: rgba(217, 240, 255, 0.62);
+  --bg-main: #EAF5FF;
+  --bg-secondary: #D9EEFF;
+  --bg-tertiary: #FFFFFF;
+  --bg-sidebar: rgba(236, 246, 255, 0.68);
+  --bg-header: rgba(244, 250, 255, 0.76);
+  --bg-glow-deep: #BAE6FD;
+  --loading-portal-bg: url('/art/loading-portal-light.jpg');
+
+  /* Glass Material Engine — 4 Elevations */
+  --glass-saturate: 165%;
+  --glass-l1-bg: rgba(255, 255, 255, 0.56);
+  --glass-l1-blur: 8px;
+  --glass-l1-border: rgba(56, 189, 248, 0.36);
+  --glass-l1-shadow: 0 4px 14px rgba(8, 117, 185, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+
+  --glass-l2-bg: rgba(255, 255, 255, 0.64);
+  --glass-l2-blur: 14px;
+  --glass-l2-border: rgba(56, 189, 248, 0.42);
+  --glass-l2-shadow: 0 10px 28px rgba(8, 117, 185, 0.12), 0 0 18px rgba(56, 189, 248, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.92), inset 0 -1px 0 rgba(186, 230, 253, 0.45);
+
+  --glass-l3-bg: rgba(244, 250, 255, 0.76);
+  --glass-l3-blur: 18px;
+  --glass-l3-border: rgba(8, 117, 185, 0.34);
+  --glass-l3-shadow: 0 14px 36px rgba(8, 117, 185, 0.14), 0 0 24px rgba(56, 189, 248, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+
+  --glass-l4-bg: rgba(255, 255, 255, 0.88);
+  --glass-l4-blur: 24px;
+  --glass-l4-border: rgba(56, 189, 248, 0.56);
+  --glass-l4-shadow: 0 22px 54px rgba(16, 44, 70, 0.18), 0 0 32px rgba(56, 189, 248, 0.24), inset 0 1px 0 rgba(255, 255, 255, 1);
+
+  --glass-inset-highlight: rgba(255, 255, 255, 0.92);
+  --glass-inset-shadow: rgba(8, 117, 185, 0.12);
+  --glass-reflection-gradient: linear-gradient(125deg, rgba(255, 255, 255, 0.65) 0%, rgba(186, 230, 253, 0.24) 40%, transparent 65%);
+  --glass-ambient-glow: 0 0 22px rgba(56, 189, 248, 0.22);
+  --glass-hover-border: rgba(8, 117, 185, 0.58);
+  --glass-hover-glow: 0 14px 32px rgba(8, 117, 185, 0.18), 0 0 22px rgba(56, 189, 248, 0.28);
   --bg-header: rgba(234, 247, 255, 0.66);
   --bg-glow-deep: #C7E8FF;
 
@@ -325,19 +390,49 @@
   color-scheme: dark;
 
   /* === THEME C: EMERALD HUNTER — NATURE KINGDOM === */
-  --bg-main: #061A14;
-  --bg-secondary: #0B2B20;
-  --bg-tertiary: #113D2E;
-  --bg-sidebar: #051611;
-  --bg-header: rgba(6, 26, 20, 0.86);
-  --bg-glow-deep: #0B3828;
+  --bg-main: #04130D;
+  --bg-secondary: #081C14;
+  --bg-tertiary: #0C2419;
+  --bg-sidebar: rgba(7, 24, 17, 0.74);
+  --bg-header: rgba(4, 19, 13, 0.80);
+  --bg-glow-deep: #0E3424;
+  --loading-portal-bg: url('/art/loading-portal-green.jpg');
+
+  /* Glass Material Engine — 4 Elevations */
+  --glass-saturate: 155%;
+  --glass-l1-bg: rgba(12, 36, 25, 0.52);
+  --glass-l1-blur: 8px;
+  --glass-l1-border: rgba(16, 185, 129, 0.34);
+  --glass-l1-shadow: 0 4px 14px rgba(1, 10, 6, 0.48), inset 0 1px 0 rgba(167, 243, 208, 0.16);
+
+  --glass-l2-bg: rgba(12, 36, 25, 0.64);
+  --glass-l2-blur: 14px;
+  --glass-l2-border: rgba(16, 185, 129, 0.42);
+  --glass-l2-shadow: 0 10px 28px rgba(1, 10, 6, 0.58), 0 0 22px rgba(16, 185, 129, 0.16), inset 0 1px 0 rgba(167, 243, 208, 0.20), inset 0 -1px 0 rgba(0, 0, 0, 0.35);
+
+  --glass-l3-bg: rgba(8, 28, 20, 0.74);
+  --glass-l3-blur: 18px;
+  --glass-l3-border: rgba(52, 211, 153, 0.46);
+  --glass-l3-shadow: 0 14px 36px rgba(1, 10, 6, 0.66), 0 0 28px rgba(16, 185, 129, 0.20), inset 0 1px 0 rgba(167, 243, 208, 0.24);
+
+  --glass-l4-bg: rgba(10, 32, 22, 0.86);
+  --glass-l4-blur: 24px;
+  --glass-l4-border: rgba(167, 243, 208, 0.50);
+  --glass-l4-shadow: 0 22px 54px rgba(1, 8, 5, 0.78), 0 0 36px rgba(16, 185, 129, 0.28), inset 0 1px 0 rgba(240, 255, 246, 0.24);
+
+  --glass-inset-highlight: rgba(167, 243, 208, 0.20);
+  --glass-inset-shadow: rgba(1, 10, 6, 0.42);
+  --glass-reflection-gradient: linear-gradient(125deg, rgba(167, 243, 208, 0.16) 0%, rgba(52, 211, 153, 0.06) 38%, transparent 62%);
+  --glass-ambient-glow: 0 0 24px rgba(16, 185, 129, 0.24);
+  --glass-hover-border: rgba(167, 243, 208, 0.65);
+  --glass-hover-glow: 0 14px 34px rgba(1, 10, 6, 0.66), 0 0 26px rgba(52, 211, 153, 0.28);
 
   /* Glass Panels */
-  --glass-standard: rgba(5, 37, 27, 0.82);
-  --glass-secondary: rgba(11, 48, 35, 0.78);
-  --glass-elevated: rgba(14, 62, 46, 0.90);
-  --glass-border: rgba(0, 220, 145, 0.55);
-  --glass-highlight-border: rgba(117, 255, 225, 0.78);
+  --glass-standard: var(--glass-l2-bg);
+  --glass-secondary: var(--glass-l1-bg);
+  --glass-elevated: var(--glass-l4-bg);
+  --glass-border: var(--glass-l2-border);
+  --glass-highlight-border: var(--glass-hover-border);
   --glass-reflection: rgba(167, 243, 208, 0.10);
 
   /* Primary Colors */
@@ -468,19 +563,49 @@
   color-scheme: dark;
 
   /* === THEME D: INFERNO AWAKENING — FIRE MODE === */
-  --bg-main: #130704;
-  --bg-secondary: #21100A;
-  --bg-tertiary: #2D130A;
-  --bg-sidebar: rgba(33, 16, 10, 0.78);
-  --bg-header: rgba(19, 7, 4, 0.82);
+  --bg-main: #100705;
+  --bg-secondary: #1B0C08;
+  --bg-tertiary: #26110B;
+  --bg-sidebar: rgba(27, 12, 8, 0.76);
+  --bg-header: rgba(16, 7, 5, 0.80);
   --bg-glow-deep: #3C180C;
+  --loading-portal-bg: url('/art/loading-portal-fire.jpg');
+
+  /* Glass Material Engine — 4 Elevations */
+  --glass-saturate: 155%;
+  --glass-l1-bg: rgba(38, 17, 11, 0.52);
+  --glass-l1-blur: 8px;
+  --glass-l1-border: rgba(255, 107, 33, 0.34);
+  --glass-l1-shadow: 0 4px 14px rgba(10, 3, 1, 0.50), inset 0 1px 0 rgba(255, 209, 102, 0.16);
+
+  --glass-l2-bg: rgba(38, 17, 11, 0.64);
+  --glass-l2-blur: 14px;
+  --glass-l2-border: rgba(255, 107, 33, 0.42);
+  --glass-l2-shadow: 0 10px 28px rgba(10, 3, 1, 0.60), 0 0 22px rgba(255, 107, 33, 0.18), inset 0 1px 0 rgba(255, 209, 102, 0.20), inset 0 -1px 0 rgba(0, 0, 0, 0.38);
+
+  --glass-l3-bg: rgba(27, 12, 8, 0.74);
+  --glass-l3-blur: 18px;
+  --glass-l3-border: rgba(255, 157, 50, 0.46);
+  --glass-l3-shadow: 0 14px 36px rgba(10, 3, 1, 0.68), 0 0 28px rgba(255, 107, 33, 0.22), inset 0 1px 0 rgba(255, 209, 102, 0.24);
+
+  --glass-l4-bg: rgba(32, 14, 9, 0.86);
+  --glass-l4-blur: 24px;
+  --glass-l4-border: rgba(255, 209, 102, 0.52);
+  --glass-l4-shadow: 0 22px 54px rgba(8, 2, 1, 0.80), 0 0 38px rgba(255, 107, 33, 0.30), inset 0 1px 0 rgba(255, 248, 237, 0.24);
+
+  --glass-inset-highlight: rgba(255, 209, 102, 0.20);
+  --glass-inset-shadow: rgba(10, 3, 1, 0.45);
+  --glass-reflection-gradient: linear-gradient(125deg, rgba(255, 209, 102, 0.16) 0%, rgba(255, 107, 33, 0.06) 38%, transparent 62%);
+  --glass-ambient-glow: 0 0 26px rgba(255, 107, 33, 0.26);
+  --glass-hover-border: rgba(255, 209, 102, 0.66);
+  --glass-hover-glow: 0 14px 34px rgba(10, 3, 1, 0.68), 0 0 28px rgba(255, 157, 50, 0.30);
 
   /* Glass Panels */
-  --glass-standard: rgba(45, 19, 10, 0.62);
-  --glass-secondary: rgba(60, 24, 12, 0.56);
-  --glass-elevated: rgba(60, 24, 12, 0.78);
-  --glass-border: rgba(255, 119, 48, 0.34);
-  --glass-highlight-border: rgba(255, 194, 71, 0.65);
+  --glass-standard: var(--glass-l2-bg);
+  --glass-secondary: var(--glass-l1-bg);
+  --glass-elevated: var(--glass-l4-bg);
+  --glass-border: var(--glass-l2-border);
+  --glass-highlight-border: var(--glass-hover-border);
   --glass-reflection: rgba(255, 224, 180, 0.10);
 
   /* Primary Colors */

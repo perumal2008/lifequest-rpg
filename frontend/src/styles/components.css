@@ -2,20 +2,21 @@
 
 .rpg-card {
   position: relative;
-  background: var(--glass-standard);
-  border: 1px solid var(--glass-border);
+  background-color: var(--glass-l2-bg);
+  background-image: var(--glass-reflection-gradient);
+  border: 1px solid var(--glass-l2-border);
   border-radius: var(--radius-xl);
   padding: 18px;
-  box-shadow: var(--shadow-card), inset 0 1px 0 var(--glass-reflection);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  transition: border-color 0.24s ease, transform 0.24s ease, box-shadow 0.24s ease, background 0.24s ease;
+  box-shadow: var(--glass-l2-shadow);
+  backdrop-filter: blur(var(--glass-l2-blur)) saturate(var(--glass-saturate));
+  -webkit-backdrop-filter: blur(var(--glass-l2-blur)) saturate(var(--glass-saturate));
+  transition: border-color var(--glass-anim-med) ease, transform var(--glass-anim-med) ease, box-shadow var(--glass-anim-med) ease, background-color var(--glass-anim-med) ease;
 }
 
 .rpg-card:hover {
-  border-color: var(--glass-highlight-border);
-  transform: translateY(-1px);
-  box-shadow: var(--shadow-card), var(--glow-cyan);
+  border-color: var(--glass-hover-border);
+  transform: translateY(-2px);
+  box-shadow: var(--glass-hover-glow);
 }
 
 .rpg-card.gold-frame {
@@ -103,15 +104,17 @@
 }
 
 .btn-primary:hover:not(:disabled) {
+  background: linear-gradient(135deg, var(--gold-bright), var(--gold-dim));
+  color: #08090D;
   filter: brightness(1.06);
   box-shadow: 0 0 24px rgba(232, 184, 74, 0.38);
 }
 
 .btn-arcane {
-  background: linear-gradient(135deg, var(--purple), #6D28D9);
-  border-color: var(--arcane-400);
-  color: #fff;
-  box-shadow: 0 4px 16px rgba(166, 107, 255, 0.25);
+  background: linear-gradient(135deg, var(--primary-purple), var(--deep-purple));
+  border-color: var(--glass-l3-border);
+  color: var(--color-button-text);
+  box-shadow: 0 4px 16px var(--glow-purple);
 }
 
 .btn-cyan {
@@ -161,9 +164,9 @@
 }
 
 .badge-arcane {
-  border-color: rgba(166, 107, 255, 0.5);
-  background: rgba(166, 107, 255, 0.15);
-  color: var(--arcane-400);
+  border-color: var(--glass-l2-border);
+  background: var(--sidebar-active-bg);
+  color: var(--text-accent-purple);
 }
 
 .badge-cyan {
@@ -429,31 +432,34 @@ input[type="time"].form-control::-webkit-calendar-picker-indicator {
 .tab-btn {
   padding: 7px 14px;
   border-radius: 999px;
-  border: 1px solid var(--border-subtle);
-  background: var(--bg-charcoal);
+  border: 1px solid var(--glass-l1-border);
+  background: var(--glass-l1-bg);
+  backdrop-filter: blur(var(--glass-l1-blur));
+  -webkit-backdrop-filter: blur(var(--glass-l1-blur));
   color: var(--text-secondary);
   font-size: 12.5px;
   font-weight: 600;
-  transition: all 0.16s ease;
+  transition: all var(--glass-anim-fast) ease;
 }
 
 .tab-btn:hover {
-  border-color: rgba(161, 176, 200, 0.35);
+  border-color: var(--glass-hover-border);
   color: var(--text-primary);
 }
 
 .tab-btn.active {
-  background: rgba(232, 184, 74, 0.16);
-  border-color: var(--gold);
-  color: var(--gold-bright);
-  box-shadow: 0 0 14px rgba(232, 184, 74, 0.18);
+  background: var(--sidebar-active-bg);
+  border-color: var(--sidebar-active-border);
+  color: var(--sidebar-active-text);
+  box-shadow: var(--sidebar-active-glow);
 }
 
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(4, 5, 9, 0.82);
-  backdrop-filter: blur(8px);
+  background: rgba(4, 5, 14, 0.70);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -461,16 +467,23 @@ input[type="time"].form-control::-webkit-calendar-picker-indicator {
   z-index: 80;
 }
 
+[data-theme='light'] .modal-backdrop {
+  background: rgba(16, 44, 70, 0.32);
+}
+
 .modal-panel {
   width: 100%;
   max-width: 580px;
   max-height: 90vh;
   overflow-y: auto;
-  background: var(--bg-charcoal);
-  border: 1px solid var(--border-strong);
+  background-color: var(--glass-l4-bg);
+  background-image: var(--glass-reflection-gradient);
+  border: 1px solid var(--glass-l4-border);
   border-radius: var(--radius-lg);
   padding: 22px;
-  box-shadow: var(--shadow-card), var(--shadow-gold);
+  box-shadow: var(--glass-l4-shadow);
+  backdrop-filter: blur(var(--glass-l4-blur)) saturate(var(--glass-saturate));
+  -webkit-backdrop-filter: blur(var(--glass-l4-blur)) saturate(var(--glass-saturate));
   animation: rewardBurst 0.24s ease-out;
 }
 
@@ -583,12 +596,14 @@ table.rpg-table th {
   gap: 4px;
   padding: 4px;
   border-radius: 12px;
-  background: rgba(8, 10, 18, 0.82);
-  border: 1px solid var(--border-subtle);
+  background: var(--glass-l1-bg);
+  border: 1px solid var(--glass-l2-border);
+  backdrop-filter: blur(var(--glass-l1-blur));
+  -webkit-backdrop-filter: blur(var(--glass-l1-blur));
 }
 
 .mmorpg-char-switch button {
-  border: 0;
+  border: 1px solid transparent;
   background: transparent;
   color: var(--text-secondary);
   font-size: 12px;
@@ -599,9 +614,10 @@ table.rpg-table th {
 }
 
 .mmorpg-char-switch button.active {
-  background: linear-gradient(135deg, rgba(245, 196, 81, 0.22), rgba(167, 123, 255, 0.24));
-  color: var(--gold-bright);
-  box-shadow: 0 0 12px rgba(245, 196, 81, 0.22);
+  background: var(--sidebar-active-bg);
+  border-color: var(--sidebar-active-border);
+  color: var(--sidebar-active-text);
+  box-shadow: var(--sidebar-active-glow);
 }
 
 .mmorpg-aura-ring {

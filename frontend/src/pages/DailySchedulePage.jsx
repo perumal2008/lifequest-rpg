@@ -786,9 +786,9 @@ export default function DailySchedulePage() {
                 {view?.nextActivity ? `${format12h(view.nextActivity.startTime)} – ${format12h(view.nextActivity.endTime)}` : 'Add activities anytime'}
               </div>
             </div>
-            <div style={{ padding: '10px 12px', borderRadius: 10, background: 'var(--glass-secondary)', border: '1px solid rgba(255, 211, 106, 0.35)' }}>
-              <div style={{ fontSize: 11, color: '#FFD36A', fontWeight: 700 }}>COUNTDOWN TO NEXT</div>
-              <div className="mono" style={{ fontSize: 22, color: '#FFD36A', fontWeight: 800, marginTop: 2 }}>
+            <div style={{ padding: '10px 12px', borderRadius: 10, background: 'var(--glass-l1-bg)', border: '1px solid var(--glass-l2-border)' }}>
+              <div style={{ fontSize: 11, color: 'var(--color-warning)', fontWeight: 700 }}>COUNTDOWN TO NEXT</div>
+              <div className="mono" style={{ fontSize: 22, color: 'var(--color-warning)', fontWeight: 800, marginTop: 2 }}>
                 {formatCountdown(countdown)}
               </div>
             </div>
@@ -797,8 +797,8 @@ export default function DailySchedulePage() {
 
         {/* Healthy Sleep & Overlap Notices (Gentle, non-shaming) */}
         {view?.sleepHealthNotice && (
-          <div style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '10px 14px', borderRadius: 10, background: 'rgba(65, 24, 110, 0.38)', border: '1px solid rgba(163, 78, 255, 0.55)', fontSize: 12.5, color: '#E8D6FF' }}>
-            <Moon size={18} color="#CF9AFF" style={{ flexShrink: 0 }} />
+          <div style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '10px 14px', borderRadius: 10, background: 'var(--glass-l2-bg)', border: '1px solid var(--glass-l3-border)', fontSize: 12.5, color: 'var(--text-primary)', backdropFilter: 'blur(var(--glass-l2-blur))' }}>
+            <Moon size={18} color="var(--primary-purple)" style={{ flexShrink: 0 }} />
             <span>{view.sleepHealthNotice}</span>
           </div>
         )}

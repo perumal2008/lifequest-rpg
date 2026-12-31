@@ -88,19 +88,23 @@
   position: relative;
   border-radius: 16px;
   padding: 16px 18px;
-  background: var(--glass-standard);
-  border: 1px solid var(--glass-border);
-  box-shadow: var(--shadow-card), inset 0 1px 0 var(--glass-reflection);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  background-color: var(--glass-l2-bg);
+  background-image: var(--glass-reflection-gradient);
+  border: 1px solid var(--glass-l2-border);
+  box-shadow: var(--glass-l2-shadow);
+  backdrop-filter: blur(var(--glass-l2-blur)) saturate(var(--glass-saturate));
+  -webkit-backdrop-filter: blur(var(--glass-l2-blur)) saturate(var(--glass-saturate));
   display: flex;
   flex-direction: column;
   gap: 12px;
   overflow: hidden;
+  transition: transform var(--glass-anim-med) ease, border-color var(--glass-anim-med) ease, box-shadow var(--glass-anim-med) ease;
 }
 
 .lq-dual-card:hover {
-  border-color: var(--glass-highlight-border);
+  border-color: var(--glass-hover-border);
+  box-shadow: var(--glass-hover-glow);
+  transform: translateY(-2px);
 }
 
 .lq-dual-card-head {
@@ -178,7 +182,7 @@
 .lq-dual-xp-fill {
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #8B5CF6, #A855F7, #22D3EE);
+  background: linear-gradient(90deg, var(--primary-purple), var(--bright-violet), var(--cyan-accent));
   box-shadow: 0 0 12px var(--glow-purple);
   transition: width 0.45s ease;
 }
